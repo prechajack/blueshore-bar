@@ -1,0 +1,21 @@
+:root{color-scheme:light;--bg:#fbf6ec;--card:#fff;--ink:#10283a;--mute:#5d6f7c;--sea:#1a6f9e;--sea2:#0f4c70;--sun:#e8603c;--sand:#efe3cc;--line:#e4d8c2;--ok:#2f8a57}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans Thai",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Prompt,"Noto Sans Thai",sans-serif;line-height:1.15;margin:0}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:0 16px;background:var(--sand);font-weight:600}
+button:disabled{opacity:.55;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.pri{background:var(--sea);color:#fff}.hot{background:var(--sun);color:#fff}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+.scroll{overflow-x:auto}.muted{color:var(--mute)}
+.tag{white-space:nowrap;flex:none;font-size:12px;padding:2px 8px;border-radius:8px;background:var(--sand);color:var(--mute);font-weight:600}
+.tag.k{background:#fde3d9;color:var(--sun)}
+.st{font-size:12px;font-weight:700;padding:3px 9px;border-radius:8px;white-space:nowrap}
+.st.new{background:#fde3d9;color:var(--sun)}.st.ready{background:#dbeefa;color:var(--sea)}.st.served{background:#dcf2e4;color:var(--ok)}
+.toast{position:fixed;right:16px;top:16px;z-index:50;display:flex;flex-direction:column;gap:10px;max-width:min(380px,calc(100vw - 32px))}
+.toast div{background:var(--sun);color:#fff;padding:14px 16px;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.3);animation:pop .3s}
+.toast b{font-family:Prompt;font-size:18px;display:block}
+@keyframes pop{from{transform:translateY(-10px);opacity:0}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+[hidden]{display:none!important}

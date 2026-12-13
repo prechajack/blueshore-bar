@@ -1,0 +1,10 @@
+{
+  "crons": [{ "path": "/api/cron", "schedule": "30 16 * * *" }],
+  "rewrites": [
+    { "source": "/staff", "destination": "/app.html" },
+    { "source": "/owner", "destination": "/app.html" },
+    { "source": "/manual", "destination": "/app.html" },
+    { "source": "/kitchen", "destination": "/kitchen.html" }
+  ],
+  "headers": [{ "source": "/lib/(.*)", "headers": [{ "key": "Cache-Control", "value": "no-store" }] }]
+}

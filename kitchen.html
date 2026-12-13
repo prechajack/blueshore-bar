@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ครัวพันธมิตร · Blue Shore Bar</title>
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@600&family=Noto+Sans+Thai:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+<style>
+.vhead{background:var(--sea);color:#fff;padding:18px 0}.vhead h1{font-size:30px}
+.vhead .wrap{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.vhead label{display:flex;gap:8px;align-items:center;font-weight:600}
+.vhead input{width:22px;height:22px}
+.slips{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px;padding-block:20px 60px;align-items:start}
+.slip{background:#fff;color:#111;font:15px/1.5 "Noto Sans Thai",sans-serif;padding:14px;box-shadow:0 4px 14px rgba(0,0,0,.15);border-top:6px solid var(--sun)}
+.slip.done{border-top-color:#ccc;opacity:.6}
+.slip .big{font:700 28px Prompt;text-align:center;border:2px solid #111;padding:2px;margin:6px 0}
+.slip hr{border:0;border-top:1px dashed #111;margin:8px 0}
+.slip button{width:100%;margin-top:8px}
+#printArea{display:none}
+@media print{
+ @page{size:80mm auto;margin:3mm}
+ body *{visibility:hidden}#printArea,#printArea *{visibility:visible}
+ #printArea{display:block;position:absolute;left:0;top:0;width:72mm;font:14px/1.45 "Noto Sans Thai",sans-serif;color:#000}
+ #printArea .big{font:700 26px Prompt;text-align:center;border:2px solid #000;margin:4px 0}
+ #printArea hr{border:0;border-top:1px dashed #000}
+}
+</style>
+</head>
+<body>
+<header class="vhead"><div class="wrap"><div><h1>ครัวพันธมิตร</h1><div id="status">กำลังเชื่อมต่อ…</div></div>
+<label><input type="checkbox" id="auto"> ปริ้นอัตโนมัติ</label>
+<button id="snd" style="background:#fff;color:var(--sea)">เปิดเสียงแจ้งเตือน</button></div></header>
+<div class="wrap"><div class="slips" id="slips"></div></div>
+<div id="printArea"></div>
+<div class="toast" id="toast" aria-live="polite"></div>
+<script src="/common.js"></script>
+<script>
+{
+const key=new URLSearchParams(location.search).get('key')||'';
+let seen=null,actx=null,sound=false,queue=[],printing=false;
+const auto=document.getElementById('auto');
+try{auto.checked=localStorage.getItem('bs-auto')==='1'}catch(e){}
+auto.onchange=()=>{try{localStorage.setItem('bs-auto',auto.checked?'1':'0')}catch(e){}};
+document.getElementById('snd').onclick=async e=>{actx=actx||new (window.AudioContext||window.webkitAudioContext)();await actx.resume();sound=true;e.target.textContent='เสียง: เปิด';beep()};
+function beep(){if(!sound)return;const t=actx.currentTime;[660,990,660].forEach((f,i)=>{const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=f;o.connect(g);g.connect(actx.destination);g.gain.setValueAtTime(.0001,t+i*.22);g.gain.exponentialRampToValueAtTime(.4,t+i*.22+.02);g.gain.exponentialRampToValueAtTime(.0001,t+i*.22+.2);o.start(t+i*.22);o.stop(t+i*.22+.21)})}
+const slip=o=>`<h3 style="text-align:center;margin:0">BLUE SHORE BAR</h3><div style="text-align:center">ใบสั่งอาหาร #${o.id}</div><div class="big">ที่นั่ง ${esc(o.seat)}</div><div style="display:flex;justify-content:space-between"><span>${new Date(o.created_at).toLocaleDateString('th-TH',{timeZone:'Asia/Bangkok'})}</span><span>${hm(o.created_at)}</span></div><hr>${o.items.map(i=>`<div><b>${i.qty} x ${esc(i.name)}</b></div>`).join('')}${o.note?`<hr>หมายเหตุ: ${esc(o.note)}`:''}<hr><div style="text-align:center">พนักงานบาร์จะมารับอาหาร</div>`;
+async function doPrint(o){
+ document.getElementById('printArea').innerHTML=slip(o);
+ await new Promise(r=>setTimeout(r,200));window.print();
+ await api('kitchen?key='+encodeURIComponent(key),{printed:o.id});
+}
+async function load(){
+ try{
+  const r=await api('kitchen?key='+encodeURIComponent(key));
+  document.getElementById('status').textContent='เชื่อมต่อแล้ว · อัปเดต '+new Date().toLocaleTimeString('th-TH');
+  const fresh=seen?r.orders.filter(o=>!seen.has(o.id)):[];seen=new Set(r.orders.map(o=>o.id));
+  if(fresh.length){beep();toast('ออเดอร์อาหารใหม่',fresh.map(o=>'ที่นั่ง '+o.seat).join(', '))}
+  document.getElementById('slips').innerHTML=r.orders.length?r.orders.map(o=>`<div class="slip ${o.printed?'done':''}">${slip(o)}<button data-p="${o.id}">${o.printed?'ปริ้นซ้ำ':'ปริ้น'}</button></div>`).join(''):'<p class="muted">ยังไม่มีออเดอร์อาหาร</p>';
+  window._orders=r.orders;
+  if(auto.checked&&!printing){const todo=r.orders.filter(o=>!o.printed).reverse();for(const o of todo){printing=true;try{await doPrint(o)}catch(e){}printing=false}}
+ }catch(e){document.getElementById('status').textContent=e.status===401?'ลิงก์ไม่ถูกต้อง ขอลิงก์ใหม่จากเจ้าของร้าน':'เชื่อมต่อไม่ได้ กำลังลองใหม่…'}
+}
+document.getElementById('slips').onclick=async e=>{const b=e.target.closest('[data-p]');if(!b)return;const o=window._orders.find(x=>x.id==b.dataset.p);if(o){await doPrint(o);load()}};
+load();setInterval(load,5000);
+}
+</script>
+</body>
+</html>

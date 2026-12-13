@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Blue Shore Bar · สั่งจากที่นั่ง</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@500;600;700&family=Noto+Sans+Thai:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+<style>
+.hero{position:relative;min-height:42vh;display:flex;align-items:flex-end;color:#fff;background:#0f4c70 url(/hero.jpg) center 60%/cover}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(8,30,45,0) 30%,rgba(8,30,45,.85))}
+.hero .wrap{position:relative;z-index:1;width:100%;padding-block:26px}
+.hero h1{font-size:clamp(32px,6vw,50px)}.hero p{margin:.4em 0 0;font-size:17px;max-width:40em}
+.seat{display:inline-flex;align-items:center;gap:10px;margin-top:14px;background:rgba(255,255,255,.18);padding:8px 14px;border-radius:14px;font-weight:600;font-size:18px}
+.seat select{background:#fff;color:#10283a;border:0;border-radius:10px;min-height:40px;padding:0 10px}
+.cats{position:sticky;top:0;z-index:10;background:var(--bg);border-bottom:1px solid var(--line)}
+.cats .wrap{display:flex;gap:8px;padding-block:10px}
+.cats a{flex:none;padding:9px 14px;border-radius:20px;background:var(--card);border:1px solid var(--line);color:var(--ink);text-decoration:none;font-weight:600;font-size:15px}
+.menu{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:24px;padding-block:16px 120px}
+@media(max-width:900px){.menu{grid-template-columns:minmax(0,1fr)}}
+.sec{scroll-margin-top:70px}.sec h2{font-size:24px;margin:22px 0 4px}.sec .sub{margin:0 0 10px;color:var(--mute);font-size:15px}
+.items{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.it{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:6px}
+.it h3{font-size:17px}.it p{margin:0;font-size:14px;color:var(--mute);flex:1}
+.it .row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.price{font-family:Prompt;font-weight:600;font-size:18px;color:var(--sea)}
+.it.out{opacity:.5}
+.qty{display:inline-flex;align-items:center;gap:6px}.qty button{min-width:44px;padding:0}
+.cart{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;position:sticky;top:70px;align-self:start}
+.cart h2{font-size:22px;margin-bottom:8px}
+.cl{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px dashed var(--line);font-size:15px}
+.cart textarea{width:100%;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:8px;min-height:60px;margin:10px 0}
+.tot{display:flex;justify-content:space-between;font-family:Prompt;font-size:20px;font-weight:600;margin:6px 0 12px}
+.cart button{width:100%;margin-top:6px}
+.tab{margin-top:16px;padding-top:12px;border-top:2px solid var(--line)}
+.mbar{display:none}
+@media(max-width:900px){.cart{position:fixed;inset:auto 0 0 0;top:auto;border-radius:18px 18px 0 0;max-height:82vh;overflow:auto;z-index:30;transform:translateY(105%);transition:transform .25s;box-shadow:0 -8px 30px rgba(0,0,0,.25)}
+.cart.open{transform:none}.mbar{display:flex;position:fixed;left:12px;right:12px;bottom:12px;z-index:25}.mbar button{flex:1;box-shadow:0 6px 20px rgba(0,0,0,.25)}}
+.gal{display:grid;grid-template-columns:2fr 1fr;gap:12px;margin-top:26px}
+.gal figure{margin:0;border-radius:16px;overflow:hidden;position:relative;min-height:220px;background:center/cover}
+.gal figcaption{position:absolute;left:0;right:0;bottom:0;padding:12px 14px;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.65));font-family:Prompt;font-weight:600}
+@media(max-width:600px){.gal{grid-template-columns:1fr}}
+.loading{padding:40px 0;text-align:center;color:var(--mute)}
+</style>
+</head>
+<body>
+<header class="hero"><div class="wrap">
+<h1>สั่งจากที่นั่งของคุณ</h1>
+<p>นั่งชิลริมทะเลได้เลย สั่งเครื่องดื่มและอาหารจากหน้านี้ พนักงานจะยกไปเสิร์ฟถึงที่ ชำระเงินตอนเช็กบิล</p>
+<div class="seat" id="seatBox">ที่นั่ง <span id="seatName">–</span></div>
+</div></header>
+<div class="cats"><div class="wrap scroll" id="catNav"></div></div>
+<div class="wrap menu">
+<div><div id="menuList"><p class="loading">กำลังโหลดเมนู…</p></div>
+<div class="gal"><figure style="background-image:url(/bar.jpg)"><figcaption>บาร์ใต้หลังคาจาก</figcaption></figure><figure style="background-image:url(/dining.jpg)"><figcaption>โต๊ะดินเนอร์ริมหาด</figcaption></figure></div>
+</div>
+<aside class="cart" id="cart"></aside>
+</div>
+<div class="mbar"><button class="hot" id="mbarBtn">ตะกร้า</button></div>
+<div class="toast" id="toast" aria-live="polite"></div>
+<script src="/common.js"></script>
+<script>
+{
+let MENU=null,BY={},PR={},S={menu:[],mine:[],called:false},cart={},busy=false;
+const params=new URLSearchParams(location.search);
+let seat=params.get('t')||'';
+async function init(){
+ MENU=await api('menu');BY=Object.fromEntries(MENU.M.map(m=>[m.id,m]));
+ if(!MENU.SEATS.includes(seat)){
+  const box=document.getElementById('seatBox');
+  box.innerHTML='เลือกที่นั่ง <select id="seatSel" aria-label="เลือกที่นั่ง"><option value="">–</option>'+MENU.ZONES.map(([p,n,c])=>`<optgroup label="${n}">${Array.from({length:c},(_,i)=>`<option>${p}${i+1}</option>`).join('')}</optgroup>`).join('')+'</select>';
+  document.getElementById('seatSel').onchange=e=>{seat=e.target.value;refresh()};
+ } else document.getElementById('seatName').textContent=seat;
+ document.getElementById('catNav').innerHTML=MENU.CATS.map(([id,n])=>`<a href="#c-${id}">${n}</a>`).join('');
+ await refresh();setInterval(refresh,10000);
+}
+async function refresh(){try{S=await api('state'+(seat?'?seat='+encodeURIComponent(seat):''));PR=Object.fromEntries(S.menu.map(x=>[x.id,x]));renderMenu();renderCart()}catch(e){}}
+const ok=id=>PR[id]&&PR[id].ok;
+function renderMenu(){
+ const HOT=new Set(MENU.HOT);
+ document.getElementById('menuList').innerHTML=MENU.CATS.map(([cid,cn,sub])=>`<section class="sec" id="c-${cid}"><h2>${cn}</h2>${sub?`<p class="sub">${sub}</p>`:''}<div class="items">${
+  MENU.M.filter(m=>m.cat===cid).map(m=>{const q=cart[m.id]||0,a=ok(m.id);return `<div class="it ${a||q?'':'out'}"><div class="row"><h3>${m.name}</h3>${HOT.has(m.id)?'<span class="tag k">ขายดี</span>':''}</div><p>${m.desc||'&nbsp;'}</p><div class="row"><span class="price">${baht(PR[m.id]?PR[m.id].price:m.price)}</span>${
+   !a&&!q?`<span class="tag">${m.src?'วันนี้ไม่มี':'หมด'}</span>`:q?`<span class="qty"><button data-dec="${m.id}" aria-label="ลด">−</button><b>${q}</b><button data-inc="${m.id}" aria-label="เพิ่ม">+</button></span>`:`<button class="pri" data-inc="${m.id}">เพิ่ม</button>`}</div></div>`}).join('')}</div></section>`).join('');
+}
+document.getElementById('menuList').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.inc&&ok(b.dataset.inc))cart[b.dataset.inc]=(cart[b.dataset.inc]||0)+1;if(b.dataset.dec){cart[b.dataset.dec]--;if(!cart[b.dataset.dec])delete cart[b.dataset.dec]}renderMenu();renderCart()};
+function renderCart(){
+ const lines=Object.entries(cart),price=id=>PR[id]?PR[id].price:BY[id].price,tot=lines.reduce((a,[id,q])=>a+price(id)*q,0),n=lines.reduce((a,[,q])=>a+q,0);
+ const billTot=S.mine.reduce((a,i)=>a+i.price*i.qty,0);
+ document.getElementById('mbarBtn').textContent=n?`ตะกร้า ${n} รายการ · ${baht(tot)}`:(S.mine.length?`บิลของฉัน · ${baht(billTot)}`:'ตะกร้า');
+ const note=document.getElementById('note')?.value||'';
+ document.getElementById('cart').innerHTML=`<h2>ตะกร้า${seat?' · ที่นั่ง '+esc(seat):''}</h2>${lines.length?lines.map(([id,q])=>`<div class="cl"><span>${q} × ${BY[id].name}</span><span>${baht(price(id)*q)}</span></div>`).join('')+
+ `<textarea id="note" maxlength="200" placeholder="หมายเหตุ เช่น ไม่ใส่น้ำแข็ง เผ็ดน้อย">${esc(note)}</textarea><div class="tot"><span>รวม</span><span>${baht(tot)}</span></div><button class="hot" id="sendBtn" ${busy?'disabled':''}>${busy?'กำลังส่ง…':'ส่งออเดอร์'}</button>`:'<p class="muted">ยังไม่ได้เลือกเมนู</p>'}
+ <div class="tab"><h2 style="font-size:18px">ออเดอร์ของที่นั่งนี้</h2>${S.mine.length?S.mine.map(i=>`<div class="cl"><span>${i.qty} × ${BY[i.id]?.name||i.id}</span><span class="st ${i.status}">${{new:'กำลังทำ',ready:'กำลังมา',served:'เสิร์ฟแล้ว'}[i.status]}</span></div>`).join('')+
+ `<div class="tot"><span>ยอดบิล</span><span>${baht(billTot)}</span></div><button id="callBill" ${S.called?'disabled':''}>${S.called?'เรียกพนักงานแล้ว':'เรียกเช็กบิล'}</button>`:'<p class="muted">ยังไม่มีออเดอร์ ชำระเงินตอนเช็กบิล</p>'}
+ <button id="closeCart" style="display:none">ปิด</button></div>`;
+ if(innerWidth<=900)document.getElementById('closeCart').style.display='block';
+}
+document.getElementById('cart').onclick=async e=>{
+ if(e.target.id==='sendBtn'){
+  if(!seat){toast('กรุณาเลือกที่นั่งก่อน','สแกน QR ที่โต๊ะ หรือเลือกที่นั่งด้านบน');return}
+  busy=true;renderCart();
+  try{const r=await api('order',{seat,items:Object.entries(cart).map(([id,qty])=>({id,qty})),note:document.getElementById('note').value});cart={};toast('ส่งออเดอร์แล้ว #'+r.id,'พนักงานได้รับแจ้งแล้ว เดี๋ยวยกไปเสิร์ฟที่ '+seat)}
+  catch(err){toast('ส่งไม่สำเร็จ',err.message)}
+  busy=false;await refresh();
+ }
+ if(e.target.id==='callBill'){try{await api('call',{seat});toast('เรียกพนักงานแล้ว','จะมีคนไปเช็กบิลที่ '+seat);await refresh()}catch(err){toast('ไม่สำเร็จ',err.message)}}
+ if(e.target.id==='closeCart')document.getElementById('cart').classList.remove('open');
+};
+document.getElementById('mbarBtn').onclick=()=>document.getElementById('cart').classList.toggle('open');
+init().catch(e=>{document.getElementById('menuList').innerHTML='<p class="loading">โหลดเมนูไม่สำเร็จ ลองรีเฟรชอีกครั้ง</p>'});
+}
+</script>
+</body>
+</html>

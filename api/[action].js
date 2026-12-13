@@ -1,0 +1,253 @@
+import {
+  MENU, BY, SEATS, db, getSetting, setSetting, getStock, getMarkup, getFresh, defaultStock,
+  sell, cost, available, hashPin, makeCookie, readSession, lineNotify, lineReply, lineSignatureOk,
+  bkkDayStart, baht, itemsText
+} from '../lib/core.js';
+
+const env = k => process.env[k] || '';
+const readRaw = req => new Promise((res, rej) => { let d = ''; req.on('data', c => d += c); req.on('end', () => res(d)); req.on('error', rej); });
+const send = (res, code, obj) => { res.statusCode = code; res.setHeader('Content-Type', 'application/json; charset=utf-8'); res.setHeader('Cache-Control', 'no-store'); res.end(JSON.stringify(obj)); };
+const fail = (res, code, msg) => send(res, code, { error: msg });
+const isSeat = s => SEATS.includes(String(s || ''));
+
+function need(req, res, role) {
+  const s = readSession(req);
+  if (!s) { fail(res, 401, 'กรุณาเข้าสู่ระบบ'); return null; }
+  if (role === 'owner' && s.r !== 'owner') { fail(res, 403, 'เฉพาะเจ้าของ'); return null; }
+  return s;
+}
+function printerOk(req) { const k = env('PRINTER_KEY'); return k && (req.query.key === k); }
+
+async function publicState(seat) {
+  const [stock, fresh, markup] = await Promise.all([getStock(), getFresh(), getMarkup()]);
+  const menu = MENU.M.map(m => ({ id: m.id, price: sell(m, markup), ok: available(m, stock, fresh) }));
+  let mine = [], called = false;
+  if (isSeat(seat)) {
+    const { data } = await db.from('orders').select('items').eq('seat', seat).order('id');
+    mine = (data || []).flatMap(o => o.items.map(i => ({ id: i.id, qty: i.qty, price: i.price, status: i.status })));
+    const { data: c } = await db.from('calls').select('seat').eq('seat', seat).maybeSingle();
+    called = !!c;
+  }
+  return { menu, mine, called };
+}
+
+function kitchenText(o) {
+  const k = o.items.filter(i => BY[i.id]?.dest === 'kitchen');
+  const t = new Date(new Date(o.created_at).getTime() + 7 * 3600e3).toISOString().slice(11, 16);
+  return [
+    '      BLUE SHORE BAR', `   ใบสั่งอาหาร #${o.id}`, '', `   ที่นั่ง  ${o.seat}`, `   เวลา   ${t}`, '------------------------------',
+    ...k.map(i => `${i.qty} x ${BY[i.id].name}`),
+    ...(o.note ? ['------------------------------', 'หมายเหตุ: ' + o.note] : []),
+    '------------------------------', 'พนักงานบาร์จะมารับอาหาร', '', '', ''
+  ].join('\n');
+}
+async function nextPrintJob() {
+  const { data } = await db.from('orders').select('*').eq('printed', false).order('id').limit(20);
+  return (data || []).find(o => o.items.some(i => BY[i.id]?.dest === 'kitchen')) || null;
+}
+
+export default async function handler(req, res) {
+  const action = req.query.action;
+  try {
+    const raw = req.method === 'GET' || req.method === 'DELETE' ? '' : await readRaw(req);
+    let body = {};
+    if (raw && action !== 'line-webhook') { try { body = JSON.parse(raw); } catch { body = {}; } }
+
+    switch (action) {
+      // ---------- public ----------
+      case 'menu': return send(res, 200, { ...MENU, MANUAL: undefined, SEATS });
+      case 'state': return send(res, 200, await publicState(req.query.seat));
+
+      case 'order': {
+        if (req.method !== 'POST') return fail(res, 405, 'POST only');
+        const seat = body.seat; if (!isSeat(seat)) return fail(res, 400, 'ไม่พบที่นั่ง');
+        const lines = (Array.isArray(body.items) ? body.items : []).filter(x => BY[x.id] && Number.isInteger(x.qty) && x.qty > 0 && x.qty <= 30);
+        if (!lines.length || lines.length > 40) return fail(res, 400, 'ไม่มีรายการ');
+        const [stock, fresh, markup] = await Promise.all([getStock(), getFresh(), getMarkup()]);
+        // check availability with combined quantities
+        const need = {};
+        for (const l of lines) { const m = BY[l.id]; if (!available(m, stock, fresh)) return fail(res, 409, `${m.name} หมดแล้ว`); if (m.rec) for (const k in m.rec) need[k] = (need[k] || 0) + m.rec[k] * l.qty; }
+        for (const k in need) if ((stock[k] ?? 0) < need[k]) return fail(res, 409, `วัตถุดิบไม่พอสำหรับออเดอร์นี้ (${MENU.ING[k][0]})`);
+        const items = lines.map(l => ({ id: l.id, qty: l.qty, price: sell(BY[l.id], markup), cost: cost(BY[l.id]), status: 'new' }));
+        const before = { ...stock };
+        for (const k in need) stock[k] = Math.max(0, +(stock[k] - need[k]).toFixed(2));
+        await setSetting('stock', stock);
+        const note = String(body.note || '').slice(0, 200);
+        const { data: o, error } = await db.from('orders').insert({ seat, note, items }).select().single();
+        if (error) throw error;
+        const total = items.reduce((a, i) => a + i.price * i.qty, 0);
+        const lows = Object.keys(need).filter(k => before[k] > MENU.ING[k][3] && stock[k] <= MENU.ING[k][3]);
+        await lineNotify(`🔔 ออเดอร์ใหม่ #${o.id} · ที่นั่ง ${seat}\n${itemsText(items)}${note ? '\nหมายเหตุ: ' + note : ''}\nรวม ${baht(total)}`);
+        if (lows.length) await lineNotify(`⚠️ ของใกล้หมด: ${lows.map(k => `${MENU.ING[k][0]} เหลือ ${stock[k]} ${MENU.ING[k][1]}`).join(', ')}`);
+        return send(res, 200, { ok: true, id: o.id });
+      }
+
+      case 'call': {
+        const seat = body.seat; if (!isSeat(seat)) return fail(res, 400, 'ไม่พบที่นั่ง');
+        const { data: ex } = await db.from('calls').select('seat').eq('seat', seat).maybeSingle();
+        if (!ex) { await db.from('calls').upsert({ seat }); await lineNotify(`🧾 ที่นั่ง ${seat} เรียกเช็กบิล`); }
+        return send(res, 200, { ok: true });
+      }
+
+      // ---------- auth ----------
+      case 'login': {
+        const phone = String(body.phone || '').replace(/\D/g, ''), pin = String(body.pin || '');
+        if (phone.length < 9 || pin.length < 4) return fail(res, 400, 'กรอกเบอร์และรหัส PIN ให้ครบ');
+        let { data: u } = await db.from('users').select('*').eq('phone', phone).maybeSingle();
+        if (!u) {
+          // first owner bootstrap from Vercel env
+          const { count } = await db.from('users').select('phone', { count: 'exact', head: true });
+          if (!count && phone === env('OWNER_PHONE').replace(/\D/g, '') && pin === env('OWNER_PIN')) {
+            u = { phone, name: 'เจ้าของ', role: 'owner', pin_hash: hashPin(phone, pin) };
+            await db.from('users').insert(u);
+          } else return fail(res, 401, 'เบอร์หรือรหัส PIN ไม่ถูกต้อง');
+        }
+        if (u.pin_hash !== hashPin(phone, pin)) return fail(res, 401, 'เบอร์หรือรหัส PIN ไม่ถูกต้อง');
+        res.setHeader('Set-Cookie', makeCookie(u));
+        return send(res, 200, { ok: true, role: u.role, name: u.name });
+      }
+      case 'logout': res.setHeader('Set-Cookie', 'bs=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax'); return send(res, 200, { ok: true });
+      case 'me': { const s = readSession(req); return send(res, 200, s ? { role: s.r, name: s.n, phone: s.p } : { role: null }); }
+
+      // ---------- staff ----------
+      case 'staff': {
+        if (!need(req, res)) return;
+        const [{ data: orders }, { data: calls }, fresh, stock, markup] = await Promise.all([
+          db.from('orders').select('*').order('id', { ascending: false }).limit(200), db.from('calls').select('*'), getFresh(), getStock(), getMarkup()]);
+        return send(res, 200, { orders, calls, fresh });
+      }
+      case 'item': {
+        if (!need(req, res)) return;
+        const { data: o } = await db.from('orders').select('*').eq('id', body.order).maybeSingle();
+        if (!o || !o.items[body.ix] || !['new', 'ready', 'served'].includes(body.status)) return fail(res, 400, 'ไม่พบรายการ');
+        o.items[body.ix].status = body.status;
+        await db.from('orders').update({ items: o.items }).eq('id', o.id);
+        return send(res, 200, { ok: true });
+      }
+      case 'fresh': {
+        if (!need(req, res)) return;
+        const f = await getFresh(); if (!['squid', 'fish'].includes(body.key)) return fail(res, 400, 'bad key');
+        f[body.key] = !!body.on; await setSetting('fresh', f);
+        return send(res, 200, { ok: true, fresh: f });
+      }
+      case 'pay': {
+        if (!need(req, res)) return;
+        const seat = body.seat, method = ['เงินสด', 'โอน', 'บัตร'].includes(body.method) ? body.method : null;
+        if (!isSeat(seat) || !method) return fail(res, 400, 'ข้อมูลไม่ครบ');
+        const { data: os } = await db.from('orders').select('*').eq('seat', seat);
+        if (!os?.length) return fail(res, 400, 'ไม่มีบิลค้าง');
+        const items = os.flatMap(o => o.items);
+        const total = items.reduce((a, i) => a + i.price * i.qty, 0), pc = items.reduce((a, i) => a + (i.cost || 0) * i.qty, 0);
+        await db.from('paid').insert({ seat, method, items, total, partner_cost: pc });
+        await db.from('orders').delete().in('id', os.map(o => o.id));
+        await db.from('calls').delete().eq('seat', seat);
+        return send(res, 200, { ok: true, total });
+      }
+
+      // ---------- owner ----------
+      case 'owner': {
+        if (!need(req, res, 'owner')) return;
+        const since = bkkDayStart().toISOString();
+        const [{ data: paid }, { data: orders }, stock, markup, fresh, { data: users }, { data: targets }] = await Promise.all([
+          db.from('paid').select('*').gte('paid_at', since).order('id', { ascending: false }),
+          db.from('orders').select('*'), getStock(), getMarkup(), getFresh(),
+          db.from('users').select('phone,name,role'), db.from('line_targets').select('*').order('created_at')]);
+        const used = new Set(MENU.M.flatMap(m => Object.keys(m.rec || {})));
+        return send(res, 200, { paid, orders, stock, markup, fresh, users, targets, ING: Object.fromEntries(Object.entries(MENU.ING).filter(([k]) => used.has(k))) });
+      }
+      case 'restock': {
+        if (!need(req, res, 'owner')) return;
+        const st = await getStock(), k = body.key, v = Number(body.amount);
+        if (!MENU.ING[k] || !(v > 0)) return fail(res, 400, 'ข้อมูลไม่ถูกต้อง');
+        st[k] = +(st[k] + v).toFixed(2); await setSetting('stock', st);
+        return send(res, 200, { ok: true });
+      }
+      case 'setstock': {
+        if (!need(req, res, 'owner')) return;
+        const st = await getStock(), k = body.key, v = Number(body.value);
+        if (!MENU.ING[k] || !(v >= 0)) return fail(res, 400, 'ข้อมูลไม่ถูกต้อง');
+        st[k] = v; await setSetting('stock', st);
+        return send(res, 200, { ok: true });
+      }
+      case 'markup': {
+        if (!need(req, res, 'owner')) return;
+        const v = Number(body.value); if (!(v >= 0 && v <= 200)) return fail(res, 400, '0–200 เท่านั้น');
+        await setSetting('markup', v); return send(res, 200, { ok: true });
+      }
+      case 'user-save': {
+        if (!need(req, res, 'owner')) return;
+        const phone = String(body.phone || '').replace(/\D/g, ''), pin = String(body.pin || ''), name = String(body.name || '').slice(0, 40);
+        const role = body.role === 'owner' ? 'owner' : 'staff';
+        if (phone.length < 9 || !/^\d{4,8}$/.test(pin) || !name) return fail(res, 400, 'กรอกชื่อ เบอร์ และ PIN 4–8 หลัก');
+        await db.from('users').upsert({ phone, name, role, pin_hash: hashPin(phone, pin) });
+        return send(res, 200, { ok: true });
+      }
+      case 'user-delete': {
+        const s = need(req, res, 'owner'); if (!s) return;
+        const phone = String(body.phone || ''); if (phone === s.p) return fail(res, 400, 'ลบบัญชีตัวเองไม่ได้');
+        await db.from('users').delete().eq('phone', phone); return send(res, 200, { ok: true });
+      }
+      case 'line-target': {
+        if (!need(req, res, 'owner')) return;
+        if (body.remove) await db.from('line_targets').delete().eq('user_id', body.user_id);
+        else await db.from('line_targets').update({ enabled: !!body.enabled, ...(body.name ? { name: String(body.name).slice(0, 40) } : {}) }).eq('user_id', body.user_id);
+        return send(res, 200, { ok: true });
+      }
+      case 'line-test': {
+        if (!need(req, res, 'owner')) return;
+        await lineNotify('✅ ทดสอบแจ้งเตือนจาก Blue Shore Bar'); return send(res, 200, { ok: true });
+      }
+
+      // ---------- LINE webhook: anyone who adds the OA and types "แจ้งเตือน" is registered (owner must approve) ----------
+      case 'line-webhook': {
+        if (!lineSignatureOk(raw, req.headers['x-line-signature'])) return fail(res, 401, 'bad signature');
+        const ev = (JSON.parse(raw || '{}').events) || [];
+        for (const e of ev) {
+          const uid = e.source?.userId; if (!uid) continue;
+          if (e.type === 'follow' || (e.type === 'message' && /แจ้งเตือน|notify/i.test(e.message?.text || ''))) {
+            let name = '';
+            try { const p = await fetch(`https://api.line.me/v2/bot/profile/${uid}`, { headers: { Authorization: `Bearer ${env('LINE_CHANNEL_TOKEN')}` } }); name = (await p.json()).displayName || ''; } catch {}
+            const { data: ex } = await db.from('line_targets').select('user_id,enabled').eq('user_id', uid).maybeSingle();
+            if (!ex) await db.from('line_targets').insert({ user_id: uid, name, enabled: false });
+            await lineReply(e.replyToken, ex?.enabled ? 'คุณรับแจ้งเตือนอยู่แล้ว' : 'ส่งคำขอรับแจ้งเตือนแล้ว รอเจ้าของร้านกดอนุมัติในหน้าเจ้าของ');
+          }
+        }
+        return send(res, 200, { ok: true });
+      }
+
+      // ---------- partner kitchen ----------
+      case 'kitchen': {
+        if (!printerOk(req)) return fail(res, 401, 'ลิงก์ไม่ถูกต้อง');
+        if (req.method === 'POST' && body.printed) { await db.from('orders').update({ printed: true }).eq('id', body.printed); return send(res, 200, { ok: true }); }
+        const { data } = await db.from('orders').select('*').order('id', { ascending: false }).limit(40);
+        return send(res, 200, { orders: (data || []).filter(o => o.items.some(i => BY[i.id]?.dest === 'kitchen')).map(o => ({ ...o, text: kitchenText(o), items: o.items.filter(i => BY[i.id]?.dest === 'kitchen').map(i => ({ qty: i.qty, name: BY[i.id].name })) })) });
+      }
+      // Star CloudPRNT protocol (printer polls this URL)
+      case 'cloudprnt': {
+        if (!printerOk(req)) { res.statusCode = 401; return res.end(); }
+        if (req.method === 'POST') { const j = await nextPrintJob(); return send(res, 200, { jobReady: !!j, mediaTypes: ['text/plain'] }); }
+        if (req.method === 'GET') { const j = await nextPrintJob(); res.setHeader('Content-Type', 'text/plain; charset=utf-8'); return res.end(j ? kitchenText(j) : ''); }
+        if (req.method === 'DELETE') { const j = await nextPrintJob(); if (j) await db.from('orders').update({ printed: true }).eq('id', j.id); res.statusCode = 200; return res.end(); }
+        res.statusCode = 405; return res.end();
+      }
+
+      // ---------- daily summary (Vercel cron) ----------
+      case 'cron': {
+        if (req.headers.authorization !== `Bearer ${env('CRON_SECRET')}`) return fail(res, 401, 'no');
+        const since = bkkDayStart(new Date(Date.now() - 3600e3)).toISOString();
+        const [{ data: paid }, { data: open }, stock] = await Promise.all([db.from('paid').select('*').gte('paid_at', since), db.from('orders').select('seat'), getStock()]);
+        const tot = (paid || []).reduce((a, p) => a + Number(p.total), 0), pc = (paid || []).reduce((a, p) => a + Number(p.partner_cost), 0);
+        const agg = {}; (paid || []).flatMap(p => p.items).forEach(i => agg[i.id] = (agg[i.id] || 0) + i.qty);
+        const top = Object.entries(agg).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([id, q]) => `${BY[id]?.name || id} ${q}`).join(', ');
+        const used = new Set(MENU.M.flatMap(m => Object.keys(m.rec || {})));
+        const lows = Object.entries(MENU.ING).filter(([k, v]) => used.has(k) && stock[k] <= v[3]).map(([k, v]) => v[0]);
+        await lineNotify(`📊 สรุปยอดวันนี้\nรับเงินแล้ว ${baht(tot)} (${(paid || []).length} บิล)\nต้องจ่ายครัวพันธมิตร ${baht(pc)}\nบิลที่ยังเปิดอยู่ ${new Set((open || []).map(o => o.seat)).size} ที่นั่ง\nขายดี: ${top || '-'}${lows.length ? '\nของใกล้หมด: ' + lows.join(', ') : ''}`);
+        return send(res, 200, { ok: true });
+      }
+      default: return fail(res, 404, 'not found');
+    }
+  } catch (e) {
+    console.error(e);
+    return fail(res, 500, 'ระบบขัดข้อง ลองใหม่อีกครั้ง');
+  }
+}
