@@ -6,7 +6,7 @@
 | ออเดอร์ | พนักงาน + เจ้าของ (เข้าด้วยเบอร์ + PIN) | `/staff` |
 | คู่มือ | พนักงาน | `/manual` |
 | เจ้าของ | เจ้าของเท่านั้น: ยอดขาย สต็อก พนักงาน LINE QR | `/owner` |
-| ครัวพันธมิตร | แท็บเล็ต/คอมที่ร้านพันธมิตร | `/kitchen?key=PRINTER_KEY` |
+| ครัวพันธมิตร | แท็บเล็ต/คอมที่ร้านพันธมิตร | ลิงก์ในหน้าเจ้าของ |
 
 ## ค่าที่ต้องใส่ใน Vercel (Settings → Environment Variables)
 
@@ -16,11 +16,10 @@
 | `SUPABASE_SERVICE_KEY` | Supabase → Project Settings → API Keys → `service_role` (secret) |
 | `OWNER_PHONE` | เบอร์เจ้าของ ใช้เข้าระบบครั้งแรก |
 | `OWNER_PIN` | PIN 4–8 หลักของเจ้าของ ใช้เข้าระบบครั้งแรก |
-| `SESSION_SECRET` | ตัวอักษรสุ่มยาวๆ อะไรก็ได้ |
-| `PRINTER_KEY` | ตัวอักษรสุ่ม ใช้เป็นรหัสลิงก์หน้าครัวพันธมิตร |
-| `CRON_SECRET` | ตัวอักษรสุ่ม สำหรับสรุปยอดตอนปิดร้าน |
 | `LINE_CHANNEL_TOKEN` | LINE Developers → Messaging API → Channel access token (long-lived) |
 | `LINE_CHANNEL_SECRET` | LINE Developers → Basic settings → Channel secret |
+
+รหัสภายในอื่นๆ (session, ลิงก์ครัว) ระบบสร้างเองและเก็บในฐานข้อมูล ลิงก์หน้าครัวดูได้ในหน้าเจ้าของ
 
 ## ติดตั้งครั้งแรก
 

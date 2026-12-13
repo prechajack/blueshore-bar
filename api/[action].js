@@ -1,6 +1,6 @@
 import {
   MENU, BY, SEATS, db, getSetting, setSetting, getStock, getMarkup, getFresh, defaultStock,
-  sell, cost, available, hashPin, makeCookie, readSession, lineNotify, lineReply, lineSignatureOk,
+  sell, cost, available, secrets, hashPin, makeCookie, readSession, lineNotify, lineReply, lineSignatureOk,
   bkkDayStart, baht, itemsText
 } from '../lib/core.js';
 
@@ -10,13 +10,14 @@ const send = (res, code, obj) => { res.statusCode = code; res.setHeader('Content
 const fail = (res, code, msg) => send(res, code, { error: msg });
 const isSeat = s => SEATS.includes(String(s || ''));
 
+let SEC = null;
 function need(req, res, role) {
-  const s = readSession(req);
+  const s = readSession(req, SEC.session);
   if (!s) { fail(res, 401, 'กรุณาเข้าสู่ระบบ'); return null; }
   if (role === 'owner' && s.r !== 'owner') { fail(res, 403, 'เฉพาะเจ้าของ'); return null; }
   return s;
 }
-function printerOk(req) { const k = env('PRINTER_KEY'); return k && (req.query.key === k); }
+function printerOk(req) { return SEC.printer && req.query.key === SEC.printer; }
 
 async function publicState(seat) {
   const [stock, fresh, markup] = await Promise.all([getStock(), getFresh(), getMarkup()]);
@@ -49,6 +50,7 @@ async function nextPrintJob() {
 export default async function handler(req, res) {
   const action = req.query.action;
   try {
+    SEC = await secrets();
     const raw = req.method === 'GET' || req.method === 'DELETE' ? '' : await readRaw(req);
     let body = {};
     if (raw && action !== 'line-webhook') { try { body = JSON.parse(raw); } catch { body = {}; } }
@@ -98,16 +100,16 @@ export default async function handler(req, res) {
           // first owner bootstrap from Vercel env
           const { count } = await db.from('users').select('phone', { count: 'exact', head: true });
           if (!count && phone === env('OWNER_PHONE').replace(/\D/g, '') && pin === env('OWNER_PIN')) {
-            u = { phone, name: 'เจ้าของ', role: 'owner', pin_hash: hashPin(phone, pin) };
+            u = { phone, name: 'เจ้าของ', role: 'owner', pin_hash: hashPin(phone, pin, SEC.session) };
             await db.from('users').insert(u);
           } else return fail(res, 401, 'เบอร์หรือรหัส PIN ไม่ถูกต้อง');
         }
-        if (u.pin_hash !== hashPin(phone, pin)) return fail(res, 401, 'เบอร์หรือรหัส PIN ไม่ถูกต้อง');
-        res.setHeader('Set-Cookie', makeCookie(u));
+        if (u.pin_hash !== hashPin(phone, pin, SEC.session)) return fail(res, 401, 'เบอร์หรือรหัส PIN ไม่ถูกต้อง');
+        res.setHeader('Set-Cookie', makeCookie(u, SEC.session));
         return send(res, 200, { ok: true, role: u.role, name: u.name });
       }
       case 'logout': res.setHeader('Set-Cookie', 'bs=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax'); return send(res, 200, { ok: true });
-      case 'me': { const s = readSession(req); return send(res, 200, s ? { role: s.r, name: s.n, phone: s.p } : { role: null }); }
+      case 'me': { const s = readSession(req, SEC.session); return send(res, 200, s ? { role: s.r, name: s.n, phone: s.p } : { role: null }); }
 
       // ---------- staff ----------
       case 'staff': {
@@ -153,7 +155,7 @@ export default async function handler(req, res) {
           db.from('orders').select('*'), getStock(), getMarkup(), getFresh(),
           db.from('users').select('phone,name,role'), db.from('line_targets').select('*').order('created_at')]);
         const used = new Set(MENU.M.flatMap(m => Object.keys(m.rec || {})));
-        return send(res, 200, { paid, orders, stock, markup, fresh, users, targets, ING: Object.fromEntries(Object.entries(MENU.ING).filter(([k]) => used.has(k))) });
+        return send(res, 200, { printerKey: SEC.printer, lineOn: !!env('LINE_CHANNEL_TOKEN'), paid, orders, stock, markup, fresh, users, targets, ING: Object.fromEntries(Object.entries(MENU.ING).filter(([k]) => used.has(k))) });
       }
       case 'restock': {
         if (!need(req, res, 'owner')) return;
@@ -179,7 +181,7 @@ export default async function handler(req, res) {
         const phone = String(body.phone || '').replace(/\D/g, ''), pin = String(body.pin || ''), name = String(body.name || '').slice(0, 40);
         const role = body.role === 'owner' ? 'owner' : 'staff';
         if (phone.length < 9 || !/^\d{4,8}$/.test(pin) || !name) return fail(res, 400, 'กรอกชื่อ เบอร์ และ PIN 4–8 หลัก');
-        await db.from('users').upsert({ phone, name, role, pin_hash: hashPin(phone, pin) });
+        await db.from('users').upsert({ phone, name, role, pin_hash: hashPin(phone, pin, SEC.session) });
         return send(res, 200, { ok: true });
       }
       case 'user-delete': {
@@ -233,7 +235,9 @@ export default async function handler(req, res) {
 
       // ---------- daily summary (Vercel cron) ----------
       case 'cron': {
-        if (req.headers.authorization !== `Bearer ${env('CRON_SECRET')}`) return fail(res, 401, 'no');
+        if (env('CRON_SECRET') && req.headers.authorization !== `Bearer ${env('CRON_SECRET')}`) return fail(res, 401, 'no');
+        const last = await getSetting('lastSummary', 0); if (Date.now() - last < 20 * 3600e3) return send(res, 200, { skipped: true });
+        await setSetting('lastSummary', Date.now());
         const since = bkkDayStart(new Date(Date.now() - 3600e3)).toISOString();
         const [{ data: paid }, { data: open }, stock] = await Promise.all([db.from('paid').select('*').gte('paid_at', since), db.from('orders').select('seat'), getStock()]);
         const tot = (paid || []).reduce((a, p) => a + Number(p.total), 0), pc = (paid || []).reduce((a, p) => a + Number(p.partner_cost), 0);

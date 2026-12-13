@@ -175,6 +175,7 @@ view.addEventListener('click',async e=>{
  if(b.dataset.ltdel){await api('line-target',{user_id:b.dataset.ltdel,remove:true});await loadOwner();return}
  if(b.id==='lineTest'){await api('line-test',{});toast('ส่งข้อความทดสอบแล้ว','เช็กใน LINE');return}
  if(b.id==='qrBtn'){drawQR();return}
+ if(b.id==='kCopy'){try{await navigator.clipboard.writeText(document.getElementById('kLink').value);toast('คัดลอกแล้ว','')}catch(x){document.getElementById('kLink').select()}return}
  if(b.id==='qrPrint'){window.print();return}
  }catch(x){toast('ไม่สำเร็จ',x.message);if(x.status===401){ME={role:null};render()}}
 });
@@ -208,9 +209,11 @@ function renderOwner(){
  <div class="panel"><h2>พนักงานและเจ้าของ</h2><table><tbody>${OW.users.map(u=>`<tr><td>${esc(u.name)}<br><small class="muted">${esc(u.phone)} · ${u.role==='owner'?'เจ้าของ':'พนักงาน'}</small></td><td style="text-align:right">${u.phone===ME.phone?'<small class="muted">คุณ</small>':`<button data-udel="${esc(u.phone)}">ลบ</button>`}</td></tr>`).join('')}</tbody></table>
  <h3 style="font-size:17px;margin:14px 0 6px">เพิ่ม / เปลี่ยน PIN</h3><div class="rs"><input id="uName" placeholder="ชื่อ"><input id="uPhone" inputmode="numeric" placeholder="เบอร์โทร"><input id="uPin" inputmode="numeric" placeholder="PIN 4–8 หลัก"><select id="uRole"><option value="staff">พนักงาน</option><option value="owner">เจ้าของ</option></select><button class="pri" id="uSave">บันทึก</button></div>
  <p class="muted" style="font-size:14px">กรอกเบอร์เดิมเพื่อเปลี่ยน PIN หรือเปลี่ยนสิทธิ์ พนักงานเห็นแค่หน้าออเดอร์กับคู่มือ ไม่เห็นยอดเงิน</p></div>
- <div class="panel"><h2>แจ้งเตือน LINE</h2><p class="muted" style="margin-top:0;font-size:14px">ให้คนที่อยากรับแจ้งเตือนเพิ่มเพื่อน LINE OA ของร้าน แล้วพิมพ์ว่า <b>แจ้งเตือน</b> ชื่อจะขึ้นที่นี่ให้กดอนุมัติ</p>
+ <div class="panel"><h2>แจ้งเตือน LINE</h2>${OW.lineOn?'':'<div class="alertbox">ยังไม่ได้ใส่ LINE_CHANNEL_TOKEN ใน Vercel</div>'}<p class="muted" style="margin-top:0;font-size:14px">ให้คนที่อยากรับแจ้งเตือนเพิ่มเพื่อน LINE OA ของร้าน แล้วพิมพ์ว่า <b>แจ้งเตือน</b> ชื่อจะขึ้นที่นี่ให้กดอนุมัติ</p>
  ${OW.targets.length?`<table><tbody>${OW.targets.map(t=>`<tr><td>${esc(t.name||'(ไม่มีชื่อ)')}<br><small class="muted">${t.enabled?'รับแจ้งเตือนอยู่':'รออนุมัติ'}</small></td><td style="text-align:right;white-space:nowrap"><button data-lt="${esc(t.user_id)}" data-on="${t.enabled?0:1}" class="${t.enabled?'':'pri'}">${t.enabled?'หยุด':'อนุมัติ'}</button> <button data-ltdel="${esc(t.user_id)}">ลบ</button></td></tr>`).join('')}</tbody></table>`:'<p class="muted">ยังไม่มีใครขอรับแจ้งเตือน</p>'}
  <button id="lineTest" style="margin-top:10px">ส่งข้อความทดสอบ</button></div>
+ <div class="panel full"><h2>ลิงก์หน้าครัวพันธมิตร</h2><p class="muted" style="margin-top:0">เปิดลิงก์นี้บนแท็บเล็ตหรือคอมที่ร้านพันธมิตร ต่อกับเครื่องปริ้นสลิป แล้วติ๊ก "ปริ้นอัตโนมัติ" อย่าแชร์ลิงก์นี้ให้คนอื่น</p><div class="rs"><input readonly id="kLink" value="${esc(host+'/kitchen?key='+OW.printerKey)}" style="max-width:100%;flex:1 1 260px"><button id="kCopy">คัดลอก</button></div>
+ <p class="muted" style="font-size:14px">ถ้าใช้เครื่อง Star CloudPRNT ให้ตั้ง Server URL เป็น ${esc(host+'/api/cloudprnt?key='+OW.printerKey)}</p></div>
  <div class="panel full qrp"><h2>QR Code ประจำที่นั่ง</h2><p class="muted noprint" style="margin-top:0">กดสร้าง แล้วกดปริ้น ตัดติดที่โต๊ะแต่ละตัว ลูกค้าสแกนแล้วระบบจะรู้ที่นั่งเอง</p>
  <div class="rs noprint" style="margin-bottom:12px"><button class="pri" id="qrBtn">สร้าง QR ทุกที่นั่ง</button><button id="qrPrint">ปริ้น</button></div><div class="qrgrid" id="qrs"></div></div>
  </div></div>`;
