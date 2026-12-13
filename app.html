@@ -92,7 +92,10 @@ tr.low .lv i{background:var(--sun)}tr.low td:first-child{color:var(--sun);font-w
 .ck label{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:1px dashed var(--line);font-size:16px;cursor:pointer}
 .ck input{width:22px;height:22px;flex:none;margin-top:2px;accent-color:var(--ok)}
 .ck input:checked+span{text-decoration:line-through;color:var(--mute)}
+#printArea{display:none}
 @media print{nav.top,.vhead,.noprint,.og>.panel:not(.qrp){display:none!important}.og{display:block}.qrp{border:0}.qrc{border:1px solid #999}}
+body.billmode #view,body.billmode nav.top,body.billmode .toast{display:none!important}
+@media print{body.billmode #printArea{display:block;width:72mm;font:14px/1.45 "Noto Sans Thai",sans-serif;color:#000}body.billmode #printArea hr{border:0;border-top:1px dashed #000}}
 </style>
 </head>
 <body>
@@ -105,6 +108,7 @@ tr.low .lv i{background:var(--sun)}tr.low td:first-child{color:var(--sun);font-w
 </div></nav>
 <main id="view"></main>
 <div class="toast" id="toast" aria-live="polite"></div>
+<div id="printArea"></div>
 <script src="/qrcode.js"></script>
 <script src="/common.js"></script>
 <script>
@@ -155,13 +159,14 @@ function renderStaff(){
  ${list.length?list.map(o=>{const done=o.items.every(i=>i.status==='served');const mins=Math.max(0,Math.round((Date.now()-new Date(o.created_at))/60e3));return `<div class="ord ${done?'done':''}"><div class="oh"><span class="tb">${esc(o.seat)}</span><span class="muted">#${o.id} · ${hm(o.created_at)} · ${mins} นาทีที่แล้ว</span></div>${
   o.items.map((i,ix)=>{const m=BY[i.id]||{name:i.id,dest:'bar'};const k=m.dest==='kitchen';return `<div class="ol"><span class="nm">${i.qty} × ${esc(m.name)}<small>${k?'อาหาร · ไปรับที่ครัวพันธมิตร':'เครื่องดื่ม · ทำที่บาร์'}</small></span><span class="st ${i.status}">${{new:k?'ครัวกำลังทำ':'รอทำ',ready:k?'รับมาแล้ว':'ทำเสร็จ',served:'เสิร์ฟแล้ว'}[i.status]}</span>${
    i.status==='new'?`<button data-o="${o.id}" data-i="${ix}" data-s="ready">${k?'รับแล้ว':'ทำเสร็จ'}</button>`:i.status==='ready'?`<button class="pri" data-o="${o.id}" data-i="${ix}" data-s="served">เสิร์ฟแล้ว</button>`:''}</div>`}).join('')}${o.note?`<div class="note">หมายเหตุ: ${esc(o.note)}</div>`:''}</div>`}).join(''):'<p class="muted">ไม่มีออเดอร์ค้าง</p>'}
- </section><section><h2 style="font-size:22px;margin-bottom:10px">บิลที่เปิดอยู่</h2>${seats.length?seats.map(t=>{const its=ST.orders.filter(o=>o.seat===t).flatMap(o=>o.items),tot=its.reduce((a,i)=>a+i.price*i.qty,0);return `<div class="bill"><div class="oh"><b style="font-family:Prompt;font-size:20px">${esc(t)} ${callSet.has(t)?'<span class="call">เรียกเช็กบิล</span>':''}</b><b>${baht(tot)}</b></div><div class="muted" style="font-size:14px">${its.map(i=>i.qty+'× '+esc(BY[i.id]?.name||i.id)).join(', ')}</div><div class="btns">${['เงินสด','โอน','บัตร'].map(m=>`<button data-pay="${esc(t)}" data-m="${m}">${m}</button>`).join('')}</div></div>`}).join(''):'<p class="muted">ไม่มีบิลค้าง</p>'}</section></div>`;
+ </section><section><h2 style="font-size:22px;margin-bottom:10px">บิลที่เปิดอยู่</h2>${seats.length?seats.map(t=>{const its=ST.orders.filter(o=>o.seat===t).flatMap(o=>o.items),tot=its.reduce((a,i)=>a+i.price*i.qty,0);return `<div class="bill"><div class="oh"><b style="font-family:Prompt;font-size:20px">${esc(t)} ${callSet.has(t)?'<span class="call">เรียกเช็กบิล</span>':''}</b><b>${baht(tot)}</b></div><div class="muted" style="font-size:14px">${its.map(i=>i.qty+'× '+esc(BY[i.id]?.name||i.id)).join(', ')}</div><div class="btns">${['เงินสด','โอน','บัตร'].map(m=>`<button data-pay="${esc(t)}" data-m="${m}">${m}</button>`).join('')}</div><button data-bill="${esc(t)}" style="width:100%;margin-top:8px">ปริ้นบิล</button></div>`}).join(''):'<p class="muted">ไม่มีบิลค้าง</p>'}</section></div>`;
 }
 view.addEventListener('click',async e=>{
  const b=e.target.closest('button');if(!b)return;
  try{
  if(b.id==='snd'){actx=actx||new (window.AudioContext||window.webkitAudioContext)();await actx.resume();sound=true;beep();renderStaff();return}
  if(b.dataset.f){staffFilter=b.dataset.f;renderStaff();return}
+ if(b.dataset.bill){printBill(b.dataset.bill);return}
  if(b.dataset.fr){b.disabled=true;await api('fresh',{key:b.dataset.fr,on:!ST.fresh[b.dataset.fr]});await loadStaff();return}
  if(b.dataset.o){b.disabled=true;await api('item',{order:+b.dataset.o,ix:+b.dataset.i,status:b.dataset.s});await loadStaff();return}
  if(b.dataset.pay){if(b.dataset.armed!=='1'){b.dataset.armed='1';b.textContent='ยืนยัน '+b.dataset.m+'?';b.className='hot';setTimeout(()=>{b.dataset.armed='';b.textContent=b.dataset.m;b.className=''},3000);return}
@@ -180,6 +185,16 @@ view.addEventListener('click',async e=>{
  }catch(x){toast('ไม่สำเร็จ',x.message);if(x.status===401){ME={role:null};render()}}
 });
 const val=id=>document.getElementById(id).value;
+
+
+function printBill(seat){
+ const its=ST.orders.filter(o=>o.seat===seat).flatMap(o=>o.items);const agg={};
+ its.forEach(i=>{const k=i.id+'|'+i.price;agg[k]=agg[k]||{id:i.id,price:i.price,qty:0};agg[k].qty+=i.qty});
+ const rows=Object.values(agg),tot=rows.reduce((a,r)=>a+r.qty*r.price,0);
+ const now=new Date();
+ document.getElementById('printArea').innerHTML=`<div style="text-align:center"><b style="font-size:20px">BLUE SHORE BAR</b><br>บิลสรุปรายการ<br>ที่นั่ง <b style="font-size:22px">${esc(seat)}</b><br>${now.toLocaleDateString('th-TH',{timeZone:'Asia/Bangkok'})} ${hm(now)}</div><hr>${rows.map(r=>`<div style="display:flex;justify-content:space-between;gap:8px"><span>${r.qty} × ${esc(BY[r.id]?.name||r.id)}</span><span>${baht(r.qty*r.price)}</span></div>`).join('')}<hr><div style="display:flex;justify-content:space-between;font-size:20px;font-weight:700"><span>รวม</span><span>${baht(tot)}</span></div><hr><div style="text-align:center">ขอบคุณที่มาเที่ยว Blue Shore Bar<br>Thank you!</div>`;
+ document.body.classList.add('billmode');const done=()=>{document.body.classList.remove('billmode');removeEventListener('afterprint',done)};addEventListener('afterprint',done);setTimeout(()=>window.print(),150);setTimeout(done,60000);
+}
 
 // ---------- owner ----------
 async function loadOwner(){try{OW=await api('owner');if(route()==='owner')renderOwner()}catch(e){if(e.status===401){ME={role:null};render()}else toast('โหลดไม่สำเร็จ',e.message)}}
@@ -213,7 +228,9 @@ function renderOwner(){
  ${OW.targets.length?`<table><tbody>${OW.targets.map(t=>`<tr><td>${esc(t.name||'(ไม่มีชื่อ)')}<br><small class="muted">${t.enabled?'รับแจ้งเตือนอยู่':'รออนุมัติ'}</small></td><td style="text-align:right;white-space:nowrap"><button data-lt="${esc(t.user_id)}" data-on="${t.enabled?0:1}" class="${t.enabled?'':'pri'}">${t.enabled?'หยุด':'อนุมัติ'}</button> <button data-ltdel="${esc(t.user_id)}">ลบ</button></td></tr>`).join('')}</tbody></table>`:'<p class="muted">ยังไม่มีใครขอรับแจ้งเตือน</p>'}
  <button id="lineTest" style="margin-top:10px">ส่งข้อความทดสอบ</button></div>
  <div class="panel full"><h2>ลิงก์หน้าครัวพันธมิตร</h2><p class="muted" style="margin-top:0">เปิดลิงก์นี้บนแท็บเล็ตหรือคอมที่ร้านพันธมิตร ต่อกับเครื่องปริ้นสลิป แล้วติ๊ก "ปริ้นอัตโนมัติ" อย่าแชร์ลิงก์นี้ให้คนอื่น</p><div class="rs"><input readonly id="kLink" value="${esc(host+'/kitchen?key='+OW.printerKey)}" style="max-width:100%;flex:1 1 260px"><button id="kCopy">คัดลอก</button></div>
- <p class="muted" style="font-size:14px">ถ้าใช้เครื่อง Star CloudPRNT ให้ตั้ง Server URL เป็น ${esc(host+'/api/cloudprnt?key='+OW.printerKey)}</p></div>
+ <h3 style="font-size:17px;margin:14px 0 4px">เครื่องปริ้นที่ไม่ต้องมีคอม</h3><p class="muted" style="font-size:14px;margin:0 0 6px">Epson TM-m30III: เปิดหน้าตั้งค่าเครื่อง (พิมพ์ IP ของเครื่องในเบราว์เซอร์) → Server Direct Print → เปิดใช้งาน แล้วใส่ URL นี้ ตั้งรอบดึงงาน 5 วินาที</p>
+ <div class="rs"><input readonly value="${esc(host+'/api/epson?key='+OW.printerKey)}" style="max-width:100%;flex:1 1 260px"></div>
+ <p class="muted" style="font-size:14px">Star mC-Print3 / TSP100IV: ตั้ง CloudPRNT Server URL เป็น ${esc(host+'/api/cloudprnt?key='+OW.printerKey)}</p></div>
  <div class="panel full qrp"><h2>QR Code ประจำที่นั่ง</h2><p class="muted noprint" style="margin-top:0">กดสร้าง แล้วกดปริ้น ตัดติดที่โต๊ะแต่ละตัว ลูกค้าสแกนแล้วระบบจะรู้ที่นั่งเอง</p>
  <div class="rs noprint" style="margin-bottom:12px"><button class="pri" id="qrBtn">สร้าง QR ทุกที่นั่ง</button><button id="qrPrint">ปริ้น</button></div><div class="qrgrid" id="qrs"></div></div>
  </div></div>`;

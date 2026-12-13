@@ -47,6 +47,25 @@ async function nextPrintJob() {
   return (data || []).find(o => o.items.some(i => BY[i.id]?.dest === 'kitchen')) || null;
 }
 
+
+const xesc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' }[c]));
+function eposXml(o) {
+  const k = o.items.filter(i => BY[i.id]?.dest === 'kitchen');
+  const t = new Date(new Date(o.created_at).getTime() + 7 * 3600e3).toISOString().slice(11, 16);
+  const L = s => `<text lang="th">${xesc(s)}&#10;</text>`;
+  return `<epos-print xmlns="http://www.epson-pos.com/schemas/2011/03/epos-print">`
+    + `<text align="center"/>` + `<text width="1" height="1" em="true"/>` + L('BLUE SHORE BAR')
+    + `<text em="false"/>` + L(`ใบสั่งอาหาร #${o.id}`)
+    + `<text width="2" height="2" em="true"/>` + L(`ที่นั่ง ${o.seat}`)
+    + `<text width="1" height="1" em="false"/>` + L(`เวลา ${t}`)
+    + `<text align="left"/>` + L('------------------------------------------')
+    + `<text width="1" height="2" em="true"/>` + k.map(i => L(`${i.qty} x ${BY[i.id].name}`)).join('')
+    + `<text width="1" height="1" em="false"/>`
+    + (o.note ? L('------------------------------------------') + L('หมายเหตุ: ' + o.note) : '')
+    + L('------------------------------------------') + `<text align="center"/>` + L('พนักงานบาร์จะมารับอาหาร')
+    + `<feed line="3"/><cut type="feed"/></epos-print>`;
+}
+
 export default async function handler(req, res) {
   const action = req.query.action;
   try {
@@ -224,6 +243,24 @@ export default async function handler(req, res) {
         const { data } = await db.from('orders').select('*').order('id', { ascending: false }).limit(40);
         return send(res, 200, { orders: (data || []).filter(o => o.items.some(i => BY[i.id]?.dest === 'kitchen')).map(o => ({ ...o, text: kitchenText(o), items: o.items.filter(i => BY[i.id]?.dest === 'kitchen').map(i => ({ qty: i.qty, name: BY[i.id].name })) })) });
       }
+      // Epson Server Direct Print (TM-m30III etc.): printer POSTs here every few seconds
+      case 'epson': {
+        if (!printerOk(req)) { res.statusCode = 401; return res.end(); }
+        const f = new URLSearchParams(raw || '');
+        res.setHeader('Content-Type', 'text/xml; charset=utf-8');
+        if (f.get('ConnectionType') === 'SetResponse') {
+          const x = f.get('ResponseFile') || '';
+          const id = (x.match(/<printjobid>([^<]+)<\/printjobid>/) || [])[1];
+          const ok = /success="true"/.test(x);
+          if (id && ok) await db.from('orders').update({ printed: true }).eq('id', Number(id));
+          res.statusCode = 200; return res.end('');
+        }
+        const j = await nextPrintJob();
+        if (!j) { res.statusCode = 200; return res.end(''); }
+        res.statusCode = 200;
+        return res.end(`<?xml version="1.0" encoding="utf-8"?><PrintRequestInfo Version="2.00"><ePOSPrint><Parameter><devid>local_printer</devid><timeout>10000</timeout><printjobid>${j.id}</printjobid></Parameter><PrintData>${eposXml(j)}</PrintData></ePOSPrint></PrintRequestInfo>`);
+      }
+
       // Star CloudPRNT protocol (printer polls this URL)
       case 'cloudprnt': {
         if (!printerOk(req)) { res.statusCode = 401; return res.end(); }
