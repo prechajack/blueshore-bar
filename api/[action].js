@@ -57,7 +57,7 @@ export default async function handler(req, res) {
 
     switch (action) {
       // ---------- public ----------
-      case 'menu': return send(res, 200, { ...MENU, MANUAL: undefined, SEATS });
+      case 'menu': return send(res, 200, { ...MENU, SEATS });
       case 'state': return send(res, 200, await publicState(req.query.seat));
 
       case 'order': {
