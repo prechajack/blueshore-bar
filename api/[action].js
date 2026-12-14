@@ -66,6 +66,16 @@ function eposXml(o) {
     + `<feed line="3"/><cut type="feed"/></epos-print>`;
 }
 
+
+// ---------- inventory helpers ----------
+const USED = () => new Set(MENU.M.flatMap(m => Object.keys(m.rec || {})));
+const BOTTLE = new Set(['rumW','rumD','vodka','teq','gin','triple','curacao','peach','aperol','sangsom','jager','grena']);
+const LITRE = new Set(['syrup','coco','pine','oj','cran','tea']);
+function countUnit(k) { const u = MENU.ING[k][1]; if (u === 'ml' && BOTTLE.has(k)) return ['ขวด (700 ml)', 700]; if (u === 'ml' && LITRE.has(k)) return ['ลิตร', 1000]; return [u, 1]; }
+function servingsLeft(stock) {
+  return MENU.M.filter(m => m.rec).map(m => ({ id: m.id, left: Math.floor(Math.min(...Object.entries(m.rec).map(([k, q]) => (stock[k] ?? 0) / q))) }));
+}
+
 export default async function handler(req, res) {
   const action = req.query.action;
   try {
@@ -165,6 +175,34 @@ export default async function handler(req, res) {
         return send(res, 200, { ok: true, total });
       }
 
+      // ---------- inventory: closing count + what can be sold tomorrow ----------
+      case 'stock': {
+        if (!need(req, res)) return;
+        const stock = await getStock(), used = USED(), log = await getSetting('countLog', []);
+        const ing = Object.fromEntries(Object.entries(MENU.ING).filter(([k]) => used.has(k)).map(([k, v]) => { const [cu, f] = countUnit(k); return [k, { name: v[0], unit: v[1], full: v[2], low: v[3], cu, f }]; }));
+        return send(res, 200, { stock, ing, left: servingsLeft(stock), last: log[0] || null });
+      }
+      case 'count': {
+        const s = need(req, res); if (!s) return;
+        const stock = await getStock(), used = USED(), counts = body.counts || {};
+        const diffs = [];
+        for (const [k, v] of Object.entries(counts)) {
+          if (!used.has(k)) continue; const n = Number(v); if (!(n >= 0) || n > 1e6) continue;
+          const sys = +(+stock[k] || 0).toFixed(2); if (Math.abs(sys - n) >= 0.01) diffs.push({ k, sys, real: n });
+          stock[k] = n;
+        }
+        await setSetting('stock', stock);
+        const log = await getSetting('countLog', []);
+        log.unshift({ at: Date.now(), by: s.n, n: Object.keys(counts).length, diffs }); await setSetting('countLog', log.slice(0, 60));
+        const left = servingsLeft(stock).filter(x => x.left < 5);
+        const short = diffs.filter(d => d.real < d.sys);
+        const fmt = (k, v) => { const [cu, f] = countUnit(k); return `${+(v / f).toFixed(2)} ${cu}`; };
+        await lineNotify(`📦 นับสต็อกปิดร้านแล้ว (โดย ${s.n})\n` +
+          (short.length ? `ของขาดจากระบบ ${short.length} รายการ:\n${short.slice(0, 10).map(d => `- ${MENU.ING[d.k][0]}: ระบบ ${fmt(d.k, d.sys)} นับจริง ${fmt(d.k, d.real)}`).join('\n')}\n` : 'ของตรงกับระบบ ✅\n') +
+          (left.length ? `พรุ่งนี้ขายได้น้อย (<5 แก้ว): ${left.map(x => `${BY[x.id].name} ${x.left}`).join(', ')}` : 'พรุ่งนี้ของพอขายทุกเมนู'));
+        return send(res, 200, { ok: true, diffs: diffs.length });
+      }
+
       // ---------- owner ----------
       case 'owner': {
         if (!need(req, res, 'owner')) return;
@@ -174,7 +212,8 @@ export default async function handler(req, res) {
           db.from('orders').select('*'), getStock(), getMarkup(), getFresh(),
           db.from('users').select('phone,name,role'), db.from('line_targets').select('*').order('created_at')]);
         const used = new Set(MENU.M.flatMap(m => Object.keys(m.rec || {})));
-        return send(res, 200, { printerKey: SEC.printer, lineOn: !!env('LINE_CHANNEL_TOKEN'), paid, orders, stock, markup, fresh, users, targets, ING: Object.fromEntries(Object.entries(MENU.ING).filter(([k]) => used.has(k))) });
+        const countLog = (await getSetting('countLog', [])).slice(0, 7);
+        return send(res, 200, { countLog, printerKey: SEC.printer, lineOn: !!env('LINE_CHANNEL_TOKEN'), paid, orders, stock, markup, fresh, users, targets, ING: Object.fromEntries(Object.entries(MENU.ING).filter(([k]) => used.has(k))) });
       }
       case 'restock': {
         if (!need(req, res, 'owner')) return;

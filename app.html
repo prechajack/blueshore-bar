@@ -69,6 +69,12 @@ tr.low .lv i{background:var(--sun)}tr.low td:first-child{color:var(--sun);font-w
 .qrc{border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center;background:#fff;break-inside:avoid}
 .qrc b{display:block;font-family:Prompt;font-size:22px;margin-top:6px}.qrc small{color:var(--mute)}
 .qrc canvas,.qrc img{margin:0 auto}
+.inv td input{width:90px;min-height:42px;border:1px solid var(--line);border-radius:8px;padding:0 8px;background:var(--bg);text-align:right}
+.inv tr.chg td:first-child{color:var(--sea);font-weight:700}
+.left{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
+.left div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;justify-content:space-between;gap:8px;align-items:center}
+.left b{font-family:Prompt;font-size:20px;color:var(--ok)}.left .lo b{color:var(--sun)}.left .zero{opacity:.6}
+.stickbar{position:sticky;bottom:0;background:var(--bg);padding:12px 0;border-top:1px solid var(--line);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 /* manual */
 .mtabs{position:sticky;top:58px;z-index:10;background:var(--bg);border-bottom:1px solid var(--line)}
 .mtabs .wrap{display:flex;gap:8px;padding-block:10px}
@@ -102,6 +108,7 @@ body.billmode #view,body.billmode nav.top,body.billmode .toast{display:none!impo
 <nav class="top" id="nav" hidden><div class="wrap">
 <b>Blue Shore Bar</b>
 <a href="/staff" data-v="staff">ออเดอร์<span class="badge" id="badge"></span></a>
+<a href="/stock" data-v="stock">สต็อก</a>
 <a href="/manual" data-v="manual">คู่มือ</a>
 <a href="/owner" data-v="owner" id="ownerLink" hidden>เจ้าของ</a>
 <button id="logout">ออก</button>
@@ -115,7 +122,7 @@ body.billmode #view,body.billmode nav.top,body.billmode .toast{display:none!impo
 {
 let prevCalls=null,ME={role:null},MENU=null,BY={},ST=null,OW=null,staffFilter='open',seen=null,sound=false,actx=null,timer=null,mtab='drinks',mq='';
 const view=document.getElementById('view');
-const route=()=>{const p=location.pathname.replace(/^\/|\.html$/g,'');return ['staff','owner','manual'].includes(p)?p:'staff'};
+const route=()=>{const p=location.pathname.replace(/^\/|\.html$/g,'');return ['staff','owner','manual','stock'].includes(p)?p:'staff'};
 function go(p){history.pushState(null,'','/'+p);render()}
 document.getElementById('nav').onclick=e=>{const a=e.target.closest('a[data-v]');if(a){e.preventDefault();go(a.dataset.v)}};
 addEventListener('popstate',render);
@@ -221,6 +228,7 @@ function renderOwner(){
  <div class="panel full"><h2>สต็อกวัตถุดิบ</h2>${lows.length?`<div class="alertbox">ใกล้หมด ${lows.length} รายการ: ${lows.map(r=>esc(r.n)).join(', ')}</div>`:''}
  <div class="scroll"><table><thead><tr><th>วัตถุดิบ</th><th>คงเหลือ</th><th>ระดับ</th><th>เติมสต็อก</th></tr></thead><tbody>${rows.map(r=>`<tr class="${r.q<=r.low?'low':''}"><td>${esc(r.n)}</td><td class="n">${(+(+r.q).toFixed(1)).toLocaleString('th-TH')} ${esc(r.u)}</td><td><div class="lv"><i style="width:${Math.min(100,r.q/r.full*100)}%"></i></div></td><td><div class="rs"><input type="number" min="0" inputmode="decimal" id="rs-${r.k}" aria-label="เติม ${esc(r.n)}" style="width:80px"><button data-rs="${r.k}">เติม</button></div></td></tr>`).join('')}</tbody></table></div></div>
  <div class="panel full"><h2>บิลที่ชำระแล้ววันนี้</h2>${OW.paid.length?`<div class="scroll"><table><thead><tr><th>เวลา</th><th>ที่นั่ง</th><th>ชำระด้วย</th><th>ยอด</th></tr></thead><tbody>${OW.paid.map(p=>`<tr><td>${hm(p.paid_at)}</td><td>${esc(p.seat)}</td><td>${esc(p.method)}</td><td class="n">${baht(p.total)}</td></tr>`).join('')}</tbody></table></div>`:'<p class="muted">ยังไม่มี</p>'}</div>
+ <div class="panel full"><h2>ประวัติการนับสต็อก (7 ครั้งล่าสุด)</h2>${OW.countLog.length?`<div class="scroll"><table><thead><tr><th>วันที่</th><th>ผู้นับ</th><th>ไม่ตรงระบบ</th></tr></thead><tbody>${OW.countLog.map(c=>`<tr><td>${new Date(c.at).toLocaleString('th-TH',{timeZone:'Asia/Bangkok',dateStyle:'short',timeStyle:'short'})}</td><td>${esc(c.by)}</td><td>${c.diffs.length?c.diffs.map(d=>`${esc(OW.ING[d.k]?.[0]||d.k)} ${d.real<d.sys?'ขาด':'เกิน'} ${(+Math.abs(d.sys-d.real).toFixed(1)).toLocaleString('th-TH')} ${esc(OW.ING[d.k]?.[1]||'')}`).join('<br>'):'ตรงทั้งหมด'}</td></tr>`).join('')}</tbody></table></div>`:'<p class="muted">ยังไม่เคยนับ พนักงานนับได้ที่แท็บ "สต็อก" ตอนปิดร้าน</p>'}</div>
  <div class="panel"><h2>พนักงานและเจ้าของ</h2><table><tbody>${OW.users.map(u=>`<tr><td>${esc(u.name)}<br><small class="muted">${esc(u.phone)} · ${u.role==='owner'?'เจ้าของ':'พนักงาน'}</small></td><td style="text-align:right">${u.phone===ME.phone?'<small class="muted">คุณ</small>':`<button data-udel="${esc(u.phone)}">ลบ</button>`}</td></tr>`).join('')}</tbody></table>
  <h3 style="font-size:17px;margin:14px 0 6px">เพิ่ม / เปลี่ยน PIN</h3><div class="rs"><input id="uName" placeholder="ชื่อ"><input id="uPhone" inputmode="numeric" placeholder="เบอร์โทร"><input id="uPin" inputmode="numeric" placeholder="PIN 4–8 หลัก"><select id="uRole"><option value="staff">พนักงาน</option><option value="owner">เจ้าของ</option></select><button class="pri" id="uSave">บันทึก</button></div>
  <p class="muted" style="font-size:14px">กรอกเบอร์เดิมเพื่อเปลี่ยน PIN หรือเปลี่ยนสิทธิ์ พนักงานเห็นแค่หน้าออเดอร์กับคู่มือ ไม่เห็นยอดเงิน</p></div>
@@ -240,6 +248,31 @@ function drawQR(){
  MENU.ZONES.forEach(([p,n,c])=>{for(let i=1;i<=c;i++){const s=p+i,d=document.createElement('div');d.className='qrc';const q=document.createElement('div');d.appendChild(q);d.insertAdjacentHTML('beforeend',`<b>${s}</b><small>${esc(n)} · สแกนเพื่อสั่ง</small>`);box.appendChild(d);
   const qr=qrcode(0,'M');qr.addData(location.origin+'/?t='+s);qr.make();q.innerHTML=qr.createSvgTag({cellSize:4,margin:2})}});
 }
+
+
+// ---------- stock (closing count) ----------
+let SK=null,cnt={};
+async function loadStock(){try{SK=await api('stock');if(route()==='stock')renderStock()}catch(e){if(e.status===401){ME={role:null};render()}}}
+function renderStock(){
+ if(!SK){view.innerHTML='<p class="wrap muted" style="padding:30px 16px">กำลังโหลด…</p>';return}
+ const rows=Object.entries(SK.ing).map(([k,g])=>({k,...g,q:SK.stock[k]??0})).sort((a,b)=>a.name.localeCompare(b.name,'th'));
+ const left=SK.left.map(x=>({...x,m:BY[x.id]})).filter(x=>x.m).sort((a,b)=>a.left-b.left);
+ const fmt=n=>(+(+n).toFixed(2)).toLocaleString('th-TH');
+ const last=SK.last?`นับครั้งล่าสุด ${new Date(SK.last.at).toLocaleString('th-TH',{timeZone:'Asia/Bangkok',dateStyle:'medium',timeStyle:'short'})} โดย ${esc(SK.last.by)} · ไม่ตรงระบบ ${SK.last.diffs.length} รายการ`:'ยังไม่เคยนับสต็อก';
+ view.innerHTML=`<header class="vhead"><div class="wrap"><div><h1>สต็อกคงคลัง</h1><p>${last}</p></div></div></header>
+ <div class="wrap" style="padding-block:18px 0">
+ <h2 style="font-size:22px;margin-bottom:4px">พรุ่งนี้ขายได้อีกกี่แก้ว</h2><p class="muted" style="margin:0 0 10px">คำนวณจากของที่เหลือในระบบตอนนี้ เมนูที่ขึ้นสีส้มคือเหลือน้อยกว่า 5 แก้ว ควรซื้อของเพิ่ม</p>
+ <div class="left">${left.map(x=>`<div class="${x.left<5?'lo':''} ${x.left<=0?'zero':''}"><span>${esc(x.m.name)}</span><b>${x.left<=0?'หมด':x.left}</b></div>`).join('')}</div>
+ <h2 style="font-size:22px;margin:26px 0 4px">นับของตอนปิดร้าน</h2><p class="muted" style="margin:0 0 10px">นับของจริงแล้วกรอกเฉพาะช่องที่ต่างจากระบบ ช่องที่ไม่กรอกจะใช้ตัวเลขเดิม เหล้านับเป็นขวด (เช่น ครึ่งขวด = 0.5) น้ำผลไม้นับเป็นลิตร</p>
+ <div class="panel inv" style="padding:6px 12px"><div class="scroll"><table><thead><tr><th>วัตถุดิบ</th><th style="text-align:right">ระบบคิดว่าเหลือ</th><th style="text-align:right">นับจริง</th></tr></thead><tbody>${rows.map(r=>`<tr class="${cnt[r.k]!=null&&cnt[r.k]!==''?'chg':''}"><td>${esc(r.name)}${r.q<=r.low?' <span class="tag k">ใกล้หมด</span>':''}</td><td class="n">${fmt(r.q/r.f)} ${esc(r.cu)}</td><td class="n"><input type="number" min="0" step="any" inputmode="decimal" data-cnt="${r.k}" value="${cnt[r.k]??''}" placeholder="${fmt(r.q/r.f)}" aria-label="นับจริง ${esc(r.name)}"></td></tr>`).join('')}</tbody></table></div></div>
+ <div class="stickbar"><button class="pri" id="cntSave">บันทึกการนับสต็อก</button><span class="muted" id="cntInfo">${Object.values(cnt).filter(v=>v!==''&&v!=null).length} รายการที่แก้</span></div>
+ </div>`;
+}
+view.addEventListener('input',e=>{const k=e.target.dataset.cnt;if(k){cnt[k]=e.target.value;e.target.closest('tr').classList.toggle('chg',e.target.value!=='');const i=document.getElementById('cntInfo');if(i)i.textContent=Object.values(cnt).filter(v=>v!==''&&v!=null).length+' รายการที่แก้'}});
+view.addEventListener('click',async e=>{if(e.target.id!=='cntSave')return;const b=e.target;
+ const counts={};for(const[k,v]of Object.entries(cnt)){if(v===''||v==null)continue;const n=parseFloat(v);if(n>=0)counts[k]=+(n*SK.ing[k].f).toFixed(2)}
+ if(!Object.keys(counts).length){if(b.dataset.armed!=='1'){b.dataset.armed='1';b.textContent='ไม่มีช่องที่แก้ ยืนยันว่าของตรงระบบ?';return}}
+ b.disabled=true;try{const r=await api('count',{counts});toast('บันทึกแล้ว',r.diffs?`ไม่ตรงระบบ ${r.diffs} รายการ (แจ้งเจ้าของทาง LINE แล้ว)`:'ของตรงกับระบบ');cnt={};await loadStock()}catch(x){toast('ไม่สำเร็จ',x.message);b.disabled=false}});
 
 // ---------- manual ----------
 const MT=[['drinks','สูตรเครื่องดื่ม'],['bases','ขวดเบส'],['open','เปิดร้าน'],['close','ปิดร้าน']];
@@ -272,7 +305,7 @@ async function render(){
  let r=route();if(r==='owner'&&ME.role!=='owner'){history.replaceState(null,'','/staff');r='staff'}
  document.querySelectorAll('nav.top a').forEach(a=>a.dataset.v===r?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
  if(!timer){await loadStaff();timer=setInterval(loadStaff,4000)}
- if(r==='staff')renderStaff();else if(r==='manual')renderManual();else{renderOwner();loadOwner()}
+ if(r==='staff')renderStaff();else if(r==='manual')renderManual();else if(r==='stock'){renderStock();loadStock()}else{renderOwner();loadOwner()}
 }
 render().catch(e=>{view.innerHTML='<p class="wrap" style="padding:30px 16px">โหลดไม่สำเร็จ ลองรีเฟรชอีกครั้ง</p>'});
 }
