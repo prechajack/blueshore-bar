@@ -1,0 +1,77 @@
+// VELA Private Trips: รับคำขอจองจากหน้า /vela แล้วส่งแจ้งเตือนเข้า LINE ของเจ้าของ
+// ต้องตั้งค่าใน Vercel → Settings → Environment Variables
+//   VELA_LINE_TOKEN = Channel access token ของ LINE OA @770nmsyh (Messaging API)
+//   VELA_LINE_TO    = User ID ของเจ้าของ (ขึ้นต้นด้วย U...) ใส่หลายคนคั่นด้วยจุลภาค
+const env = k => (process.env[k] || '').trim();
+const send = (res, code, obj) => {
+  res.statusCode = code;
+  res.setHeader('Content-Type', 'application/json; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-store');
+  res.end(JSON.stringify(obj));
+};
+const readRaw = req => new Promise((ok, bad) => {
+  let d = '';
+  req.on('data', c => { d += c; if (d.length > 8000) req.destroy(); });
+  req.on('end', () => ok(d));
+  req.on('error', bad);
+});
+const clip = (v, n) => String(v ?? '').replace(/[\u0000-\u0009\u000B-\u001F]/g, '').trim().slice(0, n);
+
+const SLOTS = { morning: 'รอบเช้า 08:30–12:30', sunset: 'รอบ Sunset 14:00–18:00' };
+
+export default async function handler(req, res) {
+  if (req.method !== 'POST') return send(res, 405, { error: 'POST only' });
+  let b;
+  try { b = typeof req.body === 'object' && req.body ? req.body : JSON.parse(await readRaw(req) || '{}'); }
+  catch { return send(res, 400, { error: 'ข้อมูลไม่ถูกต้อง' }); }
+  if (b.website) return send(res, 200, { ok: true }); // กันบอท
+
+  const name = clip(b.name, 60), phone = clip(b.phone, 20).replace(/[^\d+]/g, ''), lineId = clip(b.lineId, 40);
+  const note = clip(b.note, 300), date = clip(b.date, 10), slot = SLOTS[b.slot];
+  const g = Math.round(Number(b.guests));
+  if (!name || phone.length < 9) return send(res, 400, { error: 'กรุณากรอกชื่อและเบอร์โทร' });
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return send(res, 400, { error: 'กรุณาเลือกวันที่เดินทาง' });
+  if (!slot) return send(res, 400, { error: 'กรุณาเลือกรอบ' });
+  if (!(g >= 1 && g <= 12)) return send(res, 400, { error: 'จำนวนผู้เดินทาง 1–12 ท่าน' });
+
+  // คิดราคาที่เซิร์ฟเวอร์เอง ไม่เชื่อตัวเลขจากหน้าเว็บ
+  const extra = Math.max(0, g - 8), total = 7900 + extra * 899, deposit = Math.round(total / 2);
+  const baht = n => n.toLocaleString('en-US') + '.-';
+  const [y, m, d] = date.split('-').map(Number);
+  const thDate = new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('th-TH', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+  const now = new Date().toLocaleString('th-TH', { timeZone: 'Asia/Bangkok', dateStyle: 'short', timeStyle: 'short' });
+
+  const text = [
+    '🛥️ คำขอจองใหม่ VELA',
+    `วันที่: ${thDate}`,
+    `รอบ: ${slot}`,
+    `จำนวน: ${g} ท่าน${extra ? ` (ท่านเพิ่ม ${extra})` : ''}`,
+    `ยอดรวม: ${baht(total)} | มัดจำ ${baht(deposit)}`,
+    '',
+    `ชื่อ: ${name}`,
+    `โทร: ${phone}`,
+    lineId ? `LINE ID: ${lineId}` : null,
+    b.resort ? 'แขก Tanya Seaview (ฟรี Signature Platter)' : null,
+    note ? `หมายเหตุ: ${note}` : null,
+    '',
+    `ส่งเมื่อ ${now}`,
+  ].filter(x => x !== null).join('\n');
+
+  const token = env('VELA_LINE_TOKEN');
+  const to = env('VELA_LINE_TO').split(',').map(s => s.trim()).filter(Boolean);
+  if (!token || !to.length) {
+    console.error('VELA: missing VELA_LINE_TOKEN or VELA_LINE_TO');
+    return send(res, 503, { error: 'ระบบแจ้งเตือนยังไม่ได้ตั้งค่า' });
+  }
+  const results = await Promise.all(to.map(id => fetch('https://api.line.me/v2/bot/message/push', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ to: id, messages: [{ type: 'text', text }] }),
+  }).then(r => r.ok ? null : r.text().then(t => `${r.status} ${t}`)).catch(e => String(e))));
+  const errs = results.filter(Boolean);
+  if (errs.length === to.length) {
+    console.error('VELA LINE push failed:', errs);
+    return send(res, 502, { error: 'ส่งแจ้งเตือนไม่สำเร็จ' });
+  }
+  return send(res, 200, { ok: true, total, deposit });
+}

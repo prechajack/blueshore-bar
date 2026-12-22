@@ -40,3 +40,14 @@ LINE OA แพ็กเกจฟรีส่งได้จำนวนจำก
   (ถ้าใช้คอม Windows ให้เปิด Chrome แบบ `--kiosk-printing` ปริ้นจะออกเองโดยไม่ถามทุกครั้ง)
 - **Epson TM-m30III (ไม่ต้องมีคอม):** หน้าตั้งค่าเครื่อง → Server Direct Print → ใส่ URL จากหน้าเจ้าของ (`/api/epson?key=...`) รอบดึงงาน 5 วินาที
 - **Star CloudPRNT:** ตั้ง URL ในเครื่องปริ้นเป็น `https://<เว็บ>/api/cloudprnt?key=...` (ต้องทดสอบกับเครื่องจริง)
+
+## หน้าจองเรือ VELA (`/vela`)
+
+คำขอจองจากหน้า `/vela` ส่งแจ้งเตือนเข้า LINE ผ่าน `api/vela-book.js` ใช้ LINE OA ของ VELA (@770nmsyh) แยกจากของบาร์
+
+| ชื่อ | เอามาจากไหน |
+| --- | --- |
+| `VELA_LINE_TOKEN` | LINE Developers → ช่อง Messaging API ของ VELA → Channel access token (long-lived) |
+| `VELA_LINE_TO` | LINE Developers → ช่องเดียวกัน → Basic settings → Your user ID (ขึ้นต้นด้วย U) หลายคนคั่นด้วย , |
+
+ตั้งค่าแล้วต้องกด Redeploy หนึ่งครั้ง ถ้ายังไม่ได้ตั้งค่า หน้าเว็บจะให้ลูกค้าส่งรายละเอียดทาง LINE แชทแทน

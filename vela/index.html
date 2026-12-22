@@ -55,7 +55,7 @@ figure{margin:0}
 <div class="tag">Wave 27 Pro Catamaran VIP</div>
 <h1>เรือคาตามารันส่วนตัว ที่แสมสาร เหมาลำทั้งลำ</h1>
 <p>เรือ 2 ท้องนิ่ง ไม่โคลง มีห้องน้ำและฝักบัวน้ำจืดบนเรือ ดำน้ำ เล่น SUP ตกปลา และพักผ่อนกับกลุ่มของคุณเท่านั้น 4 ชั่วโมงเต็ม</p>
-<div class="stats"><div><b>7,900.-</b><span>เหมาลำ 1–6 ท่าน</span></div><div><b>4 ชม.</b><span>วันละ 2 รอบ</span></div><div><b>8 ท่าน</b><span>สูงสุดต่อลำ</span></div></div>
+<div class="stats"><div><b>7,900.-</b><span>เหมาลำ 1–8 ท่าน</span></div><div><b>4 ชม.</b><span>วันละ 2 รอบ</span></div><div><b>12 ท่าน</b><span>สูงสุดต่อลำ</span></div></div>
 <div class="cta"><a class="btn" href="#book">เช็กคิวว่างและจอง</a><a class="btn ghost" href="https://lin.ee/Pmt9zVL">ทัก LINE @770nmsyh</a></div>
 </div>
 <figure><img src="boat.jpg" alt="เรือคาตามารัน VELA ลอยลำบนน้ำทะเลสีเทอร์ควอยซ์"></figure>
@@ -95,7 +95,7 @@ figure{margin:0}
 <section class="sec pkg" id="pkg"><div class="w pk">
 <div>
 <h2>รวมอะไรบ้างใน 7,900.-</h2>
-<p style="margin:-6px 0 22px;color:var(--mut)">เหมาลำสำหรับ 1–6 ท่าน เพิ่มได้อีก 2 ท่าน ท่านละ 1,000.- (รวมไม่เกิน 8 ท่าน)</p>
+<p style="margin:-6px 0 22px;color:var(--mut)">เหมาลำสำหรับ 1–8 ท่าน เพิ่มได้ถึง 12 ท่าน ท่านที่ 9 ขึ้นไปท่านละ 899.-</p>
 <ul class="inc" id="inc"></ul>
 </div>
 <div class="tl" id="tl"><h3>ตัวอย่างไทม์ไลน์ทริป</h3></div>
@@ -121,7 +121,8 @@ input[type=date]{width:100%;max-width:320px;height:50px;padding:0 14px;border:1p
 .sum .r{display:flex;justify-content:space-between;gap:12px;padding:5px 0;font-size:15px}.sum .r span:first-child{color:#AEB9C8}
 .sum .tot{border-top:1px solid #2C4360;margin-top:10px;padding-top:14px;align-items:baseline}.sum .tot b{font-size:30px}
 .sum .btn{width:100%;margin-top:14px}
-.sum p{font-size:13px;color:#AEB9C8;margin:12px 0 0}
+.sum p{font-size:13px;color:#AEB9C8;margin:12px 0 0}.sum .ghost{margin-top:10px}.sum .btn[disabled]{opacity:.7}
+.who{display:grid;gap:6px;position:relative}.who label{font-size:14px;color:var(--mut);margin-top:6px}.who input,.who textarea{width:100%;min-height:48px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;font:inherit;font-size:16px;background:var(--card);color:var(--ink)}
 @media(max-width:820px){.bk{grid-template-columns:minmax(0,1fr)}.sum{position:static}}
 </style>
 <section class="sec" id="book"><div class="w">
@@ -130,22 +131,30 @@ input[type=date]{width:100%;max-width:320px;height:50px;padding:0 14px;border:1p
 <form class="form" id="f">
 <div><label class="lab" for="date">1. วันที่เดินทาง</label><input type="date" id="date"></div>
 <div><span class="lab">2. เลือกรอบ</span><div class="slots" id="slots"></div></div>
-<div><span class="lab">3. จำนวนผู้เดินทาง (สูงสุด 8 ท่าน)</span>
+<div><span class="lab">3. จำนวนผู้เดินทาง (สูงสุด 12 ท่าน)</span>
 <div class="step"><button type="button" id="dec" aria-label="ลดจำนวน">−</button><output id="g">6</output><button type="button" id="inc2" aria-label="เพิ่มจำนวน">+</button><span id="gn" style="font-size:14px;color:var(--mut)"></span></div></div>
 <div><span class="lab">4. แขกรีสอร์ทพันธมิตร</span>
 <label class="chk" style="background:var(--bg);border:0"><input type="checkbox" id="resort"><span><b>ฉันเป็นแขกของ Tanya Seaview Resort</b><br><small>ขึ้นเรือที่ท่าเรือของรีสอร์ท + รับฟรี VELA Signature Platter</small></span></label></div>
+<div class="who"><span class="lab">5. ข้อมูลผู้จอง</span>
+<label for="nm">ชื่อผู้จอง *</label><input id="nm" autocomplete="name" required>
+<label for="ph">เบอร์โทร *</label><input id="ph" type="tel" inputmode="tel" autocomplete="tel" required>
+<label for="lid">LINE ID (ถ้ามี)</label><input id="lid">
+<label for="nt">หมายเหตุ เช่น มีเด็ก/ผู้สูงอายุ วันเกิด ฯลฯ</label><textarea id="nt" rows="3"></textarea>
+<input id="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px">
+</div>
 </form>
 <aside class="sum" aria-live="polite">
 <h3>สรุปการจอง</h3>
 <div class="r"><span>วันที่</span><span id="sd">ยังไม่เลือก</span></div>
 <div class="r"><span>รอบ</span><span id="ss"></span></div>
-<div class="r"><span>เหมาลำ (1–6 ท่าน)</span><span>7,900.-</span></div>
+<div class="r"><span>เหมาลำ (1–8 ท่าน)</span><span>7,900.-</span></div>
 <div class="r"><span id="sxl">ท่านเพิ่ม × 0</span><span id="sx"></span></div>
 <div class="r" id="sp" hidden><span style="color:var(--gold)">Signature Platter</span><span style="color:var(--gold)">ฟรี</span></div>
 <div class="r tot"><span>ยอดรวม</span><b id="st"></b></div>
 <div class="r"><span>มัดจำ 50% (โอนภายใน 24 ชม.)</span><span id="sdp" style="color:var(--gold);font-weight:600"></span></div>
-<a class="btn" id="send" href="https://lin.ee/Pmt9zVL">ส่งคำขอจองทาง LINE</a>
-<p>กดแล้วจะเปิด LINE @770nmsyh พร้อมข้อความสรุปการจอง แอดมินจะยืนยันคิวว่างและส่งเลขบัญชีให้</p>
+<button class="btn" id="go" type="submit" form="f">ส่งคำขอจอง</button>
+<p id="msg" role="status">ส่งแล้วแอดมินจะได้รับแจ้งเตือนทาง LINE ทันที และติดต่อกลับเพื่อยืนยันคิวว่างพร้อมเลขบัญชี</p>
+<a class="btn ghost" id="send" href="https://lin.ee/Pmt9zVL" hidden>แชทกับแอดมินใน LINE</a>
 </aside>
 </div>
 </div></section>
@@ -175,7 +184,7 @@ const fmt=n=>n.toLocaleString('en-US')+'.-';
 const ic={sea:'M2 16c3 2 6 2 10 0s7-2 10 0M4 12h16l-2 4H6z',shower:'M4 4h6v4M10 8a4 4 0 0 1 4 4M14 12v2M12 17v1M16 17v1M14 19v1',roof:'M3 9l9-5 9 5M6 9v10M18 9v10M3 19h18',lock:'M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6z'};
 const usps=[['sea','เรือ 2 ท้อง นิ่ง ไม่โคลง','ตัวเรือกว้าง 3 เมตร ลดอาการเมาเรือ เหมาะกับเด็กและผู้สูงอายุ'],['shower','ห้องน้ำ + ฝักบัวน้ำจืด','ขึ้นจากน้ำแล้วล้างตัว เปลี่ยนชุด แต่งหน้าต่อได้ทันทีบนเรือ'],['roof','หลังคาแข็งกันแดดกันฝน','เบาะหนังโทนทราย พื้น EVA ลายไม้สัก นั่งสบาย ไม่ร้อนเท้า'],['lock','ส่วนตัว 100%','เหมาลำเฉพาะกลุ่มคุณ มีกัปตันและลูกเรือดูแลตลอดทริป']];
 $('usps').innerHTML=usps.map(([i,t,p])=>`<div class="card"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ic[i]}"/></svg><h3>${t}</h3><p>${p}</p></div>`).join('');
-const specs=[['รุ่นเรือ','Wave 27 Pro Catamaran VIP'],['ความยาว / กว้าง','27 ฟุต / 3 เมตร'],['เครื่องยนต์','Outboard คู่'],['ผู้โดยสาร','สูงสุด 8 ท่าน'],['ท้ายเรือ','แพลตฟอร์มยื่น 5 ฟุต + บันไดลงน้ำ'],['ด้านข้าง','ประตูข้างเปิดลงเล่นน้ำ'],['บนเรือ','โต๊ะทานอาหาร ห้องน้ำ ฝักบัว เครื่องเสียง']];
+const specs=[['รุ่นเรือ','Wave 27 Pro Catamaran VIP'],['ความยาว / กว้าง','27 ฟุต / 3 เมตร'],['เครื่องยนต์','Outboard คู่'],['ผู้โดยสาร','สูงสุด 12 ท่าน'],['ท้ายเรือ','แพลตฟอร์มยื่น 5 ฟุต + บันไดลงน้ำ'],['ด้านข้าง','ประตูข้างเปิดลงเล่นน้ำ'],['บนเรือ','โต๊ะทานอาหาร ห้องน้ำ ฝักบัว เครื่องเสียง']];
 $('specs').innerHTML=specs.map(([k,v])=>`<div class="r"><dt>${k}</dt><dd>${v}</dd></div>`).join('');
 const inc=['กัปตันและลูกเรือดูแลตลอดทริป','ผ้าเย็นต้อนรับ + VELA Ocean Breeze','Infused Water และน้ำอัดลมไม่อั้น','ผลไม้สดตามฤดูกาล','สน็อกเกิลและเสื้อชูชีพ','บอร์ด SUP และแพยางลอยน้ำ','คันเบ็ดตกปลา','ถ่ายภาพหัวเรือและใต้น้ำ','ผ้าเช็ดตัวเกรดโรงแรม','ครีมกันแดด Reef-Safe'];
 $('inc').innerHTML=inc.map(x=>`<li>${x}</li>`).join('');
@@ -185,7 +194,6 @@ const terms=[['การชำระเงิน','มัดจำ 50% ภาย
 $('tg').innerHTML=terms.map(([h,p])=>`<div><h3>${h}</h3><p>${p}</p></div>`).join('');
 
 const slots=[['morning','รอบเช้า','08:30–12:30 น. · น้ำใส เหมาะดำน้ำ'],['sunset','รอบ Sunset','14:00–18:00 น. · ชมพระอาทิตย์ตก']];
-const adds=[['tea','Floating Afternoon Tea','ชุดน้ำชาบนถาดหวายลอยน้ำ 4–6 ท่าน',1500],['sashimi','Local Sashimi Floating Set','ซาชิมิปลาท้องถิ่นแสมสาร',1800],['picnic','Private Beach Picnic Setup','จัดมุมปิกนิกบนหาด',1500]];
 let st={slot:'morning',g:6};
 try{Object.assign(st,JSON.parse(localStorage.getItem('vela-bk')||'{}'))}catch(e){}
 $('slots').innerHTML=slots.map(([id,n,t])=>`<button type="button" class="slot" data-s="${id}" aria-pressed="false"><b>${n}</b><span>${t}</span></button>`).join('');
@@ -195,15 +203,15 @@ $('date').min=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 function draw(){
   document.querySelectorAll('.slot').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===st.slot));
   $('g').textContent=st.g;
-  const ex=Math.max(0,st.g-6);
+  const ex=Math.max(0,st.g-8);
   $('gn').textContent=ex?`รวมท่านเพิ่ม ${ex} ท่าน`:'อยู่ในราคาเหมาลำ';
-  const tot=7900+ex*1000;
+  const tot=7900+ex*899;
   const sl=slots.find(s=>s[0]===st.slot);
   const dv=$('date').value;
   const dt=dv?new Date(dv+'T00:00:00').toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'numeric'}):'ยังไม่เลือก';
   const res=$('resort').checked;
   $('sd').textContent=dt;$('ss').textContent=sl[1];
-  $('sxl').textContent=`ท่านเพิ่ม × ${ex}`;$('sx').textContent=fmt(ex*1000);
+  $('sxl').textContent=`ท่านเพิ่ม × ${ex}`;$('sx').textContent=fmt(ex*899);
   $('sp').hidden=!res;
   $('st').textContent=fmt(tot);$('sdp').textContent=fmt(Math.round(tot/2));
   const msg=`ขอจองทริป VELA Private Trips\nวันที่: ${dt}\nรอบ: ${sl[1]} (${sl[2].split(' · ')[0]})\nจำนวน: ${st.g} ท่าน${res?'\nแขก Tanya Seaview (รับ Signature Platter)':''}\nยอดรวมประมาณ: ${fmt(tot)}`;
@@ -212,9 +220,27 @@ function draw(){
 }
 $('slots').onclick=e=>{const b=e.target.closest('.slot');if(b){st.slot=b.dataset.s;draw()}};
 $('dec').onclick=()=>{st.g=Math.max(1,st.g-1);draw()};
-$('inc2').onclick=()=>{st.g=Math.min(8,st.g+1);draw()};
+$('inc2').onclick=()=>{st.g=Math.min(12,st.g+1);draw()};
 $('f').addEventListener('input',draw);$('f').addEventListener('change',draw);
-$('f').addEventListener('submit',e=>e.preventDefault());
+$('f').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const m=$('msg'),go=$('go');
+  const say=(t,bad)=>{m.textContent=t;m.style.color=bad?'#FFB4A8':'#D9BE86'};
+  if(!$('date').value)return say('กรุณาเลือกวันที่เดินทาง',1),$('date').focus();
+  if(!$('nm').value.trim())return say('กรุณากรอกชื่อผู้จอง',1),$('nm').focus();
+  if($('ph').value.replace(/\D/g,'').length<9)return say('กรุณากรอกเบอร์โทรให้ครบ',1),$('ph').focus();
+  go.disabled=true;go.textContent='กำลังส่ง...';
+  try{
+    const r=await fetch('/api/vela-book',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({date:$('date').value,slot:st.slot,guests:st.g,resort:$('resort').checked,name:$('nm').value,phone:$('ph').value,lineId:$('lid').value,note:$('nt').value,website:$('website').value})});
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok)throw new Error(j.error||'ส่งไม่สำเร็จ');
+    say('ส่งคำขอจองแล้ว ขอบคุณครับ แอดมินจะติดต่อกลับโดยเร็ว');
+    go.textContent='ส่งแล้ว ✓';$('send').hidden=false;
+  }catch(err){
+    say('ส่งอัตโนมัติไม่สำเร็จ กรุณากดปุ่มด้านล่างเพื่อส่งรายละเอียดทาง LINE แทน',1);
+    go.disabled=false;go.textContent='ลองส่งอีกครั้ง';$('send').hidden=false;
+  }
+});
 draw();
 }
 </script>
