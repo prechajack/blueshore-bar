@@ -42,6 +42,12 @@
 .gal figcaption{position:absolute;left:0;right:0;bottom:0;padding:12px 14px;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.65));font-family:Prompt;font-weight:600}
 @media(max-width:600px){.gal{grid-template-columns:1fr}}
 .loading{padding:40px 0;text-align:center;color:var(--mute)}
+.roombox{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;margin-top:16px}
+.roombox h2{font-size:21px;margin:0 0 4px}.roombox p{margin:0 0 12px;color:var(--mute);font-size:15px}
+.rf{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.rf label{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:600}
+.rf input,.rf select,.rf textarea{border:1px solid var(--line);border-radius:10px;background:var(--bg);min-height:44px;padding:8px 10px;font:inherit;font-size:16px;color:var(--ink)}
+.rf .full{grid-column:1/-1}
+.rnote{background:#fff7d6;border:1px solid #f1d98a;border-radius:14px;padding:10px 14px;margin-top:14px;font-size:15px}
 </style>
 </head>
 <body>
@@ -65,18 +71,49 @@
 let MENU=null,BY={},PR={},S={menu:[],mine:[],called:false},cart={},busy=false;
 const params=new URLSearchParams(location.search);
 let seat=params.get('t')||'';
+let ROOM=null;
 async function init(){
  MENU=await api('menu');BY=Object.fromEntries(MENU.M.map(m=>[m.id,m]));
+ const RM=new Map((MENU.ROOMS||[]).map(r=>[r[0],r[1]]));
+ if(RM.has(seat)){ROOM=RM.get(seat);
+  const foodCats=new Set(MENU.M.filter(m=>m.dest!=='bar').map(m=>m.cat)),barCats=new Set(MENU.M.filter(m=>m.dest==='bar').map(m=>m.cat));
+  MENU.CATS=MENU.CATS.filter(([c])=>barCats.has(c));MENU.M=MENU.M.filter(m=>m.dest==='bar');
+  document.querySelector('.hero h1').textContent='สั่งเครื่องดื่มส่งถึงห้อง';
+  document.querySelector('.hero p').textContent='สั่งเครื่องดื่มจากห้องพักได้เลย พนักงานจะนำไปส่งที่ห้อง ส่วนอาหารให้บริการที่บาร์ด้านล่างเท่านั้น จองโต๊ะไว้ล่วงหน้าได้จากหน้านี้';
+  renderReserve();
+ }
  if(!MENU.SEATS.includes(seat)){
   const box=document.getElementById('seatBox');
   box.innerHTML='เลือกที่นั่ง <select id="seatSel" aria-label="เลือกที่นั่ง"><option value="">–</option>'+MENU.ZONES.map(([p,n,c])=>`<optgroup label="${n}">${Array.from({length:c},(_,i)=>`<option>${p}${i+1}</option>`).join('')}</optgroup>`).join('')+'</select>';
   document.getElementById('seatSel').onchange=e=>{seat=e.target.value;refresh()};
- } else document.getElementById('seatName').textContent=seat;
+ } else document.getElementById('seatName').textContent=ROOM?ROOM+' ('+seat+')':seat;
  document.getElementById('catNav').innerHTML=MENU.CATS.map(([id,n])=>`<a href="#c-${id}">${n}</a>`).join('');
  await refresh();setInterval(refresh,10000);
 }
 async function refresh(){try{S=await api('state'+(seat?'?seat='+encodeURIComponent(seat):''));PR=Object.fromEntries(S.menu.map(x=>[x.id,x]));renderMenu();renderCart()}catch(e){}}
 const ok=id=>PR[id]&&PR[id].ok;
+function renderReserve(){
+ const d=new Date(),iso=x=>x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');
+ const days=[0,1,2].map(k=>{const x=new Date(d.getTime()+k*864e5);return [iso(x),(k===0?'วันนี้ ':k===1?'พรุ่งนี้ ':'')+x.toLocaleDateString('th-TH',{day:'numeric',month:'short'})]});
+ const times=[];for(let h=11;h<=22;h++)for(const mm of ['00','30'])if(!(h===22&&mm==='30'))times.push(String(h).padStart(2,'0')+':'+mm);
+ const box=document.createElement('section');box.className='roombox';box.id='reserve';
+ box.innerHTML=`<h2>อยากทานอาหาร? จองโต๊ะที่บาร์ด้านล่าง</h2><p>อาหารเสิร์ฟที่บาร์และโต๊ะริมหาดเท่านั้น ขออภัยที่ไม่สามารถนำอาหารขึ้นไปทานในห้องพัก เครื่องดื่มสั่งส่งถึงห้องได้ตามปกติ</p>
+ <div class="rf"><label>วันที่<select id="rvDate">${days.map(([v,n])=>`<option value="${v}">${n}</option>`).join('')}</select></label>
+ <label>เวลา<select id="rvTime">${times.map(t=>`<option${t==='18:30'?' selected':''}>${t}</option>`).join('')}</select></label>
+ <label>จำนวนท่าน<input id="rvPeople" type="number" min="1" max="30" value="2" inputmode="numeric"></label>
+ <label>ชื่อผู้จอง<input id="rvName" autocomplete="name"></label>
+ <label>เบอร์โทร<input id="rvPhone" type="tel" inputmode="tel" autocomplete="tel"></label>
+ <label class="full">หมายเหตุ (เช่น ขอโต๊ะริมหาด มีเด็ก)<textarea id="rvNote" maxlength="200"></textarea></label>
+ <button class="hot full" id="rvBtn" type="button">จองโต๊ะ</button></div>`;
+ const list=document.getElementById('menuList');list.parentNode.insertBefore(box,list);
+ document.getElementById('rvBtn').onclick=async()=>{
+  const b=document.getElementById('rvBtn');b.disabled=true;
+  try{await api('reserve',{room:seat,date:val('rvDate'),time:val('rvTime'),people:+val('rvPeople'),name:val('rvName'),phone:val('rvPhone'),note:val('rvNote')});
+   toast('จองโต๊ะแล้ว','พนักงานได้รับแจ้งแล้ว พบกันที่บาร์ '+document.getElementById('rvTime').value+' น.');b.textContent='จองแล้ว ✓';}
+  catch(err){toast('จองไม่สำเร็จ',err.message);b.disabled=false}
+ };
+}
+const val=id=>document.getElementById(id).value;
 function renderMenu(){
  const HOT=new Set(MENU.HOT);
  document.getElementById('menuList').innerHTML=MENU.CATS.map(([cid,cn,sub])=>`<section class="sec" id="c-${cid}"><h2>${cn}</h2>${sub?`<p class="sub">${sub}</p>`:''}<div class="items">${

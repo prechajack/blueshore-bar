@@ -162,6 +162,7 @@ function renderStaff(){
  <div class="wrap cols"><section>
  ${sound?'':`<div class="alarm"><span>กดเปิดเสียงก่อนเริ่มงาน จะได้ยินเสียงเตือนเวลามีออเดอร์ใหม่</span><button id="snd" style="background:#fff;color:var(--sun)">เปิดเสียงแจ้งเตือน</button></div>`}
  <div class="fresh"><b>ของสดวันนี้ (ซาชิมิ)</b>${[['squid','หมึก'],['fish','ปลา']].map(([k,n])=>`<button data-fr="${k}" aria-pressed="${!!f[k]}">${n}: ${f[k]?'มี':'ไม่มี'}</button>`).join('')}</div>
+ ${(ST.reservations||[]).length?`<div class="panel" style="margin-bottom:14px"><h2 style="font-size:20px;margin:0 0 8px">จองโต๊ะจากห้องพัก</h2>${ST.reservations.map(r=>`<div class="ol" style="${r.done?'opacity:.5':''}"><span class="nm">${esc(r.date.slice(8)+'/'+r.date.slice(5,7))} ${esc(r.time)} · ${r.people} ท่าน · ${esc(roomName(r.room))}<small>${esc(r.name)} · ${esc(r.phone)}${r.note?' · '+esc(r.note):''}</small></span><button data-rv="${esc(r.id)}" data-done="${r.done?0:1}">${r.done?'ยกเลิกเครื่องหมาย':'มาแล้ว'}</button></div>`).join('')}</div>`:''}
  <div class="filt">${[['open','ยังไม่เสิร์ฟ'],['all','ทั้งหมด']].map(([k,n])=>`<button data-f="${k}" aria-pressed="${k===staffFilter}">${n}</button>`).join('')}</div>
  ${list.length?list.map(o=>{const done=o.items.every(i=>i.status==='served');const mins=Math.max(0,Math.round((Date.now()-new Date(o.created_at))/60e3));return `<div class="ord ${done?'done':''}"><div class="oh"><span class="tb">${esc(o.seat)}</span><span class="muted">#${o.id} · ${hm(o.created_at)} · ${mins} นาทีที่แล้ว</span></div>${
   o.items.map((i,ix)=>{const m=BY[i.id]||{name:i.id,dest:'bar'};const k=m.dest==='kitchen';return `<div class="ol"><span class="nm">${i.qty} × ${esc(m.name)}<small>${k?'อาหาร · ไปรับที่ครัวพันธมิตร':'เครื่องดื่ม · ทำที่บาร์'}</small></span><span class="st ${i.status}">${{new:k?'ครัวกำลังทำ':'รอทำ',ready:k?'รับมาแล้ว':'ทำเสร็จ',served:'เสิร์ฟแล้ว'}[i.status]}</span>${
@@ -173,6 +174,7 @@ view.addEventListener('click',async e=>{
  try{
  if(b.id==='snd'){actx=actx||new (window.AudioContext||window.webkitAudioContext)();await actx.resume();sound=true;beep();renderStaff();return}
  if(b.dataset.f){staffFilter=b.dataset.f;renderStaff();return}
+ if(b.dataset.rv){b.disabled=true;await api('reserve-done',{id:b.dataset.rv,done:b.dataset.done==='1'});await loadStaff();return}
  if(b.dataset.bill){printBill(b.dataset.bill);return}
  if(b.dataset.fr){b.disabled=true;await api('fresh',{key:b.dataset.fr,on:!ST.fresh[b.dataset.fr]});await loadStaff();return}
  if(b.dataset.o){b.disabled=true;await api('item',{order:+b.dataset.o,ix:+b.dataset.i,status:b.dataset.s});await loadStaff();return}
@@ -240,13 +242,16 @@ function renderOwner(){
  <div class="rs"><input readonly value="${esc(host+'/api/epson?key='+OW.printerKey)}" style="max-width:100%;flex:1 1 260px"></div>
  <p class="muted" style="font-size:14px">Star mC-Print3 / TSP100IV: ตั้ง CloudPRNT Server URL เป็น ${esc(host+'/api/cloudprnt?key='+OW.printerKey)}</p></div>
  <div class="panel full qrp"><h2>QR Code ประจำที่นั่ง</h2><p class="muted noprint" style="margin-top:0">กดสร้าง แล้วกดปริ้น ตัดติดที่โต๊ะแต่ละตัว ลูกค้าสแกนแล้วระบบจะรู้ที่นั่งเอง</p>
- <div class="rs noprint" style="margin-bottom:12px"><button class="pri" id="qrBtn">สร้าง QR ทุกที่นั่ง</button><button id="qrPrint">ปริ้น</button></div><div class="qrgrid" id="qrs"></div></div>
+ <div class="rs noprint" style="margin-bottom:12px"><button class="pri" id="qrBtn">สร้าง QR ทุกที่นั่งและห้องพัก</button><button id="qrPrint">ปริ้น</button></div><div class="qrgrid" id="qrs"></div></div>
  </div></div>`;
 }
+function roomName(id){const r=(MENU.ROOMS||[]).find(x=>x[0]===id);return r?r[1]+' ('+id+')':id}
 function drawQR(){
  const box=document.getElementById('qrs');box.innerHTML='';
  MENU.ZONES.forEach(([p,n,c])=>{for(let i=1;i<=c;i++){const s=p+i,d=document.createElement('div');d.className='qrc';const q=document.createElement('div');d.appendChild(q);d.insertAdjacentHTML('beforeend',`<b>${s}</b><small>${esc(n)} · สแกนเพื่อสั่ง</small>`);box.appendChild(d);
   const qr=qrcode(0,'M');qr.addData(location.origin+'/?t='+s);qr.make();q.innerHTML=qr.createSvgTag({cellSize:4,margin:2})}});
+ (MENU.ROOMS||[]).forEach(([s,n])=>{const d=document.createElement('div');d.className='qrc';const q=document.createElement('div');d.appendChild(q);d.insertAdjacentHTML('beforeend',`<b style="font-size:16px">${esc(n)}</b><small>สั่งเครื่องดื่มส่งถึงห้อง · จองโต๊ะทานอาหารที่บาร์</small>`);box.appendChild(d);
+  const qr=qrcode(0,'M');qr.addData(location.origin+'/?t='+encodeURIComponent(s));qr.make();q.innerHTML=qr.createSvgTag({cellSize:4,margin:2})});
 }
 
 

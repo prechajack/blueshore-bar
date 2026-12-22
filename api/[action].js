@@ -1,6 +1,6 @@
 import {
   MENU, BY, SEATS, db, getSetting, setSetting, getStock, getMarkup, getFresh, defaultStock,
-  sell, cost, available, secrets, hashPin, makeCookie, readSession, lineNotify, lineReply, lineSignatureOk,
+  sell, cost, available, secrets, ROOMS, isRoom, TABLES, hashPin, makeCookie, readSession, lineNotify, lineReply, lineSignatureOk,
   bkkDayStart, baht, itemsText
 } from '../lib/core.js';
 
@@ -99,6 +99,7 @@ export default async function handler(req, res) {
         const need = {};
         for (const l of lines) { const m = BY[l.id]; if (!available(m, stock, fresh)) return fail(res, 409, `${m.name} หมดแล้ว`); if (m.rec) for (const k in m.rec) need[k] = (need[k] || 0) + m.rec[k] * l.qty; }
         for (const k in need) if ((stock[k] ?? 0) < need[k]) return fail(res, 409, `วัตถุดิบไม่พอสำหรับออเดอร์นี้ (${MENU.ING[k][0]})`);
+        if (isRoom(seat) && lines.some(l => BY[l.id].dest !== 'bar')) return fail(res, 400, 'จากห้องพักสั่งได้เฉพาะเครื่องดื่ม ถ้าต้องการอาหาร กรุณาจองโต๊ะที่บาร์ด้านล่าง');
         const items = lines.map(l => ({ id: l.id, qty: l.qty, price: sell(BY[l.id], markup), cost: cost(BY[l.id]), status: 'new' }));
         const before = { ...stock };
         for (const k in need) stock[k] = Math.max(0, +(stock[k] - need[k]).toFixed(2));
@@ -108,9 +109,34 @@ export default async function handler(req, res) {
         if (error) throw error;
         const total = items.reduce((a, i) => a + i.price * i.qty, 0);
         const lows = Object.keys(need).filter(k => before[k] > MENU.ING[k][3] && stock[k] <= MENU.ING[k][3]);
-        await lineNotify(`🔔 ออเดอร์ใหม่ #${o.id} · ที่นั่ง ${seat}\n${itemsText(items)}${note ? '\nหมายเหตุ: ' + note : ''}\nรวม ${baht(total)}`);
+        await lineNotify(`${isRoom(seat) ? '🛎️ ส่งเครื่องดื่มขึ้นห้อง' : '🔔 ออเดอร์ใหม่'} #${o.id} · ${isRoom(seat) ? ROOMS.get(seat) + ' (' + seat + ')' : 'ที่นั่ง ' + seat}\n${itemsText(items)}${note ? '\nหมายเหตุ: ' + note : ''}\nรวม ${baht(total)}`);
         if (lows.length) await lineNotify(`⚠️ ของใกล้หมด: ${lows.map(k => `${MENU.ING[k][0]} เหลือ ${stock[k]} ${MENU.ING[k][1]}`).join(', ')}`);
         return send(res, 200, { ok: true, id: o.id });
+      }
+
+      case 'reserve': {
+        if (req.method !== 'POST') return fail(res, 405, 'POST only');
+        const room = String(body.room || ''); if (!isRoom(room)) return fail(res, 400, 'จองได้จาก QR ในห้องพักเท่านั้น');
+        const date = String(body.date || ''), time = String(body.time || '');
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}$/.test(time)) return fail(res, 400, 'กรุณาเลือกวันและเวลา');
+        const people = Math.round(Number(body.people)); if (!(people >= 1 && people <= 30)) return fail(res, 400, 'จำนวน 1–30 ท่าน');
+        const name = String(body.name || '').trim().slice(0, 60), phone = String(body.phone || '').replace(/[^\d+]/g, '').slice(0, 15);
+        if (!name || phone.length < 9) return fail(res, 400, 'กรุณากรอกชื่อและเบอร์โทร');
+        const note = String(body.note || '').slice(0, 200);
+        const id = Date.now().toString(36);
+        const list = (await getSetting('reservations', [])).filter(r => r.date >= new Date(Date.now() + 7 * 3600e3 - 864e5).toISOString().slice(0, 10)).slice(-300);
+        list.push({ id, room, date, time, people, name, phone, note, done: false, at: new Date().toISOString() });
+        await setSetting('reservations', list);
+        await lineNotify(`📅 จองโต๊ะที่บาร์\n${ROOMS.get(room)} (${room})\nวันที่ ${date} เวลา ${time} · ${people} ท่าน\nชื่อ ${name} · โทร ${phone}${note ? '\nหมายเหตุ: ' + note : ''}`);
+        return send(res, 200, { ok: true, id });
+      }
+
+      case 'reserve-done': {
+        if (!need(req, res)) return;
+        const list = await getSetting('reservations', []);
+        const r = list.find(x => x.id === body.id); if (!r) return fail(res, 404, 'ไม่พบการจอง');
+        r.done = !!body.done; await setSetting('reservations', list);
+        return send(res, 200, { ok: true });
       }
 
       case 'call': {
@@ -145,7 +171,9 @@ export default async function handler(req, res) {
         if (!need(req, res)) return;
         const [{ data: orders }, { data: calls }, fresh, stock, markup] = await Promise.all([
           db.from('orders').select('*').order('id', { ascending: false }).limit(200), db.from('calls').select('*'), getFresh(), getStock(), getMarkup()]);
-        return send(res, 200, { orders, calls, fresh });
+        const today = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
+        const reservations = (await getSetting('reservations', [])).filter(r => r.date >= today).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+        return send(res, 200, { orders, calls, fresh, reservations });
       }
       case 'item': {
         if (!need(req, res)) return;
