@@ -213,7 +213,7 @@ var ACTS=[
  {tag:'Windsurf',title:'วินเซิร์ฟ',desc:'เล่นลมริมหาดแสมสาร สำหรับคนที่อยากลองหรือเล่นเป็นแล้ว',photo:''},
  {tag:'Sailing',title:'เรือใบ',desc:'ออกเรือใบชมทะเลและเกาะใกล้เคียงในแบบที่ช้าและเงียบ มีกิจกรรมฝึกเรือใบสำหรับเด็กๆ ให้สนุก เรียนรู้ และเปิดประสบการณ์ใหม่',photo:''},
  {tag:'Snorkeling',title:'ท่องเที่ยวดำน้ำ (Snorkeling)',desc:'จอง Snorkeling สนุกกับโลกใต้ทะเล ชมปะการังและฝูงปลา ที่เกาะขามและเกาะแสมสาร',photo:''},
- {tag:'Private trip',title:'เรือคาตามารันส่วนตัว VELA',desc:'เหมาลำเรือ 2 ท้องนิ่ง ไม่เมาเรือ ขึ้นเรือจากท่าเรือของรีสอร์ทได้เลย ดำน้ำ เล่น SUP ตกปลา 4 ชั่วโมง มีห้องน้ำและฝักบัวน้ำจืดบนเรือ แขกธันย่าซีวิวรับฟรี VELA Signature Platter',photo:'',link:'https://blueshore-bar.vercel.app/vela/',linkText:'ดูรายละเอียดและจองเรือ VELA'},
+ {tag:'Private trip',title:'เรือคาตามารันส่วนตัว VELA',desc:'เหมาลำเรือ 2 ท้องนิ่ง ไม่เมาเรือ ขึ้นเรือจากท่าเรือของรีสอร์ทได้เลย ดำน้ำ เล่น SUP ตกปลา 4 ชั่วโมง มีห้องน้ำและฝักบัวน้ำจืดบนเรือ แขกธันย่าซีวิวรับฟรี VELA Signature Platter',photo:'',link:'/vela/',linkText:'ดูรายละเอียดและจองเรือ VELA'},
  {tag:'Fishing',title:'ตกปลา ตกหมึก',desc:'ตกปลาริมหาดหรือออกเรือไปตกปลาในทะเล มีคันเบ็ดตกปลาและตกหมึกให้เช่า คันละ 300 บาท',photo:''},
  {tag:'Bar',title:'Blue Shore Bar',desc:'นั่งจิบค็อกเทลหลังลงน้ำ ฟังเสียงคลื่นตอนเย็น ดื่มด่ำแสงสุดท้ายของวัน สแกน QR ที่โต๊ะเพื่อสั่งเครื่องดื่มและอาหารจากที่นั่งได้เลย',photo:'',link:'https://blueshore-bar.vercel.app/',linkText:'ดูเมนูและสั่งที่ Blue Shore Bar'},
  {tag:'BBQ',title:'ปิ้งย่างริมทะเล',desc:'ปิ้งย่างอิ่มอร่อยริมทะเล มีเตาปิ้งย่างให้ใช้ (ไม่อนุญาตให้ทำครัวในที่พัก ปิ้งย่างได้เท่านั้น)',photo:''},
@@ -229,7 +229,7 @@ function render(){
     var shot;
     if(okPhoto(x.photo)){shot=el('img','shot');shot.alt=x.title;shot.loading='lazy';shot.onerror=function(){var p=el('div','shot ph',x.tag||x.title);p.style.background=PH[i%PH.length];if(shot.parentNode)shot.parentNode.replaceChild(p,shot)};shot.src=x.photo}
     else{shot=el('div','shot ph',x.tag||x.title);shot.style.background=PH[i%PH.length]}
-    var t=el('div');t.appendChild(el('span','tag',x.tag||''));t.appendChild(el('h2',null,x.title));t.appendChild(el('p',null,x.desc||''));if(x.link&&/^https:\/\//.test(x.link)){var k=el('a','btn',x.linkText||'ดูเพิ่มเติม');k.href=x.link;t.appendChild(k)}
+    var t=el('div');t.appendChild(el('span','tag',x.tag||''));t.appendChild(el('h2',null,x.title));t.appendChild(el('p',null,x.desc||''));if(x.link&&/^(https:\/\/|\/)/.test(x.link)){var k=el('a','btn',x.linkText||'ดูเพิ่มเติม');k.href=x.link;t.appendChild(k)}
     row.appendChild(shot);row.appendChild(t);box.appendChild(row);
   });
 }
