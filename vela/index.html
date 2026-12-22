@@ -132,8 +132,8 @@ input[type=date]{width:100%;max-width:320px;height:50px;padding:0 14px;border:1p
 <div><span class="lab">2. เลือกรอบ</span><div class="slots" id="slots"></div></div>
 <div><span class="lab">3. จำนวนผู้เดินทาง (สูงสุด 8 ท่าน)</span>
 <div class="step"><button type="button" id="dec" aria-label="ลดจำนวน">−</button><output id="g">6</output><button type="button" id="inc2" aria-label="เพิ่มจำนวน">+</button><span id="gn" style="font-size:14px;color:var(--mut)"></span></div></div>
-<div><span class="lab">4. Add-on (สั่งล่วงหน้าอย่างน้อย 2 วัน)</span><div id="adds"></div>
-<label class="chk" style="background:var(--bg);border:0;margin-top:6px"><input type="checkbox" id="resort"><span><b>ฉันเป็นแขกของ Tanya Seaview Resort</b><br><small>ขึ้นเรือที่ท่าเรือของรีสอร์ท + รับฟรี VELA Signature Platter</small></span></label></div>
+<div><span class="lab">4. แขกรีสอร์ทพันธมิตร</span>
+<label class="chk" style="background:var(--bg);border:0"><input type="checkbox" id="resort"><span><b>ฉันเป็นแขกของ Tanya Seaview Resort</b><br><small>ขึ้นเรือที่ท่าเรือของรีสอร์ท + รับฟรี VELA Signature Platter</small></span></label></div>
 </form>
 <aside class="sum" aria-live="polite">
 <h3>สรุปการจอง</h3>
@@ -141,7 +141,6 @@ input[type=date]{width:100%;max-width:320px;height:50px;padding:0 14px;border:1p
 <div class="r"><span>รอบ</span><span id="ss"></span></div>
 <div class="r"><span>เหมาลำ (1–6 ท่าน)</span><span>7,900.-</span></div>
 <div class="r"><span id="sxl">ท่านเพิ่ม × 0</span><span id="sx"></span></div>
-<div class="r"><span>Add-on</span><span id="sa"></span></div>
 <div class="r" id="sp" hidden><span style="color:var(--gold)">Signature Platter</span><span style="color:var(--gold)">ฟรี</span></div>
 <div class="r tot"><span>ยอดรวม</span><b id="st"></b></div>
 <div class="r"><span>มัดจำ 50% (โอนภายใน 24 ชม.)</span><span id="sdp" style="color:var(--gold);font-weight:600"></span></div>
@@ -190,7 +189,6 @@ const adds=[['tea','Floating Afternoon Tea','ชุดน้ำชาบนถ�
 let st={slot:'morning',g:6};
 try{Object.assign(st,JSON.parse(localStorage.getItem('vela-bk')||'{}'))}catch(e){}
 $('slots').innerHTML=slots.map(([id,n,t])=>`<button type="button" class="slot" data-s="${id}" aria-pressed="false"><b>${n}</b><span>${t}</span></button>`).join('');
-$('adds').innerHTML=adds.map(([id,n,d,p])=>`<label class="chk"><input type="checkbox" id="a-${id}"><span><b>${n}</b><br><small>${d}</small></span><b>${fmt(p)}</b></label>`).join('');
 const d=new Date(),pad=n=>String(n).padStart(2,'0');
 $('date').min=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 
@@ -199,18 +197,16 @@ function draw(){
   $('g').textContent=st.g;
   const ex=Math.max(0,st.g-6);
   $('gn').textContent=ex?`รวมท่านเพิ่ม ${ex} ท่าน`:'อยู่ในราคาเหมาลำ';
-  const ch=adds.filter(a=>$('a-'+a[0]).checked);
-  const asum=ch.reduce((t,a)=>t+a[3],0);
-  const tot=7900+ex*1000+asum;
+  const tot=7900+ex*1000;
   const sl=slots.find(s=>s[0]===st.slot);
   const dv=$('date').value;
   const dt=dv?new Date(dv+'T00:00:00').toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'numeric'}):'ยังไม่เลือก';
   const res=$('resort').checked;
   $('sd').textContent=dt;$('ss').textContent=sl[1];
   $('sxl').textContent=`ท่านเพิ่ม × ${ex}`;$('sx').textContent=fmt(ex*1000);
-  $('sa').textContent=fmt(asum);$('sp').hidden=!res;
+  $('sp').hidden=!res;
   $('st').textContent=fmt(tot);$('sdp').textContent=fmt(Math.round(tot/2));
-  const msg=`ขอจองทริป VELA Private Trips\nวันที่: ${dt}\nรอบ: ${sl[1]} (${sl[2].split(' · ')[0]})\nจำนวน: ${st.g} ท่าน\nAdd-on: ${ch.length?ch.map(a=>a[1]).join(', '):'ไม่มี'}${res?'\nแขก Tanya Seaview (รับ Signature Platter)':''}\nยอดรวมประมาณ: ${fmt(tot)}`;
+  const msg=`ขอจองทริป VELA Private Trips\nวันที่: ${dt}\nรอบ: ${sl[1]} (${sl[2].split(' · ')[0]})\nจำนวน: ${st.g} ท่าน${res?'\nแขก Tanya Seaview (รับ Signature Platter)':''}\nยอดรวมประมาณ: ${fmt(tot)}`;
   $('send').href='https://line.me/R/oaMessage/@770nmsyh/?'+encodeURIComponent(msg);
   try{localStorage.setItem('vela-bk',JSON.stringify({slot:st.slot,g:st.g}))}catch(e){}
 }
