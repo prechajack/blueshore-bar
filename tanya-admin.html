@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Tanya Sea View · แอดมินกิจกรรม</title>
+<link href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;500&family=Sarabun:wght@400;600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.6 Sarabun,system-ui,sans-serif;color:#17414B;background:#F2FAFB}
+h1,h2,h3{font-family:Mitr,sans-serif;font-weight:500;margin:0 0 .4em;line-height:1.3}
+.wrap{max-width:760px;margin:0 auto;padding:0 16px}
+header{background:#8AD9E6;padding:16px 0}
+header .wrap{display:flex;align-items:center;gap:10px}
+header h1{font-size:20px;margin:0;margin-right:auto}
+header a{color:#17414B;font-weight:600}
+.card{background:#fff;border:1px solid #D6EEF2;border-radius:18px;padding:18px;margin:16px 0}
+label{display:block;font-weight:600;margin:12px 0 4px}
+input,select,textarea{width:100%;font:inherit;border:1px solid #CBE6EB;border-radius:12px;padding:10px 12px;background:#FBFEFE;color:inherit}
+textarea{min-height:110px;resize:vertical}
+button{font:500 16px Mitr,sans-serif;border:0;border-radius:999px;padding:11px 20px;background:#1C8AA0;color:#fff;cursor:pointer;min-height:46px}
+button.ghost{background:#E8F6F8;color:#17414B}
+button.del{background:#FFE3DC;color:#A33A1F;min-height:38px;padding:6px 14px;font-size:14px}
+button:disabled{opacity:.5}
+.hint{font-size:14px;color:#5B7B82;margin:4px 0 0}
+.err{color:#B3361A;font-weight:600;min-height:1.4em}
+.ok{color:#1C7A3E;font-weight:600}
+.thumbs{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.thumbs div{position:relative;width:96px;height:96px;border-radius:12px;overflow:hidden;background:#E8F6F8}
+.thumbs img,.thumbs video{width:100%;height:100%;object-fit:cover}
+.thumbs button{position:absolute;top:4px;right:4px;min-height:0;padding:0;width:26px;height:26px;font-size:14px;background:rgba(0,0,0,.55)}
+.bar{height:6px;background:#E8F6F8;border-radius:3px;overflow:hidden;margin-top:8px;display:none}
+.bar i{display:block;height:100%;width:0;background:#1C8AA0;transition:width .2s}
+.post{display:flex;gap:12px;align-items:flex-start;border-top:1px dashed #CBE6EB;padding:12px 0}
+.post:first-child{border-top:0}
+.post .pm{width:84px;height:84px;flex:none;border-radius:12px;background:#E8F6F8 center/cover}
+.post .pb{flex:1;min-width:0}
+.post small{color:#5B7B82}
+.tag{display:inline-block;font-size:12px;background:#FFF4BF;border-radius:999px;padding:1px 9px;margin-right:6px}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.row>*{flex:1 1 200px}
+</style>
+</head>
+<body>
+<header><div class="wrap"><h1>Tanya · แอดมินกิจกรรม</h1><a href="https://tanyaseaview.vercel.app/#moments" target="_blank" rel="noopener">ดูหน้าเว็บ</a><button class="ghost" id="out" hidden>ออก</button></div></header>
+<main class="wrap">
+
+<section class="card" id="login" hidden>
+  <h2>เข้าสู่ระบบ</h2>
+  <p class="hint">ใช้เบอร์โทรและรหัส PIN เดียวกับระบบพนักงาน Blue Shore Bar (เจ้าของเพิ่มแอดมินได้ที่หน้าเจ้าของ → พนักงาน)</p>
+  <label for="ph">เบอร์โทร</label><input id="ph" inputmode="tel" autocomplete="username">
+  <label for="pin">รหัส PIN</label><input id="pin" type="password" inputmode="numeric" autocomplete="current-password">
+  <p class="err" id="lerr"></p>
+  <button id="lbtn">เข้าสู่ระบบ</button>
+</section>
+
+<div id="app" hidden>
+<section class="card">
+  <h2 id="ftitle">โพสต์ใหม่</h2>
+  <div class="row">
+    <div><label for="cat">กิจกรรม</label>
+      <select id="cat">
+        <option value="sailing">เรือใบ / คอร์สเรือใบ</option>
+        <option value="vela">เรือ VELA</option>
+        <option value="snorkel">ดำน้ำ</option>
+        <option value="windsurf">วินด์เซิร์ฟ</option>
+        <option value="paddle">พายบอร์ด</option>
+        <option value="fishing">ตกปลา ตกหมึก</option>
+        <option value="bbq">ปิ้งย่างริมทะเล</option>
+        <option value="bar">Blue Shore Bar</option>
+        <option value="resort">บรรยากาศรีสอร์ท</option>
+      </select></div>
+    <div><label for="title">หัวข้อ</label><input id="title" maxlength="120" placeholder="เช่น ทริปดำน้ำเกาะขาม วันเสาร์"></div>
+  </div>
+  <label for="text">ข้อความ / เรื่องสนุก ๆ</label>
+  <textarea id="text" maxlength="2000" placeholder="เล่าบรรยากาศ ความประทับใจของลูกค้า โปรโมชัน ฯลฯ"></textarea>
+  <label for="files">รูปภาพหรือวิดีโอ (เลือกได้หลายไฟล์)</label>
+  <input id="files" type="file" accept="image/*,video/mp4,video/quicktime,video/webm" multiple>
+  <p class="hint">รูปจะถูกย่อให้อัตโนมัติ · วิดีโอไม่เกิน 50 MB ต่อไฟล์ (ประมาณ 30–60 วินาที) · คลิปยาวแนะนำให้ใส่ลิงก์ด้านล่างแทน</p>
+  <div class="bar" id="bar"><i></i></div>
+  <div class="thumbs" id="thumbs"></div>
+  <label for="link">ลิงก์วิดีโอ (YouTube / Facebook / TikTok) — ไม่บังคับ</label>
+  <input id="link" inputmode="url" placeholder="https://...">
+  <p class="err" id="ferr"></p>
+  <div class="row" style="margin-top:8px"><button id="save">โพสต์ขึ้นหน้าเว็บ</button><button class="ghost" id="reset" type="button">ล้างฟอร์ม</button></div>
+</section>
+
+<section class="card">
+  <h2>โพสต์ทั้งหมด</h2>
+  <div id="list"><p class="hint">กำลังโหลด…</p></div>
+</section>
+</div>
+</main>
+<script>
+var $=function(i){return document.getElementById(i)};
+var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
+var CATN={sailing:'เรือใบ',vela:'VELA',snorkel:'ดำน้ำ',windsurf:'วินด์เซิร์ฟ',paddle:'พายบอร์ด',fishing:'ตกปลา',bbq:'ปิ้งย่าง',bar:'บาร์',resort:'รีสอร์ท'};
+var media=[],editId='',posts=[],busy=false;
+function api(path,body){
+  return fetch('/api/'+path,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),credentials:'same-origin'}:{credentials:'same-origin',cache:'no-store'})
+  .then(function(r){return r.json().catch(function(){return{}}).then(function(j){if(!r.ok)throw new Error(j.error||'เกิดข้อผิดพลาด');return j})});
+}
+function show(logged){$('login').hidden=logged;$('app').hidden=!logged;$('out').hidden=!logged;if(logged)load()}
+api('me').then(function(j){show(!!j.role)}).catch(function(){show(false)});
+$('lbtn').onclick=function(){$('lerr').textContent='';api('login',{phone:$('ph').value,pin:$('pin').value}).then(function(){show(true)}).catch(function(e){$('lerr').textContent=e.message})};
+$('out').onclick=function(){api('logout',{}).then(function(){show(false)})};
+
+function shrink(file){
+  return new Promise(function(ok){
+    if(!/^image\/(jpeg|png|webp)/.test(file.type)&&!/^image\//.test(file.type)){ok(file);return}
+    var url=URL.createObjectURL(file),im=new Image();
+    im.onload=function(){
+      var M=1800,w=im.naturalWidth,h=im.naturalHeight,k=Math.min(1,M/Math.max(w,h));
+      var c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);
+      c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(url);
+      c.toBlob(function(b){ok(b||file)},'image/jpeg',.85);
+    };
+    im.onerror=function(){URL.revokeObjectURL(url);ok(file)};
+    im.src=url;
+  });
+}
+function putFile(url,blob,onp){
+  return new Promise(function(ok,no){
+    var x=new XMLHttpRequest();x.open('PUT',url);x.setRequestHeader('Content-Type',blob.type||'application/octet-stream');
+    x.upload.onprogress=function(e){if(e.lengthComputable)onp(e.loaded/e.total)};
+    x.onload=function(){x.status<300?ok():no(new Error('อัปโหลดไม่สำเร็จ ('+x.status+')'))};
+    x.onerror=function(){no(new Error('อัปโหลดไม่สำเร็จ ตรวจสอบอินเทอร์เน็ต'))};x.send(blob);
+  });
+}
+function drawThumbs(){
+  $('thumbs').innerHTML=media.map(function(m,i){return '<div>'+(m.kind==='video'?'<video src="'+esc(m.url)+'" muted playsinline preload="metadata"></video>':'<img src="'+esc(m.url)+'" alt="">')+'<button type="button" data-i="'+i+'" aria-label="เอาออก">✕</button></div>'}).join('');
+}
+$('thumbs').onclick=function(e){var b=e.target.closest('button');if(!b)return;media.splice(+b.dataset.i,1);drawThumbs()};
+$('files').onchange=function(){
+  var fs=[].slice.call(this.files);this.value='';if(!fs.length)return;
+  $('ferr').textContent='';busy=true;$('save').disabled=true;$('bar').style.display='block';
+  var done=0,n=fs.length;
+  fs.reduce(function(p,f){return p.then(function(){
+    var isV=/^video\//.test(f.type);
+    if(isV&&f.size>50*1024*1024)throw new Error(f.name+' ใหญ่เกิน 50 MB — ใส่เป็นลิงก์ YouTube/Facebook แทน');
+    return (isV?Promise.resolve(f):shrink(f)).then(function(b){
+      var type=isV?(f.type||'video/mp4'):'image/jpeg';
+      return api('post-upload-url',{type:type,size:b.size}).then(function(u){
+        return putFile(u.uploadUrl,b.type===type?b:new Blob([b],{type:type}),function(r){$('bar').firstChild.style.width=((done+r)/n*100)+'%'})
+          .then(function(){media.push({kind:u.kind,url:u.publicUrl});done++;drawThumbs()});
+      });
+    });
+  })},Promise.resolve())
+  .catch(function(e){$('ferr').textContent=e.message})
+  .then(function(){busy=false;$('save').disabled=false;setTimeout(function(){$('bar').style.display='none';$('bar').firstChild.style.width=0},600)});
+};
+function resetForm(){editId='';media=[];drawThumbs();$('title').value=$('text').value=$('link').value='';$('ftitle').textContent='โพสต์ใหม่';$('save').textContent='โพสต์ขึ้นหน้าเว็บ';$('ferr').textContent=''}
+$('reset').onclick=resetForm;
+$('save').onclick=function(){
+  if(busy)return;$('ferr').textContent='';$('save').disabled=true;
+  api('post-save',{id:editId,cat:$('cat').value,title:$('title').value,text:$('text').value,link:$('link').value,media:media})
+  .then(function(){resetForm();$('ferr').innerHTML='<span class="ok">โพสต์แล้ว ขึ้นหน้าเว็บภายในไม่เกิน 1 นาที</span>';load()})
+  .catch(function(e){$('ferr').textContent=e.message}).then(function(){$('save').disabled=false});
+};
+function load(){
+  api('posts?t='+Date.now()).then(function(j){posts=j.posts||[];
+    $('list').innerHTML=posts.length?posts.map(function(p){var m=p.media[0];
+      return '<div class="post"><div class="pm" style="'+(m&&m.kind==='image'?'background-image:url(\''+esc(m.url)+'\')':'')+'"></div><div class="pb"><span class="tag">'+esc(CATN[p.cat]||p.cat)+'</span><b>'+esc(p.title||'(ไม่มีหัวข้อ)')+'</b><br><small>'+esc(new Date(p.at).toLocaleDateString('th-TH'))+' · '+p.media.length+' ไฟล์'+(p.link?' · มีลิงก์วิดีโอ':'')+' · '+esc(p.by||'')+'</small><div class="row" style="margin-top:6px"><button class="ghost del" data-e="'+esc(p.id)+'" style="flex:0 0 auto;background:#E8F6F8;color:#17414B">แก้ไข</button><button class="del" data-d="'+esc(p.id)+'" style="flex:0 0 auto">ลบ</button></div></div></div>'}).join(''):'<p class="hint">ยังไม่มีโพสต์</p>';
+  });
+}
+$('list').onclick=function(e){
+  var b=e.target.closest('button');if(!b)return;
+  if(b.dataset.d){if(!confirm('ลบโพสต์นี้และไฟล์ทั้งหมดของโพสต์?'))return;api('post-delete',{id:b.dataset.d}).then(load)}
+  if(b.dataset.e){var p=posts.filter(function(x){return x.id===b.dataset.e})[0];if(!p)return;editId=p.id;media=p.media.slice();drawThumbs();
+    $('cat').value=p.cat;$('title').value=p.title;$('text').value=p.text;$('link').value=p.link||'';$('ftitle').textContent='แก้ไขโพสต์';$('save').textContent='บันทึกการแก้ไข';window.scrollTo(0,0)}
+};
+</script>
+</body>
+</html>

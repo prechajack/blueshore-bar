@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import {
   MENU, BY, SEATS, db, getSetting, setSetting, getStock, getMarkup, getFresh, defaultStock,
   sell, cost, available, secrets, ROOMS, isRoom, TABLES, hashPin, makeCookie, readSession, lineNotify, lineReply, lineSignatureOk,
@@ -165,6 +166,55 @@ export default async function handler(req, res) {
       }
       case 'logout': res.setHeader('Set-Cookie', 'bs=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax'); return send(res, 200, { ok: true });
       case 'me': { const s = readSession(req, SEC.session); return send(res, 200, s ? { role: s.r, name: s.n, phone: s.p } : { role: null }); }
+
+      // ---------- Tanya activity posts (public feed + admin) ----------
+      case 'posts': {
+        res.setHeader('Access-Control-Allow-Origin', '*');
+        res.setHeader('Cache-Control', 'public, s-maxage=30');
+        const list = await getSetting('tanya_posts', []);
+        res.statusCode = 200; res.setHeader('Content-Type', 'application/json; charset=utf-8');
+        return res.end(JSON.stringify({ posts: list.filter(x => !x.hidden) }));
+      }
+      case 'post-upload-url': {
+        if (!need(req, res)) return;
+        const type = String(body.type || '');
+        const ext = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'video/mp4': 'mp4', 'video/quicktime': 'mov', 'video/webm': 'webm' }[type];
+        if (!ext) return fail(res, 400, 'รองรับเฉพาะรูป JPG/PNG/WEBP และวิดีโอ MP4/MOV');
+        if (Number(body.size) > 50 * 1024 * 1024) return fail(res, 400, 'ไฟล์ใหญ่เกิน 50 MB');
+        const B = 'tanya-media';
+        await db.storage.createBucket(B, { public: true }).catch(() => null);
+        const path = `posts/${new Date().toISOString().slice(0, 10)}/${crypto.randomUUID()}.${ext}`;
+        const { data, error } = await db.storage.from(B).createSignedUploadUrl(path);
+        if (error) return fail(res, 500, 'สร้างลิงก์อัปโหลดไม่ได้: ' + error.message);
+        const pub = db.storage.from(B).getPublicUrl(path).data.publicUrl;
+        return send(res, 200, { uploadUrl: data.signedUrl, publicUrl: pub, kind: type.startsWith('video') ? 'video' : 'image' });
+      }
+      case 'post-save': {
+        const s = need(req, res); if (!s) return;
+        const CATS = ['sailing', 'vela', 'snorkel', 'windsurf', 'paddle', 'fishing', 'bbq', 'bar', 'resort'];
+        const clean = (v, n) => String(v || '').trim().slice(0, n);
+        const media = (Array.isArray(body.media) ? body.media : []).slice(0, 12)
+          .filter(m => m && /^https:\/\/[^\s"'<>]+$/.test(m.url) && ['image', 'video'].includes(m.kind)).map(m => ({ kind: m.kind, url: m.url }));
+        const link = clean(body.link, 400);
+        if (link && !/^https:\/\/[^\s"'<>]+$/.test(link)) return fail(res, 400, 'ลิงก์วิดีโอต้องขึ้นต้นด้วย https://');
+        const post = { id: clean(body.id, 40) || crypto.randomUUID().slice(0, 8), cat: CATS.includes(body.cat) ? body.cat : 'resort',
+          title: clean(body.title, 120), text: clean(body.text, 2000), media, link, by: s.n, at: new Date().toISOString() };
+        if (!post.title && !post.text && !media.length && !link) return fail(res, 400, 'ใส่ข้อความ รูป หรือวิดีโออย่างน้อย 1 อย่าง');
+        const list = await getSetting('tanya_posts', []);
+        const i = list.findIndex(x => x.id === post.id);
+        if (i >= 0) { post.at = list[i].at; list[i] = post; } else list.unshift(post);
+        await setSetting('tanya_posts', list.slice(0, 200));
+        return send(res, 200, { ok: true, post });
+      }
+      case 'post-delete': {
+        if (!need(req, res)) return;
+        const list = await getSetting('tanya_posts', []);
+        const gone = list.find(x => x.id === body.id);
+        await setSetting('tanya_posts', list.filter(x => x.id !== body.id));
+        const keys = (gone?.media || []).map(m => (m.url.split('/tanya-media/')[1] || '')).filter(Boolean);
+        if (keys.length) await db.storage.from('tanya-media').remove(keys).catch(() => null);
+        return send(res, 200, { ok: true });
+      }
 
       // ---------- staff ----------
       case 'staff': {

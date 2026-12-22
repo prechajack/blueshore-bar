@@ -1,11 +1,45 @@
 {
-  "crons": [{ "path": "/api/cron", "schedule": "30 16 * * *" }],
-  "rewrites": [
-    { "source": "/staff", "destination": "/app.html" },
-    { "source": "/owner", "destination": "/app.html" },
-    { "source": "/manual", "destination": "/app.html" },
-    { "source": "/stock", "destination": "/app.html" },
-    { "source": "/kitchen", "destination": "/kitchen.html" }
+  "crons": [
+    {
+      "path": "/api/cron",
+      "schedule": "30 16 * * *"
+    }
   ],
-  "headers": [{ "source": "/lib/(.*)", "headers": [{ "key": "Cache-Control", "value": "no-store" }] }]
+  "rewrites": [
+    {
+      "source": "/staff",
+      "destination": "/app.html"
+    },
+    {
+      "source": "/owner",
+      "destination": "/app.html"
+    },
+    {
+      "source": "/manual",
+      "destination": "/app.html"
+    },
+    {
+      "source": "/stock",
+      "destination": "/app.html"
+    },
+    {
+      "source": "/kitchen",
+      "destination": "/kitchen.html"
+    },
+    {
+      "source": "/tanya-admin",
+      "destination": "/tanya-admin.html"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/lib/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        }
+      ]
+    }
+  ]
 }

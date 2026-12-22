@@ -54,6 +54,7 @@ header .btn{min-height:40px;padding:0 18px}
 <nav class="main" aria-label="Main">
 <a href="#stay"><span class="th">บ้านพัก</span><span class="en">Stay</span></a>
 <a href="#experiences"><span class="th">กิจกรรม</span><span class="en">Experiences</span></a>
+<a href="#moments"><span class="th">บรรยากาศ</span><span class="en">Moments</span></a>
 <a href="#dining"><span class="th">อาหารและบาร์</span><span class="en">Dining &amp; Bar</span></a>
 <a href="#contact"><span class="th">ติดต่อ</span><span class="en">Contact</span></a>
 </nav>
@@ -161,6 +162,30 @@ header .btn{min-height:40px;padding:0 18px}
 <p class="lead"><span class="th">ทุกกิจกรรมเริ่มจากหน้าบ้านพัก สอบถามราคาและรอบเวลากับเจ้าหน้าที่ได้ เพราะกิจกรรมทางน้ำขึ้นกับลมและคลื่นของแต่ละวัน</span><span class="en">Everything starts from the beach in front of your house. Ask our team for prices and times, as water activities depend on each day's wind and waves.</span></p>
 <div class="exps" id="actList"></div>
 <p class="near"><b><span class="th">เที่ยวใกล้เคียง:</span><span class="en">Nearby:</span></b> <span class="th">ตลาดแสมสาร · วัดช่องแสมสาร · วิหารหลวงพ่อดำ เขาเจดีย์ · พิพิธภัณฑ์ธรรมชาติวิทยาเกาะและทะเลไทย · เกาะขาม · เกาะแสมสาร · ศูนย์อนุรักษ์พันธุ์เต่าทะเล · เรือหลวงจักรีนฤเบศร · หาดนางรำ · หาดดงตาล · ฟาร์มเพาะพันธุ์ปลาการ์ตูน</span><span class="en">Samaesarn market · Wat Chong Samaesarn · Luang Pho Dam viewpoint · Thai island &amp; sea natural history museum · Koh Kham · Koh Samaesarn · Sea turtle conservation centre · HTMS Chakri Naruebet · Nang Ram beach · Dong Tan beach · Clownfish farm</span></p>
+</div></section>
+
+<style>
+.moms{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:16px;margin-top:30px}
+.mom{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;display:flex;flex-direction:column}
+.mom .mm{position:relative;background:#E3F6F9}
+.mom .mm img,.mom .mm video,.mom .mm iframe{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border:0;background:#000}
+.mom .strip{display:flex;gap:4px;padding:4px;overflow-x:auto;background:#fff}
+.mom .strip img{width:64px;height:64px;object-fit:cover;border-radius:8px;flex:none;cursor:pointer;opacity:.75}
+.mom .strip img.on{opacity:1;outline:2px solid var(--seaD)}
+.mom .bd{padding:16px 18px 20px;display:flex;flex-direction:column;gap:6px;flex:1}
+.mom .tag{font:500 12px 'Mitr';letter-spacing:.08em;text-transform:uppercase;color:var(--seaD)}
+.mom h3{font-size:19px;margin:0}
+.mom p{color:var(--mut);font-size:15px;white-space:pre-line;margin:0}
+.mom .lk{margin-top:auto;align-self:flex-start;background:var(--sun);color:var(--sunInk);font:500 14px 'Mitr';text-decoration:none;border-radius:12px;padding:9px 15px}
+.mom small{color:var(--mut);font-size:13px}
+#momMore{margin:26px auto 0;display:block}
+</style>
+<section class="sec" id="moments" hidden><div class="w">
+<span class="kick"><span class="th">บรรยากาศล่าสุด</span><span class="en">Latest moments</span></span>
+<h2><span class="th">เรื่องสนุก ๆ จากริมทะเลแสมสาร</span><span class="en">Fun stories from the Samaesarn shore</span></h2>
+<p class="lead"><span class="th">ภาพ คลิป และเรื่องเล่าจากกิจกรรมจริงของแขกที่มาพักกับเรา อัปเดตโดยทีมงานธันย่า</span><span class="en">Photos, clips and stories from real guest activities, posted by the Tanya team.</span></p>
+<div class="moms" id="momList"></div>
+<button type="button" class="btn" id="momMore" hidden><span class="th">ดูเพิ่ม</span><span class="en">Show more</span></button>
 </div></section>
 
 <style>
@@ -286,8 +311,30 @@ function render(){
   sel.innerHTML=HOUSES.map(h=>`<option value="${h.id}">${esc(T(h.th,h.en))} · ${h.rate.toLocaleString('en-US')}</option>`).join('');
   if(cur)sel.value=cur;
   $('actList').innerHTML=ACTS.map(a=>`<article class="exp${a.feat?' feat':''}">${a.img?`<img src="${esc(a.img)}" style="object-position:${a.pos||'center'}" alt="${esc(T(a.th,a.en))}" loading="lazy">`:''}<span class="tag">${esc(a.tag)}</span><h3>${esc(T(a.th,a.en))}</h3><p>${esc(T(a.dth,a.den))}</p>${a.link?`<a href="${esc(a.link)}">${esc(T(a.lth,a.len))} →</a>`:''}</article>`).join('');
+  drawMoments();
   update();
 }
+const MOMCAT={sailing:['เรือใบ','Sailing'],vela:['เรือ VELA','VELA'],snorkel:['ดำน้ำ','Snorkelling'],windsurf:['วินด์เซิร์ฟ','Windsurf'],paddle:['พายบอร์ด','Paddle board'],fishing:['ตกปลา','Fishing'],bbq:['ปิ้งย่าง','BBQ'],bar:['Blue Shore Bar','Blue Shore Bar'],resort:['รีสอร์ท','Resort']};
+let MOMS=[],momN=6;
+function ytId(u){const m=String(u||'').match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|shorts\/|embed\/))([\w-]{11})/);return m?m[1]:''}
+function momMedia(m){return m.kind==='video'?`<video src="${esc(m.url)}" controls playsinline preload="metadata"></video>`:`<img src="${esc(m.url)}" alt="" loading="lazy">`}
+function drawMoments(){
+  const box=$('momList');if(!box||!MOMS.length)return;
+  $('moments').hidden=false;
+  box.innerHTML=MOMS.slice(0,momN).map((p,i)=>{
+    const c=MOMCAT[p.cat]||MOMCAT.resort,yt=ytId(p.link);
+    let main=p.media[0]?momMedia(p.media[0]):(yt?`<iframe src="https://www.youtube.com/embed/${yt}" title="video" loading="lazy" allowfullscreen></iframe>`:'');
+    const strip=p.media.length>1?`<div class="strip">${p.media.map((m,j)=>m.kind==='image'?`<img src="${esc(m.url)}" data-p="${i}" data-j="${j}" class="${j?'':'on'}" alt="" loading="lazy">`:`<img src="" data-p="${i}" data-j="${j}" alt="▶" style="background:#0C3441">`).join('')}</div>`:'';
+    const lk=p.link&&!(yt&&!p.media.length)?`<a class="lk" href="${esc(p.link)}" target="_blank" rel="noopener">${T('▶ ดูวิดีโอ','▶ Watch video')}</a>`:'';
+    return `<article class="mom">${main?`<div class="mm" id="mm${i}">${main}</div>`:''}${strip}<div class="bd"><span class="tag">${esc(T(c[0],c[1]))}</span>${p.title?`<h3>${esc(p.title)}</h3>`:''}${p.text?`<p>${esc(p.text)}</p>`:''}<small>${esc(new Date(p.at).toLocaleDateString(L==='en'?'en-GB':'th-TH',{day:'numeric',month:'short',year:'numeric'}))}</small>${lk}</div></article>`;
+  }).join('');
+  $('momMore').hidden=MOMS.length<=momN;
+}
+document.addEventListener('click',e=>{
+  const t=e.target;if(t.id==='momMore'||t.closest&&t.closest('#momMore')){momN+=6;drawMoments();return}
+  if(t.dataset&&t.dataset.p!=null&&t.dataset.j!=null){const p=MOMS[+t.dataset.p];$('mm'+t.dataset.p).innerHTML=momMedia(p.media[+t.dataset.j]);t.parentNode.querySelectorAll('img').forEach(x=>x.classList.toggle('on',x===t))}
+});
+fetch('https://blueshore-bar.vercel.app/api/posts').then(r=>r.json()).then(j=>{MOMS=j.posts||[];drawMoments()}).catch(()=>{});
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const fmtD=s=>new Date(s+'T00:00:00').toLocaleDateString(L==='en'?'en-GB':'th-TH',{day:'numeric',month:'long',year:'numeric'});
 const today=new Date();
