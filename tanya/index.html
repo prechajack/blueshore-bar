@@ -96,8 +96,10 @@ header .btn{min-height:40px;padding:0 18px}
 <style>
 .houses{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:18px;margin-top:34px}
 .house{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 8px 24px rgba(12,52,65,.06)}
-.house .ph{aspect-ratio:16/9;display:flex;align-items:flex-end;padding:14px 16px;font:500 13px 'Mitr';letter-spacing:.08em;color:var(--ink);background:var(--sea)}
+.house .ph{position:relative;overflow:hidden;aspect-ratio:4/3;display:flex;align-items:flex-end;padding:14px 16px;font:500 13px 'Mitr';letter-spacing:.08em;color:var(--ink);background:var(--sea)}
 .house:nth-child(4n+2) .ph{background:var(--lilac)}.house:nth-child(4n+3) .ph{background:var(--lime)}.house:nth-child(4n) .ph{background:var(--peach)}
+.house .ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.house .ph span{position:relative;background:rgba(255,255,255,.88);padding:4px 10px;border-radius:999px}
 .house .bd{padding:18px;display:flex;flex-direction:column;gap:6px;flex:1}
 .house h3{font-size:19px}
 .price{font:500 24px 'Mitr',sans-serif;color:var(--seaD)}
@@ -280,7 +282,7 @@ const sel=$('house'),fmtB=n=>n.toLocaleString('en-US')+T(' บาท',' THB');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function render(){
   const cur=sel.value;
-  $('houseList').innerHTML=HOUSES.map(h=>`<article class="house"><div class="ph">${esc(h.en.split(' (')[0].split(',')[0].toUpperCase())}</div><div class="bd"><h3>${esc(T(h.th,h.en))}</h3><div class="price">${h.rate.toLocaleString('en-US')} <small>${T('บาท / คืน','THB / night')}</small></div><p class="meta">${T('พักได้ '+h.cap+' ท่าน · รวมอาหารเช้า','Sleeps '+h.cap+' · breakfast included')}</p><button type="button" data-id="${h.id}">${T('เลือกบ้านหลังนี้','Choose this house')}</button></div></article>`).join('');
+  $('houseList').innerHTML=HOUSES.map(h=>`<article class="house"><div class="ph"><img src="room-${h.id}.jpg" style="object-position:${h.id==='h31'?'center bottom':'center'}" alt="${esc(T(h.th,h.en))}" loading="lazy" onerror="this.remove()"><span>${esc(h.en.split(' (')[0].split(',')[0].toUpperCase())}</span></div><div class="bd"><h3>${esc(T(h.th,h.en))}</h3><div class="price">${h.rate.toLocaleString('en-US')} <small>${T('บาท / คืน','THB / night')}</small></div><p class="meta">${T('พักได้ '+h.cap+' ท่าน · รวมอาหารเช้า','Sleeps '+h.cap+' · breakfast included')}</p><button type="button" data-id="${h.id}">${T('เลือกบ้านหลังนี้','Choose this house')}</button></div></article>`).join('');
   sel.innerHTML=HOUSES.map(h=>`<option value="${h.id}">${esc(T(h.th,h.en))} · ${h.rate.toLocaleString('en-US')}</option>`).join('');
   if(cur)sel.value=cur;
   $('actList').innerHTML=ACTS.map(a=>`<article class="exp${a.feat?' feat':''}">${a.img?`<img src="${esc(a.img)}" style="object-position:${a.pos||'center'}" alt="${esc(T(a.th,a.en))}" loading="lazy">`:''}<span class="tag">${esc(a.tag)}</span><h3>${esc(T(a.th,a.en))}</h3><p>${esc(T(a.dth,a.den))}</p>${a.link?`<a href="${esc(a.link)}">${esc(T(a.lth,a.len))} →</a>`:''}</article>`).join('');
