@@ -15,7 +15,9 @@
 *{box-sizing:border-box;min-width:0}
 html{scroll-behavior:smooth;scroll-padding-top:72px}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 'IBM Plex Sans Thai',system-ui,sans-serif;overflow-x:hidden}
-h1,h2,h3{font-family:'Cormorant Garamond','Noto Serif Thai',Georgia,serif;font-weight:500;line-height:1.2;margin:0}
+h1,h2,h3{font-family:'Cormorant Garamond','Noto Serif Thai',Georgia,serif;font-weight:500;line-height:1.25;margin:0;font-variant-numeric:lining-nums}
+html[lang=th] h1,html[lang=th] h2,html[lang=th] h3{font-family:'Noto Serif Thai',Georgia,serif;font-weight:600;line-height:1.4}
+html[lang=th] .kick,html[lang=th] .exp .tag,html[lang=th] .badge{letter-spacing:0;text-transform:none;font-size:14px}
 h2{font-size:clamp(30px,5.5vw,44px);margin-bottom:14px}
 p{margin:0}
 a{color:inherit}
@@ -62,22 +64,23 @@ header .btn{min-height:40px;padding:0 18px}
 </div></header>
 
 <style>
-.hero{background:var(--sea);color:var(--cream)}
-.hero .w{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:56px;align-items:center;padding-top:64px;padding-bottom:72px}
-.hero h1{font-size:clamp(40px,7vw,68px);line-height:1.08}
-.hero h1 em{font-style:italic;color:var(--brass)}
+.hero{background:#0B1F24;color:var(--cream);position:relative;overflow:hidden}
+.hero>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:60% 75%}
+.hero::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(8,26,30,.92) 0%,rgba(8,26,30,.75) 45%,rgba(8,26,30,.1) 80%);z-index:1}
+.hero .w{position:relative;z-index:2;min-height:calc(100vh - 68px);display:flex;align-items:center;padding-top:60px;padding-bottom:60px}
+.hero .w>div{max-width:560px}
+.hero h1{font-size:clamp(40px,6.5vw,66px);line-height:1.12}
+.hero h1 em{font-style:normal;color:var(--brass)}
+html[lang=en] .hero h1 em{font-style:italic}
 .hero p{margin:22px 0 28px;font-size:18px;font-weight:300;color:#D5DEDE;max-width:48ch}
 .hero .cta{display:flex;flex-wrap:wrap;gap:12px}
-.hero figure{margin:0;position:relative}
-.hero img{width:100%;aspect-ratio:4/5;object-fit:cover;display:block;border-radius:2px}
-.hero figcaption{position:absolute;left:-1px;bottom:24px;background:var(--cream);color:var(--ink);padding:10px 16px;font-size:13px;letter-spacing:.04em}
 .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;border-top:1px solid rgba(244,237,225,.18);margin-top:40px}
 .stats div{padding:18px 12px 0 0}
-.stats b{display:block;font:500 30px 'Cormorant Garamond',serif;color:#fff}
-.stats span{font-size:13px;color:#B8C6C7}
-@media(max-width:860px){.hero .w{grid-template-columns:minmax(0,1fr);padding-top:28px;gap:32px}.hero figure{order:-1}.hero img{aspect-ratio:4/3}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.stats b{display:block;font:600 30px 'Noto Serif Thai',Georgia,serif;color:#fff;font-variant-numeric:lining-nums}
+.stats span{font-size:14px;color:#C9D4D4}
+@media(max-width:860px){.hero>img{position:static;height:auto;display:block}.hero::before{display:none}.hero .w{min-height:0;padding-top:32px;padding-bottom:48px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
-<section class="hero" id="top"><div class="w">
+<section class="hero" id="top"><img src="dinner.jpg" alt="Beachside dinner at Tanya Sea View"><div class="w">
 <div>
 <span class="kick" style="color:var(--brass)"><span class="th">รีสอร์ทริมหาด แสมสาร สัตหีบ</span><span class="en">Beachfront resort · Samaesarn, Sattahip</span></span>
 <h1><span class="th">ตื่นมากับทะเล<br><em>ทุกหลัง ทุกเช้า</em></span><span class="en">Wake up to the sea,<br><em>every house, every morning</em></span></h1>
@@ -90,7 +93,6 @@ header .btn{min-height:40px;padding:0 18px}
 <div><b>7+</b><span class="th">กิจกรรมทางทะเล</span><span class="en">sea experiences</span></div>
 </div>
 </div>
-<figure><img src="dinner.jpg" alt="Beachside dinner at Tanya Sea View"><figcaption><span class="th">ดินเนอร์ริมหาดยามค่ำ</span><span class="en">Beachside dinner at dusk</span></figcaption></figure>
 </div></section>
 
 <style>
@@ -99,7 +101,7 @@ header .btn{min-height:40px;padding:0 18px}
 .house .ph{aspect-ratio:16/10;display:flex;align-items:flex-end;padding:14px 16px;background:linear-gradient(160deg,#DCE6E3,#C7D6D3);font:500 13px 'IBM Plex Sans Thai';letter-spacing:.12em;color:var(--sea)}
 .house .bd{padding:18px;display:flex;flex-direction:column;gap:6px;flex:1}
 .house h3{font-size:22px}
-.price{font:500 26px 'Cormorant Garamond',serif;color:var(--sea)}
+.price{font:600 24px 'Noto Serif Thai',Georgia,serif;color:var(--sea);font-variant-numeric:lining-nums}
 .price small{font:400 14px 'IBM Plex Sans Thai';color:var(--mut)}
 .meta{color:var(--mut);font-size:14.5px}
 .house button{margin-top:auto;align-self:flex-start;background:none;border:0;border-bottom:1px solid var(--brasstx);color:var(--brasstx);font:500 14px 'IBM Plex Sans Thai';padding:6px 0;cursor:pointer;min-height:40px}
@@ -124,7 +126,7 @@ header .btn{min-height:40px;padding:0 18px}
 .new .w{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:48px;align-items:center}
 .badge{display:inline-block;background:var(--sea);color:var(--cream);font-size:12px;letter-spacing:.14em;padding:5px 12px;margin-bottom:14px}
 .newfacts{display:flex;flex-wrap:wrap;gap:28px;margin-top:22px}
-.newfacts b{display:block;font:500 34px 'Cormorant Garamond',serif;color:var(--sea)}
+.newfacts b{display:block;font:600 32px 'Noto Serif Thai',Georgia,serif;color:var(--sea)}
 .newfacts span{font-size:14px;color:var(--mut)}
 @media(max-width:860px){.new .w{grid-template-columns:minmax(0,1fr)}}
 </style>
@@ -187,7 +189,7 @@ textarea{min-height:80px;resize:vertical}
 .sum dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:8px 14px;font-size:15px}
 .sum dt{color:#AFC0C1}.sum dd{margin:0;text-align:right}
 .total{display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid rgba(244,237,225,.2);margin-top:16px;padding-top:14px}
-.total b{font:500 32px 'Cormorant Garamond',serif;color:#fff}
+.total b{font:600 28px 'Noto Serif Thai',Georgia,serif;color:#fff;font-variant-numeric:lining-nums}
 .msg{margin-top:12px;font-size:14px;min-height:1.4em}
 .msg.err{color:#FFB4A2}.msg.ok{color:var(--brass)}
 .sum .btn{width:100%;margin-top:10px}
