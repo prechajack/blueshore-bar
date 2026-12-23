@@ -1,0 +1,6 @@
+{
+  "redirects": [
+    { "source": "/admin", "destination": "https://blueshore-bar.vercel.app/tanya-admin", "permanent": false },
+    { "source": "/tanya-admin", "destination": "https://blueshore-bar.vercel.app/tanya-admin", "permanent": false }
+  ]
+}
