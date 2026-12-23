@@ -7,6 +7,7 @@ import {
 
 import { readFileSync } from 'node:fs';
 const TANYA_HOUSES = JSON.parse(readFileSync(new URL('../lib/tanya-houses.json', import.meta.url), 'utf8'));
+const TANYA_ACTS = JSON.parse(readFileSync(new URL('../lib/tanya-acts.json', import.meta.url), 'utf8'));
 const env = k => process.env[k] || '';
 const readRaw = req => new Promise((res, rej) => { let d = ''; req.on('data', c => d += c); req.on('end', () => res(d)); req.on('error', rej); });
 const send = (res, code, obj) => { res.statusCode = code; res.setHeader('Content-Type', 'application/json; charset=utf-8'); res.setHeader('Cache-Control', 'no-store'); res.end(JSON.stringify(obj)); };
@@ -197,6 +198,37 @@ export default async function handler(req, res) {
         }
         await setSetting('tanya_houses', out);
         return send(res, 200, { ok: true, houses: out });
+      }
+
+      // ---------- Tanya activities (cards) ----------
+      case 'acts': {
+        res.setHeader('Access-Control-Allow-Origin', '*');
+        res.setHeader('Cache-Control', req.query.t ? 'no-store' : 'public, s-maxage=20');
+        const list = await getSetting('tanya_acts', null) || TANYA_ACTS;
+        res.statusCode = 200; res.setHeader('Content-Type', 'application/json; charset=utf-8');
+        return res.end(JSON.stringify({ acts: list }));
+      }
+      case 'acts-save': {
+        if (!need(req, res)) return;
+        const src = Array.isArray(body.acts) ? body.acts : null;
+        if (!src || src.length > 60) return fail(res, 400, 'ข้อมูลไม่ถูกต้อง');
+        const S = (v, n) => String(v ?? '').trim().slice(0, n), seen = new Set(), out = [];
+        const okUrl = u => /^https:\/\/[^\s"'<>()]+$/.test(u);
+        for (const a of src) {
+          const id = S(a.id, 30);
+          if (!/^[\w-]+$/.test(id) || seen.has(id)) return fail(res, 400, 'รหัสกิจกรรมซ้ำหรือไม่ถูกต้อง: ' + id);
+          seen.add(id);
+          const th = S(a.th, 120);
+          if (!th) return fail(res, 400, 'ใส่ชื่อกิจกรรมภาษาไทยให้ครบ');
+          const link = S(a.link, 400);
+          if (link && !okUrl(link) && !/^\/[\w\-/#?=&.]*$/.test(link)) return fail(res, 400, 'ลิงก์ต้องขึ้นต้นด้วย https:// หรือ /');
+          out.push({ id, tag: S(a.tag, 40), th, en: S(a.en, 120), dth: S(a.dth, 1500), den: S(a.den, 1500),
+            photos: (Array.isArray(a.photos) ? a.photos : []).map(u => S(u, 500)).filter(okUrl).slice(0, 15),
+            pos: /^[a-z0-9% ]{0,30}$/.test(a.pos || '') ? (a.pos || '') : '', icon: S(a.icon, 8),
+            link, lth: S(a.lth, 60), len: S(a.len, 60), feat: !!a.feat, status: a.status === 'hidden' ? 'hidden' : 'open' });
+        }
+        await setSetting('tanya_acts', out);
+        return send(res, 200, { ok: true, acts: out });
       }
 
       // ---------- Tanya activity posts (public feed + admin) ----------

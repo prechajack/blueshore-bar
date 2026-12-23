@@ -74,7 +74,7 @@ dialog .card{margin:0;border:0}
 </section>
 
 <div id="app" hidden>
-<div class="tabs"><button type="button" id="tabP" aria-pressed="true">โพสต์กิจกรรม</button><button type="button" id="tabH" aria-pressed="false">บ้านพัก / ห้องพัก</button></div>
+<div class="tabs"><button type="button" id="tabP" aria-pressed="true">โพสต์กิจกรรม</button><button type="button" id="tabH" aria-pressed="false">บ้านพัก / ห้องพัก</button><button type="button" id="tabA" aria-pressed="false">กิจกรรม</button></div>
 <div id="paneP">
 <section class="card">
   <h2 id="ftitle">โพสต์ใหม่</h2>
@@ -120,6 +120,31 @@ dialog .card{margin:0;border:0}
   <div id="hList"><p class="hint">กำลังโหลด…</p></div>
 </section>
 </div>
+<div id="paneA" hidden>
+<section class="card">
+  <h2>การ์ดกิจกรรม</h2>
+  <p class="hint">แก้ชื่อ คำอธิบาย และใส่รูปได้หลายรูปต่อกิจกรรม ลูกค้าปัดดูรูปบนเว็บได้ · หน้าเว็บอัปเดตภายในไม่เกิน 1 นาที</p>
+  <div class="row" style="margin-top:10px"><button type="button" id="aAdd">+ เพิ่มกิจกรรม</button></div>
+  <p class="err" id="aerr"></p>
+  <div id="aList"><p class="hint">กำลังโหลด…</p></div>
+</section>
+</div>
+<dialog id="aDlg"><section class="card">
+  <h2 id="aTitle">แก้ไขกิจกรรม</h2>
+  <div class="row"><div><label for="aTh">ชื่อ (ไทย)</label><input id="aTh" maxlength="120"></div><div><label for="aEn">ชื่อ (อังกฤษ)</label><input id="aEn" maxlength="120"></div></div>
+  <div class="row"><div><label for="aTag">ป้ายเล็ก (อังกฤษ)</label><input id="aTag" maxlength="40" placeholder="เช่น Sailing"></div><div><label for="aSt">สถานะ</label><select id="aSt"><option value="open">แสดงบนเว็บ</option><option value="hidden">ซ่อน</option></select></div></div>
+  <label for="aDth">คำอธิบาย (ไทย)</label><textarea id="aDth" maxlength="1500" style="min-height:80px"></textarea>
+  <label for="aDen">คำอธิบาย (อังกฤษ)</label><textarea id="aDen" maxlength="1500" style="min-height:80px"></textarea>
+  <label for="aFiles">รูป (เลือกได้หลายรูป · แตะรูปเพื่อตั้งเป็นรูปแรก)</label>
+  <input id="aFiles" type="file" accept="image/*" multiple>
+  <div class="bar" id="abar"><i></i></div>
+  <div class="thumbs" id="aThumbs"></div>
+  <div class="row"><div><label for="aIcon">ไอคอน (ใช้เมื่อไม่มีรูป)</label><input id="aIcon" maxlength="8" placeholder="เช่น 🏄"></div><div><label for="aLink">ลิงก์ปุ่ม (ไม่บังคับ)</label><input id="aLink" inputmode="url" placeholder="https://... หรือ /vela/"></div></div>
+  <div class="row"><div><label for="aLth">ข้อความปุ่ม (ไทย)</label><input id="aLth" maxlength="60"></div><div><label for="aLen">ข้อความปุ่ม (อังกฤษ)</label><input id="aLen" maxlength="60"></div></div>
+  <label style="display:flex;gap:8px;align-items:center;font-weight:400"><input type="checkbox" id="aFeat" style="width:auto"> การ์ดเด่น (พื้นสีเข้ม)</label>
+  <p class="err" id="aderr"></p>
+  <div class="row" style="margin-top:8px"><button type="button" id="aSave">บันทึก</button><button type="button" class="ghost" id="aCancel">ยกเลิก</button></div>
+</section></dialog>
 <dialog id="hDlg"><section class="card">
   <h2 id="hTitle">แก้ไขห้อง</h2>
   <label for="hG">กลุ่ม (หัวข้อบนเว็บ)</label><input id="hG" list="hGroups" maxlength="80"><datalist id="hGroups"></datalist>
@@ -224,8 +249,8 @@ $('list').onclick=function(e){
 };
 
 // ---------- tabs ----------
-function tab(h){$('paneP').hidden=h;$('paneH').hidden=!h;$('tabP').setAttribute('aria-pressed',String(!h));$('tabH').setAttribute('aria-pressed',String(h));if(h&&!H)loadH()}
-$('tabP').onclick=function(){tab(false)};$('tabH').onclick=function(){tab(true)};
+function tab(w){$('paneP').hidden=w!=='p';$('paneH').hidden=w!=='h';$('paneA').hidden=w!=='a';$('tabP').setAttribute('aria-pressed',String(w==='p'));$('tabH').setAttribute('aria-pressed',String(w==='h'));$('tabA').setAttribute('aria-pressed',String(w==='a'));if(w==='h'&&!H)loadH();if(w==='a'&&!A)loadA()}
+$('tabP').onclick=function(){tab('p')};$('tabH').onclick=function(){tab('h')};$('tabA').onclick=function(){tab('a')};
 // ---------- houses ----------
 var H=null,hEdit=null,hPh=[],hBulk=false;
 var STN={open:'',soon:'เร็ว ๆ นี้',hidden:'ซ่อน'};
@@ -290,6 +315,47 @@ $('hList').onclick=function(e){
   if(b.dataset.u!=null){i=+b.dataset.u;if(i<1)return;var t=list[i-1];list[i-1]=list[i];list[i]=t}
   if(b.dataset.dn!=null){i=+b.dataset.dn;if(i>=list.length-1)return;var t2=list[i+1];list[i+1]=list[i];list[i]=t2}
   saveH(list).catch(function(e){$('herr').textContent=e.message});
+};
+
+// ---------- activities ----------
+var A=null,aEdit=null,aPh=[];
+function loadA(){api('acts?t='+Date.now()).then(function(j){A=j.acts||[];drawA()}).catch(function(e){$('aerr').textContent=e.message})}
+function drawA(){
+  $('aList').innerHTML=A.map(function(a,i){return '<div class="hrow"><div class="pm" style="'+(a.photos[0]?'background-image:url(\''+esc(a.photos[0])+'\')':'display:flex;align-items:center;justify-content:center;font-size:28px')+'">'+(a.photos[0]?'':esc(a.icon||'🌊'))+'</div><div class="pb"><b>'+esc(a.th)+(a.status==='hidden'?'<span class="st hidden">ซ่อน</span>':'')+'</b><small>'+esc(a.tag||'')+' · '+a.photos.length+' รูป'+(a.link?' · มีปุ่มลิงก์':'')+'</small></div><div class="act"><button type="button" data-u="'+i+'" aria-label="เลื่อนขึ้น">▲</button><button type="button" data-dn="'+i+'" aria-label="เลื่อนลง">▼</button><button type="button" data-ed="'+i+'">แก้ไข</button><button type="button" class="del" data-rm="'+i+'">ลบ</button></div></div>'}).join('')||'<p class="hint">ยังไม่มีกิจกรรม</p>';
+}
+function saveA(list){$('aerr').textContent='';return api('acts-save',{acts:list}).then(function(j){A=j.acts;drawA();$('aerr').innerHTML='<span class="ok">บันทึกแล้ว หน้าเว็บอัปเดตภายใน 1 นาที</span>'})}
+function drawAThumbs(){$('aThumbs').innerHTML=aPh.map(function(u,i){return '<div class="'+(i?'':'first')+'"><img src="'+esc(u)+'" alt="" data-f="'+i+'"><button type="button" data-x="'+i+'" aria-label="เอาออก">✕</button></div>'}).join('')}
+$('aThumbs').onclick=function(e){var t=e.target;if(t.dataset.x!=null){aPh.splice(+t.dataset.x,1);drawAThumbs()}else if(t.dataset.f!=null){var u=aPh.splice(+t.dataset.f,1)[0];aPh.unshift(u);drawAThumbs()}};
+function openA(i){
+  aEdit=i;var a=i==null?{th:'',en:'',tag:'',dth:'',den:'',photos:[],icon:'',link:'',lth:'',len:'',feat:false,status:'open'}:A[i];
+  $('aTitle').textContent=i==null?'เพิ่มกิจกรรม':'แก้ไข '+a.th;
+  $('aTh').value=a.th;$('aEn').value=a.en||'';$('aTag').value=a.tag||'';$('aSt').value=a.status;$('aDth').value=a.dth||'';$('aDen').value=a.den||'';
+  $('aIcon').value=a.icon||'';$('aLink').value=a.link||'';$('aLth').value=a.lth||'';$('aLen').value=a.len||'';$('aFeat').checked=!!a.feat;
+  aPh=(a.photos||[]).slice();drawAThumbs();$('aderr').textContent='';
+  if($('aDlg').showModal)$('aDlg').showModal();else $('aDlg').setAttribute('open','');
+}
+function closeA(){if($('aDlg').close)$('aDlg').close();else $('aDlg').removeAttribute('open')}
+$('aAdd').onclick=function(){openA(null)};$('aCancel').onclick=closeA;
+$('aFiles').onchange=function(){
+  var fs=[].slice.call(this.files);this.value='';if(!fs.length)return;$('aderr').textContent='';$('aSave').disabled=true;$('abar').style.display='block';var done=0,n=fs.length;
+  fs.reduce(function(p,f){return p.then(function(){return shrink(f).then(function(b){return api('post-upload-url',{type:'image/jpeg',size:b.size}).then(function(u){
+    return putFile(u.uploadUrl,b.type==='image/jpeg'?b:new Blob([b],{type:'image/jpeg'}),function(r){$('abar').firstChild.style.width=((done+r)/n*100)+'%'}).then(function(){aPh.push(u.publicUrl);done++;drawAThumbs()})})})})},Promise.resolve())
+  .catch(function(e){$('aderr').textContent=e.message}).then(function(){$('aSave').disabled=false;setTimeout(function(){$('abar').style.display='none';$('abar').firstChild.style.width=0},600)});
+};
+$('aSave').onclick=function(){
+  var o={th:$('aTh').value.trim(),en:$('aEn').value.trim(),tag:$('aTag').value.trim(),status:$('aSt').value,dth:$('aDth').value,den:$('aDen').value,photos:aPh.slice(),icon:$('aIcon').value.trim(),link:$('aLink').value.trim(),lth:$('aLth').value.trim(),len:$('aLen').value.trim(),feat:$('aFeat').checked,pos:''};
+  if(!o.th){$('aderr').textContent='ใส่ชื่อกิจกรรม (ไทย)';return}
+  var list=A.slice();
+  if(aEdit==null){o.id='a'+Date.now().toString(36);list.push(o)}else{o.id=A[aEdit].id;o.pos=(A[aEdit].photos[0]===o.photos[0])?(A[aEdit].pos||''):'';list[aEdit]=o}
+  $('aSave').disabled=true;saveA(list).then(closeA).catch(function(e){$('aderr').textContent=e.message}).then(function(){$('aSave').disabled=false});
+};
+$('aList').onclick=function(e){
+  var b=e.target.closest('button');if(!b)return;var list=A.slice(),i;
+  if(b.dataset.ed!=null)return openA(+b.dataset.ed);
+  if(b.dataset.rm!=null){i=+b.dataset.rm;if(!confirm('ลบกิจกรรม "'+list[i].th+'" ออกจากเว็บ? (ถ้าแค่ปิดชั่วคราว ให้ตั้งสถานะเป็น "ซ่อน")'))return;list.splice(i,1)}
+  if(b.dataset.u!=null){i=+b.dataset.u;if(i<1)return;var t=list[i-1];list[i-1]=list[i];list[i]=t}
+  if(b.dataset.dn!=null){i=+b.dataset.dn;if(i>=list.length-1)return;var t2=list[i+1];list[i+1]=list[i];list[i]=t2}
+  saveA(list).catch(function(e){$('aerr').textContent=e.message});
 };
 </script>
 </body>

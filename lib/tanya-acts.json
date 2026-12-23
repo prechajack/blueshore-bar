@@ -1,0 +1,140 @@
+[
+ {
+  "id": "a1",
+  "tag": "Sailing",
+  "th": "เรือใบ และคอร์สเรียนเรือใบ",
+  "en": "Sailing and sailing courses",
+  "dth": "ร่วมกับ Samaesarn Sailing Academy มีครูดูแลใกล้ชิด เด็กเริ่มได้ตั้งแต่ 6 ขวบ มือใหม่เริ่มเล่นได้ภายใน 1 คอร์ส แพ็กเกจบ้านพัก 2 ท่าน + คอร์สเรือใบ 2,500 บาท/คืน",
+  "den": "With Samaesarn Sailing Academy and close instruction. Kids from age 6; beginners sail within one course. Stay for two + sailing course from 2,500 THB per night.",
+  "photos": [
+   "https://tanyaseaview.vercel.app/act-sailing.jpg"
+  ],
+  "pos": "right center",
+  "icon": "",
+  "link": "",
+  "lth": "",
+  "len": "",
+  "feat": false,
+  "status": "open"
+ },
+ {
+  "id": "a2",
+  "tag": "Private trip",
+  "th": "เรือคาตามารันส่วนตัว VELA",
+  "en": "VELA private catamaran",
+  "dth": "เหมาลำเรือ 2 ท้อง นิ่ง ไม่เมาเรือ ขึ้นเรือจากท่าของรีสอร์ท ล่องเรือรอบเกาะ เล่นน้ำ ดูปลานีโม่ 5 ชั่วโมง วันละ 2 รอบ มีห้องน้ำและฝักบัวน้ำจืดบนเรือ แขกธันย่ารับฟรี Signature Platter",
+  "den": "A stable twin-hull boat, boarding from our own pier. Five hours of island hopping, swimming and clownfish (Nemo) spotting, two trips a day, with a toilet and fresh-water shower on board. Tanya guests get a free Signature Platter.",
+  "photos": [
+   "https://tanyaseaview.vercel.app/vela/boat.jpg"
+  ],
+  "pos": "",
+  "icon": "",
+  "link": "/vela/",
+  "lth": "ดูรายละเอียดและจองเรือ",
+  "len": "View and book VELA",
+  "feat": true,
+  "status": "open"
+ },
+ {
+  "id": "a3",
+  "tag": "Snorkeling",
+  "th": "ท่องเที่ยวดำน้ำ",
+  "en": "Snorkelling",
+  "dth": "ชมปะการังและฝูงปลาที่เกาะขามและเกาะแสมสาร ออกจากรีสอร์ทได้ในไม่กี่นาที",
+  "den": "Coral and reef fish around Koh Kham and Koh Samaesarn, minutes from the resort.",
+  "photos": [
+   "https://tanyaseaview.vercel.app/act-snorkel.jpg"
+  ],
+  "pos": "",
+  "icon": "",
+  "link": "",
+  "lth": "",
+  "len": "",
+  "feat": false,
+  "status": "open"
+ },
+ {
+  "id": "a4",
+  "tag": "Windsurf",
+  "th": "วินด์เซิร์ฟ",
+  "en": "Windsurfing",
+  "dth": "เล่นลมริมหาดแสมสาร ทั้งคนอยากลองและคนที่เล่นเป็นแล้ว",
+  "den": "Catch the Samaesarn breeze, for first-timers and riders alike.",
+  "photos": [
+   "https://tanyaseaview.vercel.app/act-windsurf.jpg"
+  ],
+  "pos": "center 30%",
+  "icon": "",
+  "link": "",
+  "lth": "",
+  "len": "",
+  "feat": false,
+  "status": "open"
+ },
+ {
+  "id": "a5",
+  "tag": "Paddle board",
+  "th": "พายบอร์ด",
+  "en": "Paddle boarding",
+  "dth": "ยืนพายบนผิวน้ำช่วงเช้าที่ทะเลนิ่ง เหมาะกับมือใหม่และทุกวัย",
+  "den": "Glide across calm morning water. Easy for beginners and all ages.",
+  "photos": [],
+  "pos": "",
+  "icon": "🏄",
+  "link": "",
+  "lth": "",
+  "len": "",
+  "feat": false,
+  "status": "open"
+ },
+ {
+  "id": "a6",
+  "tag": "Fishing",
+  "th": "ตกปลา ตกหมึกริมชายฝั่ง",
+  "en": "Shore fishing and squid fishing",
+  "dth": "ตกปลาและตกหมึกริมชายฝั่งหน้ารีสอร์ท มีคันเบ็ดให้เช่าคันละ 300 บาท",
+  "den": "Fish and catch squid from the shore in front of the resort. Rods for rent at 300 THB each.",
+  "photos": [],
+  "pos": "",
+  "icon": "🎣",
+  "link": "",
+  "lth": "",
+  "len": "",
+  "feat": false,
+  "status": "open"
+ },
+ {
+  "id": "a7",
+  "tag": "BBQ",
+  "th": "ปิ้งย่างริมทะเล",
+  "en": "Beachside BBQ",
+  "dth": "มีเตาปิ้งย่างให้ใช้ริมหาด (ปิ้งย่างได้ งดทำครัวในบ้านพัก)",
+  "den": "Grills set up by the sand (grilling only, no indoor cooking).",
+  "photos": [],
+  "pos": "",
+  "icon": "🔥",
+  "link": "",
+  "lth": "",
+  "len": "",
+  "feat": false,
+  "status": "open"
+ },
+ {
+  "id": "a8",
+  "tag": "Bar",
+  "th": "Blue Shore Bar",
+  "en": "Blue Shore Bar",
+  "dth": "ค็อกเทลและเครื่องดื่มริมทะเล สั่งได้จากที่นั่ง",
+  "den": "Cocktails and drinks by the sea, ordered from your seat.",
+  "photos": [
+   "https://tanyaseaview.vercel.app/bar.jpg"
+  ],
+  "pos": "",
+  "icon": "",
+  "link": "https://blueshore-bar.vercel.app/",
+  "lth": "ดูเมนูบาร์",
+  "len": "See the bar menu",
+  "feat": false,
+  "status": "open"
+ }
+]
