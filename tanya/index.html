@@ -355,16 +355,22 @@ const ACTS=[
 const sel=$('house'),fmtB=n=>n.toLocaleString('en-US')+T(' บาท',' THB');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let FIL='all';
-try{const g=new URLSearchParams(location.search).get('g');if(g)FIL='g:'+g}catch(e){}
+try{const q=new URLSearchParams(location.search),g=q.get('g'),z=q.get('s');if(g)FIL='g:'+g;else if(z)FIL=z}catch(e){}
 const SIZES=[['s2',T0('สำหรับ 2 ท่าน','For 2'),h=>h.cap<=2],['s6',T0('3–6 ท่าน','3–6 guests'),h=>h.cap>2&&h.cap<=6],['s7',T0('กลุ่มใหญ่ 7 ท่านขึ้นไป','Groups of 7+'),h=>h.cap>6]];
 function T0(a,b){return [a,b]}
 function passF(h){if(FIL==='all')return true;if(FIL.startsWith('g:'))return h.gth===FIL.slice(2);const z=SIZES.find(x=>x[0]===FIL);return z?z[2](h):true}
 function groups(){const o=[];HOUSES.filter(h=>h.status!=='hidden').forEach(h=>{let g=o.find(x=>x.th===h.gth);if(!g){g={th:h.gth,en:h.gen||h.gth,list:[]};o.push(g)}g.list.push(h)});return o}
+function card(href,ph,title,meta,list){const op=list.filter(h=>h.status==='open'),rates=op.map(h=>h.rate).filter(Boolean);
+  return `<a class="gcard" href="${href}"><div class="gi" style="${ph?`background-image:url('${esc(ph)}')`:''}"></div><div class="gb"><h3>${esc(title)}</h3><span class="gm">${esc(meta)}</span>${!op.length?`<span class="gp">${T('เร็ว ๆ นี้','Coming soon')}</span>`:(rates.length?`<span class="gp">${T('เริ่มต้น ','From ')}${Math.min(...rates).toLocaleString('en-US')} ${T('บาท/คืน','THB/night')}</span>`:'')}<span class="go">${T('ดูห้องพัก →','View rooms →')}</span></div></a>`}
 function drawGroups(){
   const box=$('grpList');if(!box)return;
-  box.innerHTML=groups().map(g=>{const op=g.list.filter(h=>h.status==='open'),rates=op.map(h=>h.rate).filter(Boolean),caps=g.list.map(h=>h.cap),ph=(g.list.find(h=>h.photos&&h.photos[0])||{photos:[]}).photos[0];
-    const n=g.list.length,soon=!op.length;
-    return `<a class="gcard" href="/rooms?g=${encodeURIComponent(g.th)}"><div class="gi" style="${ph?`background-image:url('${esc(ph)}')`:''}"></div><div class="gb"><h3>${esc(T(g.th,g.en))}</h3><span class="gm">${T(n+' ห้อง/หลัง · พักได้ '+Math.min(...caps)+'–'+Math.max(...caps)+' ท่าน',n+' rooms · sleeps '+Math.min(...caps)+'–'+Math.max(...caps))}</span>${soon?`<span class="gp">${T('เร็ว ๆ นี้','Coming soon')}</span>`:(rates.length?`<span class="gp">${T('เริ่มต้น ','From ')}${Math.min(...rates).toLocaleString('en-US')} ${T('บาท/คืน','THB/night')}</span>`:'')}<span class="go">${T('ดูห้องพัก →','View rooms →')}</span></div></a>`}).join('');
+  const vis=HOUSES.filter(h=>h.status!=='hidden'),gs=groups(),main=gs[0]?gs[0].th:'';
+  const pick=(l,mid)=>{const w=l.filter(h=>h.photos&&h.photos[0]);return w.length?w[mid?Math.floor(w.length/2):0].photos[0]:''};
+  const SZ=[['s2',T('สำหรับคู่รัก 2 ท่าน','Couples (2 guests)')],['s6',T('ครอบครัว 3–6 ท่าน','Families (3–6 guests)')],['s7',T('กลุ่มใหญ่ 7 ท่านขึ้นไป','Large groups (7+)')]];
+  let out=SZ.map(([k,t],i)=>{const z=SIZES.find(x=>x[0]===k),l=vis.filter(h=>h.gth===main&&z[2](h));if(!l.length)return'';
+    return card('/rooms?s='+k,pick(l,i===0),t,T(l.length+' หลัง · '+T(gs[0].th,gs[0].en),l.length+' · '+T(gs[0].th,gs[0].en)),l)}).join('');
+  out+=gs.slice(1).map(g=>{const caps=g.list.map(h=>h.cap);return card('/rooms?g='+encodeURIComponent(g.th),pick(g.list),T(g.th,g.en),T(g.list.length+' ห้อง · พักได้ '+Math.min(...caps)+'–'+Math.max(...caps)+' ท่าน',g.list.length+' rooms · sleeps '+Math.min(...caps)+'–'+Math.max(...caps)),g.list)}).join('');
+  box.innerHTML=out;
 }
 function drawFilter(){
   const box=$('fil');if(!box)return;const gs=groups();
