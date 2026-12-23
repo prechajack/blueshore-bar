@@ -333,6 +333,47 @@ footer .w{display:flex;flex-wrap:wrap;gap:10px 30px;justify-content:space-betwee
 <div><h3><span class="th">โอนมัดจำ</span><span class="en">Deposit transfer</span></h3><p><span class="th">ธนาคารไทยพาณิชย์ สาขาสี่แยกศรีวรา<br>ออมทรัพย์ 140-264646-6<br>ชื่อบัญชี นาย ธเนศ หวังมหาพร</span><span class="en">Siam Commercial Bank, Si Yaek Siwara branch<br>Savings 140-264646-6<br>Account name: Mr Thanet Wangmahaporn</span></p><p style="margin-top:8px;font-size:13px"><span class="th">ยืนยันการจองกับเจ้าหน้าที่ก่อนโอน และแจ้งหลังโอน หากไม่แจ้งถือว่าสละสิทธิ์</span><span class="en">Confirm with us before transferring and notify us afterwards, or the booking may be released.</span></p></div>
 </div>
 </div></section>
+<style>
+/* compact mobile layout */
+@media(max-width:700px){
+.houses{grid-template-columns:minmax(0,1fr);gap:12px}
+.house{flex-direction:row;border-radius:16px}
+.house .ph{width:42%;flex:none;aspect-ratio:auto;min-height:140px;padding:8px}
+.house .ph span{display:none}
+.house .ph .cnt{top:6px;right:6px;font-size:11px;padding:2px 7px}
+.house .bd{padding:12px 14px;gap:2px}
+.house h3{font-size:16px}
+.house .price{font-size:19px}
+.house .price small{font-size:12px}
+.house .meta,.house .desc{font-size:13px;line-height:1.5}
+.house .desc{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.house button,.house .soonb{min-height:36px;padding:5px 12px;font-size:13px;margin-top:6px}
+.grp{font-size:19px;margin-top:10px}
+.gcard{flex-direction:row}
+.gcard .gi{width:38%;flex:none;aspect-ratio:auto;min-height:130px}
+.gcard .gb{padding:12px 14px;gap:2px}
+.gcard h3{font-size:17px}.gcard .gm{font-size:13px}.gcard .gp{font-size:15px}.gcard .go{margin-top:4px;font-size:13px}
+.grps{gap:12px}
+.exps{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:22px 0 0!important;padding:0!important;overflow:visible!important}
+.exps>.exp{flex:none!important;border-radius:14px}
+.exp .ei{aspect-ratio:4/3}
+.exp .ei.ic{font-size:40px}
+.exp .eb{padding:10px 12px 12px;gap:3px}
+.exp .tag{font-size:10px}
+.exp h3{font-size:15px;line-height:1.35}
+.exp p{font-size:12.5px;line-height:1.45;-webkit-line-clamp:2}
+.exp a{font-size:12px;padding:6px 10px;border-radius:10px;margin-top:6px}
+#actList+.swipe{display:none!important}
+.moms>.mom{flex:0 0 64%!important}
+.mom .mm img,.mom .mm video,.mom .mm iframe{aspect-ratio:4/3}
+.mom .bd{padding:12px 14px 14px}
+.mom h3{font-size:16px}.mom p{font-size:13px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.hero h1{font-size:30px}
+h2{font-size:24px}
+.lead{font-size:15px}
+.sec{padding:44px 0}
+}
+</style>
 <footer><div class="w"><span>© Tanya Sea View Samaesarn</span><span><a href="https://blueshore-bar.vercel.app/" style="color:#FFD83A">Blue Shore Bar</a> · <a href="/vela/" style="color:#FFD83A">VELA Private Trips</a></span></div></footer>
 
 <script>
