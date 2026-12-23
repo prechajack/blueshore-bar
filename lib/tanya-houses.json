@@ -1,0 +1,242 @@
+[
+ {
+  "id": "h1",
+  "gth": "บ้านพักริมหาด",
+  "gen": "Beach houses",
+  "th": "บ้านหลัง 1",
+  "en": "House 1",
+  "rate": 1800,
+  "cap": 2,
+  "dth": "",
+  "den": "",
+  "photos": [
+   "https://tanyaseaview.vercel.app/room-h1.jpg"
+  ],
+  "pos": "",
+  "status": "open"
+ },
+ {
+  "id": "h2",
+  "gth": "บ้านพักริมหาด",
+  "gen": "Beach houses",
+  "th": "บ้านหลัง 2",
+  "en": "House 2",
+  "rate": 1800,
+  "cap": 2,
+  "dth": "",
+  "den": "",
+  "photos": [
+   "https://tanyaseaview.vercel.app/room-h2.jpg"
+  ],
+  "pos": "",
+  "status": "open"
+ },
+ {
+  "id": "h3",
+  "gth": "บ้านพักริมหาด",
+  "gen": "Beach houses",
+  "th": "บ้านหลัง 3",
+  "en": "House 3",
+  "rate": 1800,
+  "cap": 2,
+  "dth": "",
+  "den": "",
+  "photos": [
+   "https://tanyaseaview.vercel.app/room-h3.jpg"
+  ],
+  "pos": "",
+  "status": "open"
+ },
+ {
+  "id": "h4",
+  "gth": "บ้านพักริมหาด",
+  "gen": "Beach houses",
+  "th": "บ้านหลัง 4",
+  "en": "House 4",
+  "rate": 1800,
+  "cap": 2,
+  "dth": "",
+  "den": "",
+  "photos": [
+   "https://tanyaseaview.vercel.app/room-h4.jpg"
+  ],
+  "pos": "",
+  "status": "open"
+ },
+ {
+  "id": "h5",
+  "gth": "บ้านพักริมหาด",
+  "gen": "Beach houses",
+  "th": "บ้านหลัง 5",
+  "en": "House 5",
+  "rate": 1800,
+  "cap": 2,
+  "dth": "",
+  "den": "",
+  "photos": [
+   "https://tanyaseaview.vercel.app/room-h5.jpg"
+  ],
+  "pos": "",
+  "status": "open"
+ },
+ {
+  "id": "h6",
+  "gth": "บ้านพักริมหาด",
+  "gen": "Beach houses",
+  "th": "บ้านหลัง 6",
+  "en": "House 6",
+  "rate": 1800,
+  "cap": 2,
+  "dth": "",
+  "den": "",
+  "photos": [
+   "https://tanyaseaview.vercel.app/room-h6.jpg"
+  ],
+  "pos": "",
+  "status": "open"
+ },
+ {
+  "id": "h7",
+  "gth": "บ้านพักริมหาด",
+  "gen": "Beach houses",
+  "th": "บ้านหลัง 7",
+  "en": "House 7",
+  "rate": 1800,
+  "cap": 2,
+  "dth": "",
+  "den": "",
+  "photos": [
+   "https://tanyaseaview.vercel.app/room-h7.jpg"
+  ],
+  "pos": "",
+  "status": "open"
+ },
+ {
+  "id": "h8",
+  "gth": "บ้านพักริมหาด",
+  "gen": "Beach houses",
+  "th": "บ้านหลัง 8",
+  "en": "House 8",
+  "rate": 5000,
+  "cap": 6,
+  "dth": "",
+  "den": "",
+  "photos": [
+   "https://tanyaseaview.vercel.app/room-h8.jpg"
+  ],
+  "pos": "",
+  "status": "open"
+ },
+ {
+  "id": "h9",
+  "gth": "บ้านพักริมหาด",
+  "gen": "Beach houses",
+  "th": "บ้านหลัง 9 (บ้านเหลือง)",
+  "en": "House 9 (Yellow House)",
+  "rate": 5000,
+  "cap": 8,
+  "dth": "",
+  "den": "",
+  "photos": [
+   "https://tanyaseaview.vercel.app/room-h9.jpg"
+  ],
+  "pos": "",
+  "status": "open"
+ },
+ {
+  "id": "h91",
+  "gth": "บ้านพักริมหาด",
+  "gen": "Beach houses",
+  "th": "บ้านหลัง 9/1",
+  "en": "House 9/1",
+  "rate": 5000,
+  "cap": 8,
+  "dth": "",
+  "den": "",
+  "photos": [
+   "https://tanyaseaview.vercel.app/room-h91.jpg"
+  ],
+  "pos": "",
+  "status": "open"
+ },
+ {
+  "id": "h11",
+  "gth": "บ้านพักริมหาด",
+  "gen": "Beach houses",
+  "th": "บ้านหลัง 11",
+  "en": "House 11",
+  "rate": 2500,
+  "cap": 2,
+  "dth": "",
+  "den": "",
+  "photos": [
+   "https://tanyaseaview.vercel.app/room-h11.jpg"
+  ],
+  "pos": "",
+  "status": "open"
+ },
+ {
+  "id": "h12",
+  "gth": "บ้านพักริมหาด",
+  "gen": "Beach houses",
+  "th": "บ้านหลัง 12",
+  "en": "House 12",
+  "rate": 5000,
+  "cap": 8,
+  "dth": "",
+  "den": "",
+  "photos": [
+   "https://tanyaseaview.vercel.app/room-h12.jpg"
+  ],
+  "pos": "",
+  "status": "open"
+ },
+ {
+  "id": "h31",
+  "gth": "บ้านพักริมหาด",
+  "gen": "Beach houses",
+  "th": "บ้าน 3 ชั้น ชั้นล่าง (3/1) · 2 ห้องนอน",
+  "en": "Three-storey house, ground floor (3/1) · 2 bedrooms",
+  "rate": 7000,
+  "cap": 10,
+  "dth": "",
+  "den": "",
+  "photos": [
+   "https://tanyaseaview.vercel.app/room-h31.jpg"
+  ],
+  "pos": "center bottom",
+  "status": "open"
+ },
+ {
+  "id": "h32",
+  "gth": "บ้านพักริมหาด",
+  "gen": "Beach houses",
+  "th": "บ้าน 3 ชั้น ชั้น 2 (3/2)",
+  "en": "Three-storey house, 2nd floor (3/2)",
+  "rate": 4000,
+  "cap": 6,
+  "dth": "",
+  "den": "",
+  "photos": [
+   "https://tanyaseaview.vercel.app/room-h32.jpg"
+  ],
+  "pos": "",
+  "status": "open"
+ },
+ {
+  "id": "h33",
+  "gth": "บ้านพักริมหาด",
+  "gen": "Beach houses",
+  "th": "บ้าน 3 ชั้น ชั้น 3 (3/3)",
+  "en": "Three-storey house, 3rd floor (3/3)",
+  "rate": 4000,
+  "cap": 6,
+  "dth": "",
+  "den": "",
+  "photos": [
+   "https://tanyaseaview.vercel.app/room-h33.jpg"
+  ],
+  "pos": "",
+  "status": "open"
+ }
+]

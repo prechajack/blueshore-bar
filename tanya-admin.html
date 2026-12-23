@@ -40,6 +40,24 @@ button:disabled{opacity:.5}
 .tag{display:inline-block;font-size:12px;background:#FFF4BF;border-radius:999px;padding:1px 9px;margin-right:6px}
 .row{display:flex;gap:10px;flex-wrap:wrap}
 .row>*{flex:1 1 200px}
+
+.tabs{display:flex;gap:8px;margin-top:16px}
+.tabs button{flex:1;background:#E8F6F8;color:#17414B}
+.tabs button[aria-pressed=true]{background:#1C8AA0;color:#fff}
+.hrow{display:flex;gap:10px;align-items:center;border-top:1px dashed #CBE6EB;padding:10px 0}
+.hrow .pm{width:64px;height:64px;flex:none;border-radius:10px;background:#E8F6F8 center/cover}
+.hrow .pb{flex:1;min-width:0}
+.hrow .pb b{display:block}
+.hrow .act{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+.hrow .act button{min-height:36px;padding:4px 10px;font-size:13px;background:#E8F6F8;color:#17414B}
+.hrow .act button.del{background:#FFE3DC;color:#A33A1F}
+.gh{font-family:Mitr;font-weight:500;margin:16px 0 2px;color:#1C8AA0}
+.st{font-size:12px;border-radius:99px;padding:1px 8px;margin-left:6px}
+.st.soon{background:#EEE3FF}.st.hidden{background:#eee;color:#777}
+.thumbs div.first{outline:3px solid #FFD83A}
+dialog{border:0;border-radius:18px;padding:0;width:min(640px,96vw);max-height:92vh}
+dialog::backdrop{background:rgba(12,52,65,.45)}
+dialog .card{margin:0;border:0}
 </style>
 </head>
 <body>
@@ -56,6 +74,8 @@ button:disabled{opacity:.5}
 </section>
 
 <div id="app" hidden>
+<div class="tabs"><button type="button" id="tabP" aria-pressed="true">โพสต์กิจกรรม</button><button type="button" id="tabH" aria-pressed="false">บ้านพัก / ห้องพัก</button></div>
+<div id="paneP">
 <section class="card">
   <h2 id="ftitle">โพสต์ใหม่</h2>
   <div class="row">
@@ -90,6 +110,38 @@ button:disabled{opacity:.5}
   <h2>โพสต์ทั้งหมด</h2>
   <div id="list"><p class="hint">กำลังโหลด…</p></div>
 </section>
+</div>
+<div id="paneH" hidden>
+<section class="card">
+  <h2>บ้านพักและห้องพัก</h2>
+  <p class="hint">แก้รูป ชื่อ ราคา จำนวนคน คำอธิบาย และสถานะได้ที่นี่ หน้าเว็บอัปเดตภายในไม่เกิน 1 นาที · "กลุ่ม" ใช้แบ่งหัวข้อบนเว็บ เช่น บ้านพักริมหาด / ตึกใหม่</p>
+  <div class="row" style="margin-top:10px"><button type="button" id="hAdd">+ เพิ่มห้อง/บ้าน</button><button type="button" class="ghost" id="hBulk">+ เพิ่มหลายห้องพร้อมกัน</button></div>
+  <p class="err" id="herr"></p>
+  <div id="hList"><p class="hint">กำลังโหลด…</p></div>
+</section>
+</div>
+<dialog id="hDlg"><section class="card">
+  <h2 id="hTitle">แก้ไขห้อง</h2>
+  <label for="hG">กลุ่ม (หัวข้อบนเว็บ)</label><input id="hG" list="hGroups" maxlength="80"><datalist id="hGroups"></datalist>
+  <label for="hGe">กลุ่ม (ภาษาอังกฤษ)</label><input id="hGe" maxlength="80" placeholder="เช่น Beach houses">
+  <div id="hBulkBox" hidden>
+    <div class="row"><div><label for="hPre">ชื่อห้อง (ขึ้นต้น)</label><input id="hPre" placeholder="ห้อง"></div><div><label for="hFrom">เริ่มเลข</label><input id="hFrom" type="number" value="1" min="0"></div><div><label for="hN">จำนวนห้อง</label><input id="hN" type="number" value="20" min="1" max="60"></div></div>
+    <p class="hint">เช่น ขึ้นต้น "ห้อง" เริ่ม 101 จำนวน 20 → ห้อง 101 … ห้อง 120 (ชื่อภาษาอังกฤษเป็น Room 101 …)</p>
+  </div>
+  <div id="hOneBox">
+    <div class="row"><div><label for="hTh">ชื่อ (ไทย)</label><input id="hTh" maxlength="120"></div><div><label for="hEn">ชื่อ (อังกฤษ)</label><input id="hEn" maxlength="120"></div></div>
+  </div>
+  <div class="row"><div><label for="hRate">ราคา / คืน (บาท)</label><input id="hRate" type="number" min="0" inputmode="numeric"></div><div><label for="hCap">พักได้ (ท่าน)</label><input id="hCap" type="number" min="1" max="60" inputmode="numeric"></div>
+  <div><label for="hSt">สถานะ</label><select id="hSt"><option value="open">เปิดให้จอง</option><option value="soon">เร็ว ๆ นี้ (โชว์แต่ยังไม่รับจอง)</option><option value="hidden">ซ่อน</option></select></div></div>
+  <label for="hDth">คำอธิบาย (ไทย)</label><textarea id="hDth" maxlength="1500" style="min-height:80px" placeholder="เช่น วิวทะเล ระเบียงส่วนตัว เตียงคิงไซส์"></textarea>
+  <label for="hDen">คำอธิบาย (อังกฤษ)</label><textarea id="hDen" maxlength="1500" style="min-height:80px"></textarea>
+  <label for="hFiles">รูป (เลือกได้หลายรูป · แตะรูปเพื่อตั้งเป็นรูปปก)</label>
+  <input id="hFiles" type="file" accept="image/*" multiple>
+  <div class="bar" id="hbar"><i></i></div>
+  <div class="thumbs" id="hThumbs"></div>
+  <p class="err" id="hderr"></p>
+  <div class="row" style="margin-top:8px"><button type="button" id="hSave">บันทึก</button><button type="button" class="ghost" id="hCancel">ยกเลิก</button></div>
+</section></dialog>
 </div>
 </main>
 <script>
@@ -169,6 +221,75 @@ $('list').onclick=function(e){
   if(b.dataset.d){if(!confirm('ลบโพสต์นี้และไฟล์ทั้งหมดของโพสต์?'))return;api('post-delete',{id:b.dataset.d}).then(load)}
   if(b.dataset.e){var p=posts.filter(function(x){return x.id===b.dataset.e})[0];if(!p)return;editId=p.id;media=p.media.slice();drawThumbs();
     $('cat').value=p.cat;$('title').value=p.title;$('text').value=p.text;$('link').value=p.link||'';$('ftitle').textContent='แก้ไขโพสต์';$('save').textContent='บันทึกการแก้ไข';window.scrollTo(0,0)}
+};
+
+// ---------- tabs ----------
+function tab(h){$('paneP').hidden=h;$('paneH').hidden=!h;$('tabP').setAttribute('aria-pressed',String(!h));$('tabH').setAttribute('aria-pressed',String(h));if(h&&!H)loadH()}
+$('tabP').onclick=function(){tab(false)};$('tabH').onclick=function(){tab(true)};
+// ---------- houses ----------
+var H=null,hEdit=null,hPh=[],hBulk=false;
+var STN={open:'',soon:'เร็ว ๆ นี้',hidden:'ซ่อน'};
+function loadH(){api('houses?t='+Date.now()).then(function(j){H=j.houses||[];drawH()}).catch(function(e){$('herr').textContent=e.message})}
+function drawH(){
+  var last=null,out='';
+  H.forEach(function(h,i){
+    if(h.gth!==last){last=h.gth;out+='<div class="gh">'+esc(h.gth)+'</div>'}
+    out+='<div class="hrow"><div class="pm" style="'+(h.photos[0]?'background-image:url(\''+esc(h.photos[0])+'\')':'')+'"></div><div class="pb"><b>'+esc(h.th)+(h.status!=='open'?'<span class="st '+h.status+'">'+STN[h.status]+'</span>':'')+'</b><small>'+Number(h.rate).toLocaleString()+' บาท · '+h.cap+' ท่าน · '+h.photos.length+' รูป</small></div><div class="act"><button type="button" data-u="'+i+'" aria-label="เลื่อนขึ้น">▲</button><button type="button" data-dn="'+i+'" aria-label="เลื่อนลง">▼</button><button type="button" data-ed="'+i+'">แก้ไข</button><button type="button" class="del" data-rm="'+i+'">ลบ</button></div></div>';
+  });
+  $('hList').innerHTML=out||'<p class="hint">ยังไม่มีห้อง</p>';
+  var gs={};H.forEach(function(h){gs[h.gth]=h.gen||''});
+  $('hGroups').innerHTML=Object.keys(gs).map(function(g){return '<option value="'+esc(g)+'">'}).join('');
+}
+function saveH(list){
+  $('herr').textContent='';
+  return api('houses-save',{houses:list}).then(function(j){H=j.houses;drawH();$('herr').innerHTML='<span class="ok">บันทึกแล้ว หน้าเว็บอัปเดตภายใน 1 นาที</span>'});
+}
+function drawHThumbs(){$('hThumbs').innerHTML=hPh.map(function(u,i){return '<div class="'+(i?'':'first')+'"><img src="'+esc(u)+'" alt="" data-f="'+i+'"><button type="button" data-x="'+i+'" aria-label="เอาออก">✕</button></div>'}).join('')}
+$('hThumbs').onclick=function(e){var t=e.target;if(t.dataset.x!=null){hPh.splice(+t.dataset.x,1);drawHThumbs()}else if(t.dataset.f!=null){var u=hPh.splice(+t.dataset.f,1)[0];hPh.unshift(u);drawHThumbs()}};
+function openH(i,bulk){
+  hEdit=i;hBulk=!!bulk;var h=i==null?{gth:(H[H.length-1]||{}).gth||'',gen:(H[H.length-1]||{}).gen||'',th:'',en:'',rate:'',cap:2,dth:'',den:'',photos:[],status:'open'}:H[i];
+  $('hTitle').textContent=bulk?'เพิ่มหลายห้องพร้อมกัน':(i==null?'เพิ่มห้อง/บ้าน':'แก้ไข '+h.th);
+  $('hBulkBox').hidden=!bulk;$('hOneBox').hidden=!!bulk;
+  $('hG').value=h.gth;$('hGe').value=h.gen||'';$('hTh').value=h.th;$('hEn').value=h.en||'';$('hRate').value=h.rate;$('hCap').value=h.cap;$('hDth').value=h.dth||'';$('hDen').value=h.den||'';$('hSt').value=h.status;
+  hPh=(h.photos||[]).slice();drawHThumbs();$('hderr').textContent='';
+  if($('hDlg').showModal)$('hDlg').showModal();else $('hDlg').setAttribute('open','');
+}
+function closeH(){if($('hDlg').close)$('hDlg').close();else $('hDlg').removeAttribute('open')}
+$('hAdd').onclick=function(){openH(null,false)};$('hBulk').onclick=function(){openH(null,true)};$('hCancel').onclick=closeH;
+$('hG').onchange=function(){var g=this.value;var m=H.filter(function(h){return h.gth===g&&h.gen})[0];if(m&&!$('hGe').value)$('hGe').value=m.gen};
+$('hFiles').onchange=function(){
+  var fs=[].slice.call(this.files);this.value='';if(!fs.length)return;$('hderr').textContent='';$('hSave').disabled=true;$('hbar').style.display='block';var done=0,n=fs.length;
+  fs.reduce(function(p,f){return p.then(function(){return shrink(f).then(function(b){return api('post-upload-url',{type:'image/jpeg',size:b.size}).then(function(u){
+    return putFile(u.uploadUrl,b.type==='image/jpeg'?b:new Blob([b],{type:'image/jpeg'}),function(r){$('hbar').firstChild.style.width=((done+r)/n*100)+'%'}).then(function(){hPh.push(u.publicUrl);done++;drawHThumbs()})})})})},Promise.resolve())
+  .catch(function(e){$('hderr').textContent=e.message}).then(function(){$('hSave').disabled=false;setTimeout(function(){$('hbar').style.display='none';$('hbar').firstChild.style.width=0},600)});
+};
+$('hSave').onclick=function(){
+  var base={gth:$('hG').value.trim(),gen:$('hGe').value.trim(),rate:+$('hRate').value||0,cap:+$('hCap').value||1,dth:$('hDth').value,den:$('hDen').value,photos:hPh.slice(),pos:'',status:$('hSt').value};
+  if(!base.gth){$('hderr').textContent='ใส่ชื่อกลุ่ม เช่น บ้านพักริมหาด หรือ ตึกใหม่';return}
+  var list=H.slice(),stamp=Date.now().toString(36);
+  if(hBulk){
+    var pre=$('hPre').value.trim()||'ห้อง',from=parseInt($('hFrom').value,10)||1,n=Math.min(60,parseInt($('hN').value,10)||0);
+    if(n<1){$('hderr').textContent='ใส่จำนวนห้อง';return}
+    var en=/^[\u0E00-\u0E7F]/.test(pre)?'Room':pre;
+    for(var k=0;k<n;k++){var o=JSON.parse(JSON.stringify(base));o.id='r'+stamp+k;o.th=pre+' '+(from+k);o.en=en+' '+(from+k);list.push(o)}
+  }else{
+    base.th=$('hTh').value.trim();base.en=$('hEn').value.trim();
+    if(!base.th){$('hderr').textContent='ใส่ชื่อห้อง (ไทย)';return}
+    if(hEdit==null){base.id='r'+stamp;list.push(base)}else{base.id=H[hEdit].id;base.pos=H[hEdit].pos||'';list[hEdit]=base}
+  }
+  // keep groups together: stable sort by first appearance of group
+  var order=[];list.forEach(function(h){if(order.indexOf(h.gth)<0)order.push(h.gth)});
+  list=order.reduce(function(a,g){return a.concat(list.filter(function(h){return h.gth===g}))},[]);
+  $('hSave').disabled=true;
+  saveH(list).then(closeH).catch(function(e){$('hderr').textContent=e.message}).then(function(){$('hSave').disabled=false});
+};
+$('hList').onclick=function(e){
+  var b=e.target.closest('button');if(!b)return;var list=H.slice(),i;
+  if(b.dataset.ed!=null)return openH(+b.dataset.ed,false);
+  if(b.dataset.rm!=null){i=+b.dataset.rm;if(!confirm('ลบ "'+list[i].th+'" ออกจากเว็บ? (ถ้าแค่ปิดชั่วคราว ให้ตั้งสถานะเป็น "ซ่อน" แทน)'))return;list.splice(i,1)}
+  if(b.dataset.u!=null){i=+b.dataset.u;if(i<1)return;var t=list[i-1];list[i-1]=list[i];list[i]=t}
+  if(b.dataset.dn!=null){i=+b.dataset.dn;if(i>=list.length-1)return;var t2=list[i+1];list[i+1]=list[i];list[i]=t2}
+  saveH(list).catch(function(e){$('herr').textContent=e.message});
 };
 </script>
 </body>

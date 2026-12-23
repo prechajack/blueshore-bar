@@ -5,6 +5,8 @@ import {
   bkkDayStart, baht, itemsText
 } from '../lib/core.js';
 
+import { readFileSync } from 'node:fs';
+const TANYA_HOUSES = JSON.parse(readFileSync(new URL('../lib/tanya-houses.json', import.meta.url), 'utf8'));
 const env = k => process.env[k] || '';
 const readRaw = req => new Promise((res, rej) => { let d = ''; req.on('data', c => d += c); req.on('end', () => res(d)); req.on('error', rej); });
 const send = (res, code, obj) => { res.statusCode = code; res.setHeader('Content-Type', 'application/json; charset=utf-8'); res.setHeader('Cache-Control', 'no-store'); res.end(JSON.stringify(obj)); };
@@ -166,6 +168,36 @@ export default async function handler(req, res) {
       }
       case 'logout': res.setHeader('Set-Cookie', 'bs=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax'); return send(res, 200, { ok: true });
       case 'me': { const s = readSession(req, SEC.session); return send(res, 200, s ? { role: s.r, name: s.n, phone: s.p } : { role: null }); }
+
+      // ---------- Tanya houses / rooms ----------
+      case 'houses': {
+        res.setHeader('Access-Control-Allow-Origin', '*');
+        res.setHeader('Cache-Control', req.query.t ? 'no-store' : 'public, s-maxage=20');
+        const list = await getSetting('tanya_houses', null) || TANYA_HOUSES;
+        res.statusCode = 200; res.setHeader('Content-Type', 'application/json; charset=utf-8');
+        return res.end(JSON.stringify({ houses: list }));
+      }
+      case 'houses-save': {
+        if (!need(req, res)) return;
+        const src = Array.isArray(body.houses) ? body.houses : null;
+        if (!src || src.length > 300) return fail(res, 400, 'ข้อมูลไม่ถูกต้อง');
+        const S = (v, n) => String(v ?? '').trim().slice(0, n), seen = new Set(), out = [];
+        const okUrl = u => /^https:\/\/[^\s"'<>()]+$/.test(u);
+        for (const h of src) {
+          const id = S(h.id, 30);
+          if (!/^[\w-]+$/.test(id) || seen.has(id)) return fail(res, 400, 'รหัสห้องซ้ำหรือไม่ถูกต้อง: ' + id);
+          seen.add(id);
+          const th = S(h.th, 120);
+          if (!th) return fail(res, 400, 'ใส่ชื่อห้องภาษาไทยให้ครบ (' + id + ')');
+          out.push({ id, gth: S(h.gth, 80) || 'ห้องพัก', gen: S(h.gen, 80), th, en: S(h.en, 120), dth: S(h.dth, 1500), den: S(h.den, 1500),
+            rate: Math.max(0, Math.min(1e6, Math.round(Number(h.rate) || 0))), cap: Math.max(1, Math.min(60, Math.round(Number(h.cap) || 1))),
+            photos: (Array.isArray(h.photos) ? h.photos : []).map(u => S(u, 500)).filter(okUrl).slice(0, 12),
+            pos: /^[a-z0-9% ]{0,30}$/.test(h.pos || '') ? (h.pos || '') : '',
+            status: ['open', 'soon', 'hidden'].includes(h.status) ? h.status : 'open' });
+        }
+        await setSetting('tanya_houses', out);
+        return send(res, 200, { ok: true, houses: out });
+      }
 
       // ---------- Tanya activity posts (public feed + admin) ----------
       case 'posts': {
