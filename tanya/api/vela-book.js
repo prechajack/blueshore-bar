@@ -39,7 +39,7 @@ export default async function handler(req, res) {
   if (!(g >= 1 && g <= 12)) return send(res, 400, { error: 'จำนวนผู้เดินทาง 1–12 ท่าน' });
 
   // คิดราคาที่เซิร์ฟเวอร์เอง ไม่เชื่อตัวเลขจากหน้าเว็บ
-  const extra = Math.max(0, g - 8), total = 7900 + extra * 899, deposit = Math.round(total / 2);
+  const extra = Math.max(0, g - 8), total = 8900 + extra * 899, deposit = Math.round(total / 2);
   const baht = n => n.toLocaleString('en-US') + '.-';
   const [y, m, d] = date.split('-').map(Number);
   const thDate = new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('th-TH', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
@@ -55,7 +55,8 @@ export default async function handler(req, res) {
     `ชื่อ: ${name}`,
     `โทร: ${phone}`,
     lineId ? `LINE ID: ${lineId}` : null,
-    b.resort ? '🏝️ แขก Tanya Seaview (ฟรี Signature Platter)' : null,
+    '🎁 โปรเปิดตัว: ฟรีเซ็ตอาหาร 1,000.-',
+    b.resort ? '🏝️ แขก Tanya Seaview (+ วอยเชอร์ Blue Shore Bar 500.-)' : null,
     stay ? `ห้องพัก: ${stay.room}` : null,
     stay ? `ชื่อที่จองห้อง: ${stay.name}` : null,
     stay ? `เข้าพัก: ${stay.checkin} ถึง ${stay.checkout}` : null,
