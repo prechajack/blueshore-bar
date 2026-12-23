@@ -17,7 +17,7 @@ const readRaw = req => new Promise((ok, bad) => {
 });
 const clip = (v, n) => String(v ?? '').replace(/[\u0000-\u0009\u000B-\u001F]/g, '').trim().slice(0, n);
 
-const SLOTS = { morning: 'รอบเช้า 08:30–12:30', sunset: 'รอบ Sunset 14:00–18:00' };
+const SLOTS = { morning: 'รอบเช้า 08:00–13:00', sunset: 'รอบบ่าย 13:30–18:30' };
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') return send(res, 405, { error: 'POST only' });
@@ -29,6 +29,10 @@ export default async function handler(req, res) {
   const name = clip(b.name, 60), phone = clip(b.phone, 20).replace(/[^\d+]/g, ''), lineId = clip(b.lineId, 40);
   const note = clip(b.note, 300), date = clip(b.date, 10), slot = SLOTS[b.slot];
   const g = Math.round(Number(b.guests));
+  const sy = b.resort && b.stay && typeof b.stay === 'object' ? b.stay : null;
+  const isD = v => /^\d{4}-\d{2}-\d{2}$/.test(v);
+  const stay = sy ? { room: clip(sy.room, 80), name: clip(sy.name, 60), checkin: clip(sy.checkin, 10), checkout: clip(sy.checkout, 10) } : null;
+  if (b.resort && (!stay || !stay.room || !stay.name || !isD(stay.checkin) || !isD(stay.checkout))) return send(res, 400, { error: 'กรุณากรอกข้อมูลห้องพักที่ธันย่าให้ครบ' });
   if (!name || phone.length < 9) return send(res, 400, { error: 'กรุณากรอกชื่อและเบอร์โทร' });
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return send(res, 400, { error: 'กรุณาเลือกวันที่เดินทาง' });
   if (!slot) return send(res, 400, { error: 'กรุณาเลือกรอบ' });
@@ -51,7 +55,10 @@ export default async function handler(req, res) {
     `ชื่อ: ${name}`,
     `โทร: ${phone}`,
     lineId ? `LINE ID: ${lineId}` : null,
-    b.resort ? 'แขก Tanya Seaview (ฟรี Signature Platter)' : null,
+    b.resort ? '🏝️ แขก Tanya Seaview (ฟรี Signature Platter)' : null,
+    stay ? `ห้องพัก: ${stay.room}` : null,
+    stay ? `ชื่อที่จองห้อง: ${stay.name}` : null,
+    stay ? `เข้าพัก: ${stay.checkin} ถึง ${stay.checkout}` : null,
     note ? `หมายเหตุ: ${note}` : null,
     '',
     `ส่งเมื่อ ${now}`,

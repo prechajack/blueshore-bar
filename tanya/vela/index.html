@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>VELA Private Trips จองเรือ</title>
-<meta name="claude:search" content="A mobile-first booking page for a private catamaran charter at Samaesarn, Thailand. Visitors read the boat specs, what the 4-hour trip includes and the booking terms, then pick a date, a morning or sunset slot, the number of guests and add-ons to see the total and deposit, and send the request to LINE. Navy and gold with turquoise sea photography, like a boutique yacht charter site.">
+<meta name="claude:search" content="A mobile-first booking page for a private catamaran charter at Samaesarn, Thailand. Visitors read the boat specs, what the 5-hour trip includes and the booking terms, then pick a date, a morning or afternoon slot, the number of guests and add-ons to see the total and deposit, and send the request to LINE. Navy and gold with turquoise sea photography, like a boutique yacht charter site.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=IBM+Plex+Sans+Thai:wght@300;400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -54,8 +54,8 @@ figure{margin:0}
 <div>
 <div class="tag">Wave 27 Pro Catamaran VIP</div>
 <h1>เรือคาตามารันส่วนตัว ที่แสมสาร เหมาลำทั้งลำ</h1>
-<p>เรือ 2 ท้องนิ่ง ไม่โคลง มีห้องน้ำและฝักบัวน้ำจืดบนเรือ ดำน้ำ เล่น SUP ตกปลา และพักผ่อนกับกลุ่มของคุณเท่านั้น 4 ชั่วโมงเต็ม</p>
-<div class="stats"><div><b>7,900.-</b><span>เหมาลำ 1–8 ท่าน</span></div><div><b>4 ชม.</b><span>วันละ 2 รอบ</span></div><div><b>12 ท่าน</b><span>สูงสุดต่อลำ</span></div></div>
+<p>เรือ 2 ท้องนิ่ง ไม่โคลง มีห้องน้ำและฝักบัวน้ำจืดบนเรือ ล่องเรือรอบเกาะ เล่นน้ำ ดูปลานีโม่ และพักผ่อนกับกลุ่มของคุณเท่านั้น 5 ชั่วโมงเต็ม</p>
+<div class="stats"><div><b>7,900.-</b><span>เหมาลำ 1–8 ท่าน</span></div><div><b>5 ชม.</b><span>วันละ 2 รอบ</span></div><div><b>12 ท่าน</b><span>สูงสุดต่อลำ</span></div></div>
 <div class="cta"><a class="btn" href="#book">เช็กคิวว่างและจอง</a><a class="btn ghost" href="https://lin.ee/Pmt9zVL">ทัก LINE @770nmsyh</a></div>
 </div>
 <figure><img src="boat.jpg" alt="เรือคาตามารัน VELA ลอยลำบนน้ำทะเลสีเทอร์ควอยซ์"></figure>
@@ -134,7 +134,14 @@ input[type=date]{width:100%;max-width:320px;height:50px;padding:0 14px;border:1p
 <div><span class="lab">3. จำนวนผู้เดินทาง (สูงสุด 12 ท่าน)</span>
 <div class="step"><button type="button" id="dec" aria-label="ลดจำนวน">−</button><output id="g">6</output><button type="button" id="inc2" aria-label="เพิ่มจำนวน">+</button><span id="gn" style="font-size:14px;color:var(--mut)"></span></div></div>
 <div><span class="lab">4. แขกรีสอร์ทพันธมิตร</span>
-<label class="chk" style="background:var(--bg);border:0"><input type="checkbox" id="resort"><span><b>ฉันเป็นแขกของ Tanya Seaview Resort</b><br><small>ขึ้นเรือที่ท่าเรือของรีสอร์ท + รับฟรี VELA Signature Platter</small></span></label></div>
+<label class="chk" style="background:var(--bg);border:0"><input type="checkbox" id="resort"><span><b>ฉันเป็นแขกของ Tanya Seaview Resort</b><br><small>ขึ้นเรือที่ท่าเรือของรีสอร์ท + รับฟรี VELA Signature Platter</small></span></label>
+<div id="tg2" hidden style="margin-top:10px;padding:14px;border-radius:14px;background:var(--bg)">
+<p style="margin:0 0 6px;font-size:14px;color:var(--mut)">ข้อมูลการจองห้องพักที่ธันย่า (เพื่อให้ทีมงานเตรียมรับที่ท่าเรือ)</p>
+<label for="tRoom">บ้าน / ห้องที่จองไว้ *</label><select id="tRoom"><option value="">— เลือก —</option></select>
+<label for="tName">ชื่อที่ใช้จองห้องพัก *</label><input id="tName" autocomplete="name">
+<label for="tIn">เช็กอิน *</label><input id="tIn" type="date">
+<label for="tOut">เช็กเอาต์ *</label><input id="tOut" type="date">
+</div></div>
 <div class="who"><span class="lab">5. ข้อมูลผู้จอง</span>
 <label for="nm">ชื่อผู้จอง *</label><input id="nm" autocomplete="name" required>
 <label for="ph">เบอร์โทร *</label><input id="ph" type="tel" inputmode="tel" autocomplete="tel" required>
@@ -188,18 +195,23 @@ const specs=[['รุ่นเรือ','Wave 27 Pro Catamaran VIP'],['คว�
 $('specs').innerHTML=specs.map(([k,v])=>`<div class="r"><dt>${k}</dt><dd>${v}</dd></div>`).join('');
 const inc=['กัปตันและลูกเรือดูแลตลอดทริป','ผ้าเย็นต้อนรับ + VELA Ocean Breeze','Infused Water และน้ำอัดลมไม่อั้น','ผลไม้สดตามฤดูกาล','สน็อกเกิลและเสื้อชูชีพ','บอร์ด SUP และแพยางลอยน้ำ','คันเบ็ดตกปลา','ถ่ายภาพหัวเรือและใต้น้ำ','ผ้าเช็ดตัวเกรดโรงแรม','ครีมกันแดด Reef-Safe'];
 $('inc').innerHTML=inc.map(x=>`<li>${x}</li>`).join('');
-const tl=[['0:00','ขึ้นเรือ รับผ้าเย็นและเครื่องดื่มต้อนรับ'],['0:30','ดำน้ำดูปะการังที่จุดน้ำใส'],['1:30','เล่น SUP แพลอยน้ำ ถ่ายรูปท้ายเรือ'],['2:30','ขึ้นหาดพักผ่อน หรือตกปลาบนเรือ'],['3:30','ล้างตัวด้วยน้ำจืด แล่นกลับฝั่ง']];
+const tl=[['0:00','ขึ้นเรือ รับผ้าเย็นและเครื่องดื่มต้อนรับ'],['0:30','ล่องเรือเที่ยวรอบเกาะ ชมวิวเกาะแสมสารและเกาะขาม'],['1:30','ดูปลานีโม่ (ปลาการ์ตูน) และดำน้ำตื้นดูปะการัง'],['2:30','เล่นน้ำ SUP แพลอยน้ำ ถ่ายรูปท้ายเรือ'],['3:30','ขึ้นหาดพักผ่อน ทานผลไม้ หรือตกปลาบนเรือ'],['4:30','ล้างตัวด้วยน้ำจืด แล่นกลับฝั่ง']];
 $('tl').insertAdjacentHTML('beforeend',tl.map(([t,x])=>`<div><b>${t}</b><span>${x}</span></div>`).join('')+'<p style="font-size:13px;color:var(--mut);margin:10px 0 0">ค่าธรรมเนียมเข้าหาดหรืออุทยาน ลูกค้าชำระเองหน้างาน</p>');
 const terms=[['การชำระเงิน','มัดจำ 50% ภายใน 24 ชม. เพื่อยืนยันคิว\nส่วนที่เหลือชำระล่วงหน้า 1 วันก่อนเดินทาง'],['การเลื่อนทริป','แจ้ง 14 วันขึ้นไป: เลื่อนฟรี 1 ครั้ง (เก็บสิทธิ์ 6 เดือน)\nน้อยกว่า 7 วัน: ค่าธรรมเนียม 2,000.-\nน้อยกว่า 3 วัน: เลื่อนไม่ได้ ไม่คืนมัดจำ'],['สภาพอากาศ','กัปตันเป็นผู้ตัดสินใจ หากไม่ปลอดภัย เลือกเลื่อนฟรีหรือรับเงินคืน 100%\nฝนปรอยที่ยังปลอดภัยไม่เข้าเงื่อนไข'],['เวลาและอื่นๆ','มาสายหักจากเวลาทริปตามจริง\nนำเครื่องดื่มแอลกอฮอล์ขึ้นเรือได้ ไม่มีค่าเปิดขวด']];
 $('tg').innerHTML=terms.map(([h,p])=>`<div><h3>${h}</h3><p>${p}</p></div>`).join('');
 
-const slots=[['morning','รอบเช้า','08:30–12:30 น. · น้ำใส เหมาะดำน้ำ'],['sunset','รอบ Sunset','14:00–18:00 น. · ชมพระอาทิตย์ตก']];
+const slots=[['morning','รอบเช้า','08:00–13:00 น. · น้ำใส เหมาะดูปลาและดำน้ำ'],['sunset','รอบบ่าย','13:30–18:30 น. · เล่นน้ำ ชมพระอาทิตย์ตก']];
 let st={slot:'morning',g:6};
 try{Object.assign(st,JSON.parse(localStorage.getItem('vela-bk')||'{}'))}catch(e){}
 $('slots').innerHTML=slots.map(([id,n,t])=>`<button type="button" class="slot" data-s="${id}" aria-pressed="false"><b>${n}</b><span>${t}</span></button>`).join('');
 const d=new Date(),pad=n=>String(n).padStart(2,'0');
 $('date').min=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 
+const FALLBACK_ROOMS=['บ้านหลัง 1','บ้านหลัง 2','บ้านหลัง 3','บ้านหลัง 4','บ้านหลัง 5','บ้านหลัง 6','บ้านหลัง 7','บ้านหลัง 8','บ้านหลัง 9 (บ้านเหลือง)','บ้านหลัง 9/1','บ้านหลัง 11','บ้านหลัง 12','บ้าน 3 ชั้น ชั้นล่าง (3/1)','บ้าน 3 ชั้น ชั้น 2 (3/2)','บ้าน 3 ชั้น ชั้น 3 (3/3)'];
+function fillRooms(names){const cur=$('tRoom').value;$('tRoom').innerHTML='<option value="">— เลือก —</option>'+names.map(n=>`<option>${n.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}</option>`).join('')+'<option>อื่น ๆ / ยังไม่ทราบเลขห้อง</option>';if(cur)$('tRoom').value=cur}
+fillRooms(FALLBACK_ROOMS);
+fetch('https://blueshore-bar.vercel.app/api/houses').then(r=>r.json()).then(j=>{const n=(j.houses||[]).filter(h=>h.status==='open').map(h=>h.th);if(n.length)fillRooms(n)}).catch(()=>{});
+$('tIn').min=new Date().toISOString().slice(0,10);$('tOut').min=$('tIn').min;
 function draw(){
   document.querySelectorAll('.slot').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===st.slot));
   $('g').textContent=st.g;
@@ -209,12 +221,13 @@ function draw(){
   const sl=slots.find(s=>s[0]===st.slot);
   const dv=$('date').value;
   const dt=dv?new Date(dv+'T00:00:00').toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'numeric'}):'ยังไม่เลือก';
-  const res=$('resort').checked;
+  const res=$('resort').checked;$('tg2').hidden=!res;
+  const rn=$('tRoom').value,tgTxt=res?`\nแขก Tanya Seaview (รับ Signature Platter)${rn?'\nห้องพัก: '+rn:''}${$('tName').value.trim()?'\nชื่อที่จองห้อง: '+$('tName').value.trim():''}${$('tIn').value?'\nเข้าพัก: '+$('tIn').value+' ถึง '+($('tOut').value||'-'):''}`:'';
   $('sd').textContent=dt;$('ss').textContent=sl[1];
   $('sxl').textContent=`ท่านเพิ่ม × ${ex}`;$('sx').textContent=fmt(ex*899);
   $('sp').hidden=!res;
   $('st').textContent=fmt(tot);$('sdp').textContent=fmt(Math.round(tot/2));
-  const msg=`ขอจองทริป VELA Private Trips\nวันที่: ${dt}\nรอบ: ${sl[1]} (${sl[2].split(' · ')[0]})\nจำนวน: ${st.g} ท่าน${res?'\nแขก Tanya Seaview (รับ Signature Platter)':''}\nยอดรวมประมาณ: ${fmt(tot)}`;
+  const msg=`ขอจองทริป VELA Private Trips\nวันที่: ${dt}\nรอบ: ${sl[1]} (${sl[2].split(' · ')[0]})\nจำนวน: ${st.g} ท่าน${tgTxt}\nยอดรวมประมาณ: ${fmt(tot)}`;
   $('send').href='https://line.me/R/oaMessage/@770nmsyh/?'+encodeURIComponent(msg);
   try{localStorage.setItem('vela-bk',JSON.stringify({slot:st.slot,g:st.g}))}catch(e){}
 }
@@ -229,9 +242,15 @@ $('f').addEventListener('submit',async e=>{
   if(!$('date').value)return say('กรุณาเลือกวันที่เดินทาง',1),$('date').focus();
   if(!$('nm').value.trim())return say('กรุณากรอกชื่อผู้จอง',1),$('nm').focus();
   if($('ph').value.replace(/\D/g,'').length<9)return say('กรุณากรอกเบอร์โทรให้ครบ',1),$('ph').focus();
+  if($('resort').checked){
+    if(!$('tRoom').value)return say('กรุณาเลือกบ้าน/ห้องที่จองไว้ที่ธันย่า',1),$('tRoom').focus();
+    if(!$('tName').value.trim())return say('กรุณากรอกชื่อที่ใช้จองห้องพัก',1),$('tName').focus();
+    if(!$('tIn').value||!$('tOut').value)return say('กรุณาเลือกวันเช็กอินและเช็กเอาต์',1),$('tIn').focus();
+    if($('tOut').value<=$('tIn').value)return say('วันเช็กเอาต์ต้องหลังวันเช็กอิน',1),$('tOut').focus();
+  }
   go.disabled=true;go.textContent='กำลังส่ง...';
   try{
-    const r=await fetch('/api/vela-book',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({date:$('date').value,slot:st.slot,guests:st.g,resort:$('resort').checked,name:$('nm').value,phone:$('ph').value,lineId:$('lid').value,note:$('nt').value,website:$('website').value})});
+    const r=await fetch('/api/vela-book',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({date:$('date').value,slot:st.slot,guests:st.g,resort:$('resort').checked,stay:$('resort').checked?{room:$('tRoom').value,name:$('tName').value,checkin:$('tIn').value,checkout:$('tOut').value}:null,name:$('nm').value,phone:$('ph').value,lineId:$('lid').value,note:$('nt').value,website:$('website').value})});
     const j=await r.json().catch(()=>({}));
     if(!r.ok)throw new Error(j.error||'ส่งไม่สำเร็จ');
     say('ส่งคำขอจองแล้ว ขอบคุณครับ แอดมินจะติดต่อกลับโดยเร็ว');
