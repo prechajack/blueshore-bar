@@ -82,7 +82,7 @@ dialog .card{margin:0;border:0}
     <div><label for="cat">กิจกรรม</label>
       <select id="cat">
         <option value="sailing">เรือใบ / คอร์สเรือใบ</option>
-        <option value="vela">เรือ VELA</option>
+        <option value="vela">เรือ Blue Shore</option>
         <option value="snorkel">ดำน้ำ</option>
         <option value="windsurf">วินด์เซิร์ฟ</option>
         <option value="paddle">พายบอร์ด</option>
@@ -172,7 +172,7 @@ dialog .card{margin:0;border:0}
 <script>
 var $=function(i){return document.getElementById(i)};
 var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
-var CATN={sailing:'เรือใบ',vela:'VELA',snorkel:'ดำน้ำ',windsurf:'วินด์เซิร์ฟ',paddle:'พายบอร์ด',fishing:'ตกปลา',bbq:'ปิ้งย่าง',bar:'บาร์',resort:'รีสอร์ท'};
+var CATN={sailing:'เรือใบ',vela:'Blue Shore',snorkel:'ดำน้ำ',windsurf:'วินด์เซิร์ฟ',paddle:'พายบอร์ด',fishing:'ตกปลา',bbq:'ปิ้งย่าง',bar:'บาร์',resort:'รีสอร์ท'};
 var media=[],editId='',posts=[],busy=false;
 function api(path,body){
   return fetch('/api/'+path,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),credentials:'same-origin'}:{credentials:'same-origin',cache:'no-store'})

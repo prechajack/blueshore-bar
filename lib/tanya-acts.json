@@ -20,8 +20,8 @@
  {
   "id": "a2",
   "tag": "Private trip",
-  "th": "เรือคาตามารันส่วนตัว VELA",
-  "en": "VELA private catamaran",
+  "th": "เรือคาตามารันส่วนตัว Blue Shore",
+  "en": "Blue Shore private catamaran",
   "dth": "เหมาลำเรือ 2 ท้อง นิ่ง ไม่เมาเรือ ขึ้นเรือจากท่าของรีสอร์ท ล่องเรือรอบเกาะ เล่นน้ำ ดูปลานีโม่ 5 ชั่วโมง วันละ 2 รอบ มีห้องน้ำและฝักบัวน้ำจืดบนเรือ แขกธันย่ารับฟรี Signature Platter",
   "den": "A stable twin-hull boat, boarding from our own pier. Five hours of island hopping, swimming and clownfish (Nemo) spotting, two trips a day, with a toilet and fresh-water shower on board. Tanya guests get a free Signature Platter.",
   "photos": [
@@ -31,7 +31,7 @@
   "icon": "",
   "link": "/vela/",
   "lth": "ดูรายละเอียดและจองเรือ",
-  "len": "View and book VELA",
+  "len": "View and book Blue Shore",
   "feat": true,
   "status": "open"
  },

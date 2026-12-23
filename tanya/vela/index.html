@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>VELA Private Trips จองเรือ</title>
+<title>Blue Shore Private Trips จองเรือ</title>
 <meta name="claude:search" content="A mobile-first booking page for a private catamaran charter at Samaesarn, Thailand. Visitors read the boat specs, what the 5-hour trip includes and the booking terms, then pick a date, a morning or afternoon slot, the number of guests and add-ons to see the total and deposit, and send the request to LINE. Navy and gold with turquoise sea photography, like a boutique yacht charter site.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=IBM+Plex+Sans+Thai:wght@300;400;500;600&display=swap" rel="stylesheet">
@@ -26,14 +26,14 @@ html{scroll-padding-top:70px;scroll-behavior:smooth}
 <style>
 header{position:sticky;top:0;z-index:5;background:var(--navy);color:#F6F1E8}
 header .w{display:flex;align-items:center;justify-content:space-between;gap:12px;height:62px}
-.logo{line-height:1}.logo b{font-family:'Cormorant Garamond',serif;font-weight:500;font-size:26px;letter-spacing:5px;display:block}.logo small{font-size:10px;letter-spacing:3px;color:var(--gold)}
+.logo{line-height:1}.logo b{font-family:'Cormorant Garamond',serif;font-weight:500;font-size:23px;letter-spacing:3px;display:block;white-space:nowrap}.logo small{font-size:10px;letter-spacing:3px;color:var(--gold)}
 header nav{display:flex;gap:18px;align-items:center;font-size:15px}
 header nav a{color:#F6F1E8;text-decoration:none}
 header .btn{min-height:42px;padding:0 18px}
 @media(max-width:620px){header nav a:not(.btn){display:none}}
 </style>
 <header><div class="w">
-<div class="logo"><b>VELA</b><small>PRIVATE TRIPS</small></div>
+<div class="logo"><b>BLUE SHORE</b><small>PRIVATE TRIPS</small></div>
 <nav><a href="#boat">ตัวเรือ</a><a href="#pkg">แพ็กเกจ</a><a href="#terms">เงื่อนไข</a><a class="btn" href="#book">จองเลย</a></nav>
 </div></header>
 
@@ -77,7 +77,7 @@ figure{margin:0}
 <h2>สบายกว่าสปีดโบ๊ททั่วไป ตั้งแต่ก้าวแรก</h2>
 <div class="grid" id="usps"></div>
 <div class="spec">
-<div><h3>สเปกเรือ VELA</h3><p style="color:var(--mut);margin:0">เรือใหม่ ต่อเฉพาะสำหรับ VELA ตกแต่งโทนขาวและน้ำตาลทราย พื้น EVA กันลื่น ให้ทุกรูปของคุณออกมาสวย</p></div>
+<div><h3>สเปกเรือ Blue Shore</h3><p style="color:var(--mut);margin:0">เรือใหม่ ต่อเฉพาะสำหรับ Blue Shore ตกแต่งโทนขาวและน้ำตาลทราย พื้น EVA กันลื่น ให้ทุกรูปของคุณออกมาสวย</p></div>
 <dl id="specs"></dl>
 </div>
 </div></section>
@@ -135,7 +135,7 @@ input[type=date]{width:100%;max-width:320px;height:50px;padding:0 14px;border:1p
 <div><span class="lab">3. จำนวนผู้เดินทาง (สูงสุด 12 ท่าน)</span>
 <div class="step"><button type="button" id="dec" aria-label="ลดจำนวน">−</button><output id="g">6</output><button type="button" id="inc2" aria-label="เพิ่มจำนวน">+</button><span id="gn" style="font-size:14px;color:var(--mut)"></span></div></div>
 <div><span class="lab">4. แขกรีสอร์ทพันธมิตร</span>
-<label class="chk" style="background:var(--bg);border:0"><input type="checkbox" id="resort"><span><b>ฉันเป็นแขกของ Tanya Seaview Resort</b><br><small>ขึ้นเรือที่ท่าเรือของรีสอร์ท + รับฟรี VELA Signature Platter</small></span></label>
+<label class="chk" style="background:var(--bg);border:0"><input type="checkbox" id="resort"><span><b>ฉันเป็นแขกของ Tanya Seaview Resort</b><br><small>ขึ้นเรือที่ท่าเรือของรีสอร์ท + รับฟรี Blue Shore Signature Platter</small></span></label>
 <div id="tg2" hidden style="margin-top:10px;padding:14px;border-radius:14px;background:var(--bg)">
 <p style="margin:0 0 6px;font-size:14px;color:var(--mut)">ข้อมูลการจองห้องพักที่ธันย่า (เพื่อให้ทีมงานเตรียมรับที่ท่าเรือ)</p>
 <label for="tRoom">บ้าน / ห้องที่จองไว้ *</label><select id="tRoom"><option value="">— เลือก —</option></select>
@@ -181,7 +181,7 @@ footer a{color:#F6F1E8}
 <div class="tg" id="tg"></div>
 </div></section>
 <footer><div class="w">
-<span>VELA Private Trips · แสมสาร สัตหีบ ชลบุรี</span>
+<span>Blue Shore Private Trips · แสมสาร สัตหีบ ชลบุรี</span>
 <span>LINE <a href="https://lin.ee/Pmt9zVL">@770nmsyh</a></span>
 </div></footer>
 
@@ -194,7 +194,7 @@ const usps=[['sea','เรือ 2 ท้อง นิ่ง ไม่โคล�
 $('usps').innerHTML=usps.map(([i,t,p])=>`<div class="card"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ic[i]}"/></svg><h3>${t}</h3><p>${p}</p></div>`).join('');
 const specs=[['รุ่นเรือ','Wave Pro Catamaran VIP'],['ความกว้าง','3 เมตร'],['พื้นเรือ','EVA กันลื่น ไม่ร้อนเท้า'],['เครื่องยนต์','Outboard คู่'],['ผู้โดยสาร','สูงสุด 12 ท่าน'],['ท้ายเรือ','แพลตฟอร์มยื่น 5 ฟุต + บันไดลงน้ำ'],['ด้านข้าง','ประตูข้างเปิดลงเล่นน้ำ'],['บนเรือ','โต๊ะทานอาหาร ห้องน้ำ ฝักบัว เครื่องเสียง']];
 $('specs').innerHTML=specs.map(([k,v])=>`<div class="r"><dt>${k}</dt><dd>${v}</dd></div>`).join('');
-const inc=['กัปตันและลูกเรือดูแลตลอดทริป','ผ้าเย็นต้อนรับ + VELA Ocean Breeze','Infused Water และน้ำอัดลมไม่อั้น','ผลไม้สดตามฤดูกาล','สน็อกเกิลและเสื้อชูชีพ','บอร์ด SUP และแพยางลอยน้ำ','ถ่ายภาพหัวเรือและใต้น้ำ','ผ้าเช็ดตัวเกรดโรงแรม','ครีมกันแดด Reef-Safe'];
+const inc=['กัปตันและลูกเรือดูแลตลอดทริป','ผ้าเย็นต้อนรับ + Blue Shore Ocean Breeze','Infused Water และน้ำอัดลมไม่อั้น','ผลไม้สดตามฤดูกาล','สน็อกเกิลและเสื้อชูชีพ','บอร์ด SUP และแพยางลอยน้ำ','ถ่ายภาพหัวเรือและใต้น้ำ','ผ้าเช็ดตัวเกรดโรงแรม','ครีมกันแดด Reef-Safe'];
 $('inc').innerHTML=inc.map(x=>`<li>${x}</li>`).join('');
 const tl=[['0:00','ขึ้นเรือ รับผ้าเย็นและเครื่องดื่มต้อนรับ'],['0:30','ล่องเรือเที่ยวรอบเกาะ ชมวิวเกาะแสมสารและเกาะขาม'],['1:30','ดูปลานีโม่ (ปลาการ์ตูน) และดำน้ำตื้นดูปะการัง'],['2:30','เล่นน้ำ SUP แพลอยน้ำ ถ่ายรูปท้ายเรือ'],['3:30','ขึ้นหาดพักผ่อน ทานผลไม้ ถ่ายรูปกับทะเลใส'],['4:30','ล้างตัวด้วยน้ำจืด แล่นกลับฝั่ง']];
 $('tl').insertAdjacentHTML('beforeend',tl.map(([t,x])=>`<div><b>${t}</b><span>${x}</span></div>`).join('')+'<p style="font-size:13px;color:var(--mut);margin:10px 0 0">ค่าธรรมเนียมเข้าหาดหรืออุทยาน ลูกค้าชำระเองหน้างาน</p>');
@@ -228,7 +228,7 @@ function draw(){
   $('sxl').textContent=`ท่านเพิ่ม × ${ex}`;$('sx').textContent=fmt(ex*899);
   $('sp').hidden=!res;
   $('st').textContent=fmt(tot);$('sdp').textContent=fmt(Math.round(tot/2));
-  const msg=`ขอจองทริป VELA Private Trips\nวันที่: ${dt}\nรอบ: ${sl[1]} (${sl[2].split(' · ')[0]})\nจำนวน: ${st.g} ท่าน${tgTxt}\nยอดรวมประมาณ: ${fmt(tot)}`;
+  const msg=`ขอจองทริป Blue Shore Private Trips\nวันที่: ${dt}\nรอบ: ${sl[1]} (${sl[2].split(' · ')[0]})\nจำนวน: ${st.g} ท่าน${tgTxt}\nยอดรวมประมาณ: ${fmt(tot)}`;
   $('send').href='https://line.me/R/oaMessage/@770nmsyh/?'+encodeURIComponent(msg);
   try{localStorage.setItem('vela-bk',JSON.stringify({slot:st.slot,g:st.g}))}catch(e){}
 }

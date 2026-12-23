@@ -1,4 +1,4 @@
-// VELA Private Trips: รับคำขอจองจากหน้า /vela แล้วส่งแจ้งเตือนเข้า LINE ของเจ้าของ
+// Blue Shore Private Trips: รับคำขอจองจากหน้า /vela แล้วส่งแจ้งเตือนเข้า LINE ของเจ้าของ
 // ต้องตั้งค่าใน Vercel → Settings → Environment Variables
 //   VELA_LINE_TOKEN = Channel access token ของ LINE OA @770nmsyh (Messaging API)
 //   VELA_LINE_TO    = User ID ของเจ้าของ (ขึ้นต้นด้วย U...) ใส่หลายคนคั่นด้วยจุลภาค
@@ -46,7 +46,7 @@ export default async function handler(req, res) {
   const now = new Date().toLocaleString('th-TH', { timeZone: 'Asia/Bangkok', dateStyle: 'short', timeStyle: 'short' });
 
   const text = [
-    '🛥️ คำขอจองใหม่ VELA',
+    '🛥️ คำขอจองใหม่ Blue Shore',
     `วันที่: ${thDate}`,
     `รอบ: ${slot}`,
     `จำนวน: ${g} ท่าน${extra ? ` (ท่านเพิ่ม ${extra})` : ''}`,
@@ -67,7 +67,7 @@ export default async function handler(req, res) {
   const token = env('VELA_LINE_TOKEN');
   const to = env('VELA_LINE_TO').split(',').map(s => s.trim()).filter(Boolean);
   if (!token || !to.length) {
-    console.error('VELA: missing VELA_LINE_TOKEN or VELA_LINE_TO');
+    console.error('Blue Shore: missing VELA_LINE_TOKEN or VELA_LINE_TO');
     return send(res, 503, { error: 'ระบบแจ้งเตือนยังไม่ได้ตั้งค่า' });
   }
   const results = await Promise.all(to.map(id => fetch('https://api.line.me/v2/bot/message/push', {
@@ -77,7 +77,7 @@ export default async function handler(req, res) {
   }).then(r => r.ok ? null : r.text().then(t => `${r.status} ${t}`)).catch(e => String(e))));
   const errs = results.filter(Boolean);
   if (errs.length === to.length) {
-    console.error('VELA LINE push failed:', errs);
+    console.error('Blue Shore LINE push failed:', errs);
     return send(res, 502, { error: 'ส่งแจ้งเตือนไม่สำเร็จ' });
   }
   return send(res, 200, { ok: true, total, deposit });
