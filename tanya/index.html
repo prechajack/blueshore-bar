@@ -6,8 +6,9 @@
 <title>ธันย่า ซีวิว แสมสาร | Tanya Sea View Samaesarn</title>
 <meta name="description" content="รีสอร์ทติดหาดแสมสาร สัตหีบ บ้านพัก 15 หลัง วิวทะเล เรือใบ วินด์เซิร์ฟ ดำน้ำ เรือคาตามารันส่วนตัว VELA และ Blue Shore Bar · Beachfront resort in Samaesarn, Sattahip.">
 <meta property="og:title" content="Tanya Sea View Samaesarn">
-<meta property="og:image" content="logo.webp">
-<link rel="icon" href="logo.webp">
+<meta property="og:image" content="/logo.webp">
+<link rel="icon" href="/logo.webp">
+<script>if(/^\/rooms\/?$/.test(location.pathname))document.documentElement.className+=' v-rooms'</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;500&family=Sarabun:wght@300;400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -27,6 +28,7 @@ a{color:inherit}
 .btn.line{background:#fff;border:1px solid var(--line);color:var(--ink);box-shadow:none}
 a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--brass);outline-offset:3px}
 html[lang=en] .th,html[lang=th] .en{display:none!important}
+.v-rooms .home-only,html:not(.v-rooms) .rooms-only{display:none!important}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
 </style>
 </head>
@@ -46,21 +48,30 @@ nav.main a:hover{opacity:1;color:var(--seaD)}
 .lang button{background:none;border:0;color:var(--ink);font:500 13px 'Mitr',sans-serif;padding:8px 11px;min-height:36px;cursor:pointer}
 .lang button[aria-pressed=true]{background:var(--sea);color:var(--ink)}
 header .btn{min-height:40px;padding:0 18px}
-@media(max-width:900px){nav.main{display:none}}
+.cats{display:none}
+@media(max-width:900px){nav.main{display:none}
+.cats{display:flex;gap:6px;overflow-x:auto;padding:0 14px 10px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.cats::-webkit-scrollbar{display:none}
+.cats a{flex:none;text-decoration:none;font:500 14px 'Mitr';padding:7px 14px;border-radius:99px;background:var(--bg);border:1px solid var(--line);white-space:nowrap}
+.cats a.on{background:var(--sea);border-color:var(--sea)}
+.cats a.bk{background:var(--sun);border-color:var(--sun);color:var(--sunInk)}
+html{scroll-padding-top:118px}}
 @media(max-width:520px){header .btn{display:none}.brand small{display:none}}
 </style>
 <header><div class="w">
-<a class="brand" href="#top"><img src="logo.webp" alt=""><span><b>Tanya Sea View</b><small>SAMAESARN</small></span></a>
+<a class="brand" href="/"><img src="/logo.webp" alt=""><span><b>Tanya Sea View</b><small>SAMAESARN</small></span></a>
 <nav class="main" aria-label="Main">
-<a href="#stay"><span class="th">บ้านพัก</span><span class="en">Stay</span></a>
-<a href="#experiences"><span class="th">กิจกรรม</span><span class="en">Experiences</span></a>
-<a href="#moments"><span class="th">บรรยากาศ</span><span class="en">Moments</span></a>
-<a href="#dining"><span class="th">อาหารและบาร์</span><span class="en">Dining and Bar</span></a>
+<a href="/rooms"><span class="th">ห้องพัก</span><span class="en">Rooms</span></a>
+<a href="/#experiences"><span class="th">กิจกรรม</span><span class="en">Experiences</span></a>
+<a href="/#moments"><span class="th">บรรยากาศ</span><span class="en">Moments</span></a>
+<a href="/#dining"><span class="th">อาหารและบาร์</span><span class="en">Dining and Bar</span></a>
 <a href="#contact"><span class="th">ติดต่อ</span><span class="en">Contact</span></a>
 </nav>
 <div class="lang" role="group" aria-label="Language"><button type="button" data-lang="th">TH</button><button type="button" data-lang="en">EN</button></div>
-<a class="btn" href="#book"><span class="th">จองที่พัก</span><span class="en">Book</span></a>
-</div></header>
+<a class="btn" href="/rooms#book"><span class="th">จองที่พัก</span><span class="en">Book</span></a>
+</div>
+<nav class="cats" aria-label="Sections"><a href="/" data-v="home"><span class="th">หน้าแรก</span><span class="en">Home</span></a><a href="/rooms" data-v="rooms"><span class="th">ห้องพัก</span><span class="en">Rooms</span></a><a href="/#experiences"><span class="th">กิจกรรม</span><span class="en">Activities</span></a><a href="/#moments"><span class="th">บรรยากาศ</span><span class="en">Moments</span></a><a href="/#dining"><span class="th">บาร์</span><span class="en">Bar</span></a><a href="#contact"><span class="th">ติดต่อ</span><span class="en">Contact</span></a><a class="bk" href="/rooms#book"><span class="th">จองที่พัก</span><span class="en">Book</span></a></nav>
+</header>
 
 <style>
 .hero{background:linear-gradient(180deg,#9FE0EB 0%,#CDEFF4 100%);color:var(--ink)}
@@ -78,12 +89,12 @@ header .btn{min-height:40px;padding:0 18px}
 .stats span{font-size:13px;color:var(--mut)}
 @media(max-width:860px){.hero .w{grid-template-columns:minmax(0,1fr);padding-top:24px;gap:18px;text-align:center}.hero p{margin-left:auto;margin-right:auto}.hero .cta{justify-content:center}.hero figure{order:-1}.hero img{max-width:240px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
-<section class="hero" id="top"><div class="w">
+<section class="hero home-only" id="top"><div class="w">
 <div>
 <span class="kick"><span class="th">รีสอร์ทริมหาด แสมสาร สัตหีบ</span><span class="en">Beachfront resort · Samaesarn, Sattahip</span></span>
 <h1><span class="th">ตื่นมากับทะเล<br><em>ทุกหลัง ทุกเช้า</em></span><span class="en">Wake up to the sea,<br><em>every house, every morning</em></span></h1>
 <p><span class="th">บ้านพักริมหาด 15 หลัง วิวทะเลทุกหลัง ลงเล่นน้ำได้จากหน้าบ้าน พร้อมเรือใบ วินด์เซิร์ฟ ดำน้ำ เรือคาตามารันส่วนตัว และค็อกเทลยามเย็นที่ Blue Shore Bar</span><span class="en">Fifteen beach houses, each facing the sea. Swim from your doorstep, learn to sail, snorkel the islands, charter a private catamaran and end the day with cocktails at Blue Shore Bar.</span></p>
-<div class="cta"><a class="btn" href="#book"><span class="th">เช็กราคาและจองบ้านพัก</span><span class="en">Check rates and book</span></a><a class="btn line" href="https://line.me/ti/p/8CNxXW754_"><span class="th">ทัก LINE</span><span class="en">Chat on LINE</span></a></div>
+<div class="cta"><a class="btn" href="/rooms"><span class="th">ดูห้องพักและราคา</span><span class="en">See rooms and rates</span></a><a class="btn line" href="https://line.me/ti/p/8CNxXW754_"><span class="th">ทัก LINE</span><span class="en">Chat on LINE</span></a></div>
 <div class="stats">
 <div><b>15</b><span class="th">บ้านพักริมหาด</span><span class="en">beach houses</span></div>
 <div><b>80</b><span class="th">รองรับได้ประมาณ (คน)</span><span class="en">guests in total</span></div>
@@ -91,7 +102,7 @@ header .btn{min-height:40px;padding:0 18px}
 <div><b>7+</b><span class="th">กิจกรรมทางทะเล</span><span class="en">sea experiences</span></div>
 </div>
 </div>
-<figure><img src="logo.webp" alt="Tanya Sea View Samaesarn"></figure>
+<figure><img src="/logo.webp" alt="Tanya Sea View Samaesarn"></figure>
 </div></section>
 
 <style>
@@ -106,6 +117,11 @@ header .btn{min-height:40px;padding:0 18px}
 .price{font:500 24px 'Mitr',sans-serif;color:var(--seaD)}
 .price small{font:400 14px 'Sarabun';color:var(--mut)}
 .meta{color:var(--mut);font-size:14.5px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:24px}
+.chips button{font:500 14px 'Mitr';border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:99px;padding:8px 16px;cursor:pointer;min-height:40px}
+.chips button[aria-pressed=true]{background:var(--seaD);border-color:var(--seaD);color:#fff}
+#stay{padding-top:44px}
+.houses{margin-top:22px!important}
 .grp{grid-column:1/-1;font-size:22px;margin:18px 0 -4px;color:var(--ink)}
 .grp:first-child{margin-top:0}
 .house .desc{color:var(--mut);font-size:14.5px;white-space:pre-line;margin:0}
@@ -118,16 +134,36 @@ header .btn{min-height:40px;padding:0 18px}
 .amen h3{font-size:20px;margin-bottom:6px}
 .amen ul{margin:0;padding-left:1.1em;color:var(--mut)}
 </style>
-<section class="sec" id="stay"><div class="w">
+<section class="sec rooms-only" id="stay"><div class="w">
 <span class="kick"><span class="th">ที่พัก</span><span class="en">Stay</span></span>
-<h2><span class="th">บ้านพักริมหาด วิวทะเลทุกหลัง</span><span class="en">Beach houses, every one facing the sea</span></h2>
+<h2><span class="th">ห้องพักและราคา</span><span class="en">Rooms and rates</span></h2>
 <p class="lead"><span class="th">ตั้งแต่บ้านสำหรับคู่รักไปจนถึงบ้าน 3 ชั้นสำหรับกลุ่มใหญ่ ทุกหลังมีแอร์ ทีวี ตู้เย็น เครื่องทำน้ำอุ่น ระบบคีย์การ์ด และรวมอาหารเช้า</span><span class="en">From hideaways for two to a three-storey house for large groups. Every house has air-conditioning, TV, fridge, hot shower and key-card entry, with breakfast included.</span></p>
+<div class="chips" id="fil" role="group" aria-label="Filter"></div>
 <div class="houses" id="houseList"></div>
 <div class="amen">
 <div><h3><span class="th">ในบ้านพัก</span><span class="en">In your house</span></h3><ul><li><span class="th">แอร์ ทีวี ตู้เย็น</span><span class="en">Air-con, TV, fridge</span></li><li><span class="th">เครื่องทำน้ำอุ่น</span><span class="en">Hot shower</span></li><li><span class="th">ระบบคีย์การ์ด</span><span class="en">Key-card entry</span></li></ul></div>
 <div><h3><span class="th">ริมหาด</span><span class="en">On the beach</span></h3><ul><li><span class="th">เล่นน้ำทะเลหน้าบ้าน</span><span class="en">Swim right outside</span></li><li><span class="th">เตาปิ้งย่าง</span><span class="en">BBQ grills</span></li></ul></div>
 <div><h3><span class="th">ข้อควรทราบ</span><span class="en">Good to know</span></h3><ul><li><span class="th">ปิ้งย่างได้ งดทำครัว</span><span class="en">Grilling is fine, no cooking indoors</span></li><li><span class="th">งดนำสัตว์เลี้ยงเข้าพัก</span><span class="en">No pets, please</span></li></ul></div>
 </div>
+</div></section>
+
+<style>
+.grps{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:18px;margin-top:28px}
+.gcard{display:flex;flex-direction:column;background:#fff;border:1px solid var(--line);border-radius:20px;overflow:hidden;text-decoration:none;box-shadow:0 8px 24px rgba(12,52,65,.06)}
+.gcard .gi{aspect-ratio:16/10;background:var(--sea) center/cover}
+.gcard .gb{padding:18px 20px 22px;display:flex;flex-direction:column;gap:4px}
+.gcard h3{font-size:22px}
+.gcard .gm{color:var(--mut);font-size:15px}
+.gcard .gp{font:500 18px 'Mitr';color:var(--seaD)}
+.gcard .go{margin-top:8px;font:500 14px 'Mitr';color:var(--seaD)}
+.allrooms{margin-top:24px}
+</style>
+<section class="sec home-only" id="stayIntro"><div class="w">
+<span class="kick"><span class="th">ห้องพัก</span><span class="en">Rooms</span></span>
+<h2><span class="th">เลือกที่พักที่ใช่สำหรับคุณ</span><span class="en">Find the right stay for you</span></h2>
+<p class="lead"><span class="th">ทุกหลังมีแอร์ ทีวี ตู้เย็น เครื่องทำน้ำอุ่น และรวมอาหารเช้า แตะเพื่อดูรูปและราคาของแต่ละห้อง</span><span class="en">Every room has air-con, TV, fridge, hot shower and breakfast. Tap to see photos and rates.</span></p>
+<div class="grps" id="grpList"></div>
+<div class="allrooms"><a class="btn" href="/rooms"><span class="th">ดูห้องพักทั้งหมดและจอง</span><span class="en">See all rooms and book</span></a></div>
 </div></section>
 
 <style>
@@ -139,7 +175,7 @@ header .btn{min-height:40px;padding:0 18px}
 .newfacts span{font-size:14px;color:var(--mut)}
 @media(max-width:860px){.new .w{grid-template-columns:minmax(0,1fr)}}
 </style>
-<section class="sec new"><div class="w">
+<section class="sec new home-only"><div class="w">
 <div>
 <span class="badge"><span class="th">เร็วๆ นี้</span><span class="en">COMING SOON</span></span>
 <h2>Tanya Blue Shore</h2>
@@ -150,25 +186,38 @@ header .btn{min-height:40px;padding:0 18px}
 </div></section>
 
 <style>
-.exps{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:16px;margin-top:30px}
-.exp{background:var(--card);border-radius:18px;padding:24px;display:flex;flex-direction:column;gap:8px;border:1px solid var(--line)}
-.exp:nth-child(6n+1){background:#E3F6F9}.exp:nth-child(6n+3){background:var(--lime)}.exp:nth-child(6n+4){background:var(--peach)}.exp:nth-child(6n+5){background:var(--lilac)}
-.exp img{display:block;width:calc(100% + 48px);margin:-24px -24px 6px;aspect-ratio:4/3;object-fit:cover;border-radius:17px 17px 0 0}
-.exp .tag{font:500 12px 'Mitr';letter-spacing:.08em;text-transform:uppercase;color:var(--seaD)}
-.exp h3{font-size:21px}
-.exp p{color:var(--mut);font-size:15px}
-.exp a{margin-top:auto;align-self:flex-start;background:var(--sun);color:var(--sunInk);font:500 14px 'Mitr';text-decoration:none;border-radius:12px;padding:10px 16px}
+.exps{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:16px;margin-top:28px}
+.exp{background:var(--card);border-radius:18px;overflow:hidden;display:flex;flex-direction:column;border:1px solid var(--line)}
+.exp .ei{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;background:#E3F6F9}
+.exp .ei.ic{display:flex;align-items:center;justify-content:center;font-size:56px}
+.exp:nth-child(4n+2) .ei.ic{background:var(--lilac)}.exp:nth-child(4n+3) .ei.ic{background:var(--lime)}.exp:nth-child(4n) .ei.ic{background:var(--peach)}
+.exp .eb{padding:16px 18px 20px;display:flex;flex-direction:column;gap:6px;flex:1}
+.exp .tag{font:500 11px 'Mitr';letter-spacing:.08em;text-transform:uppercase;color:var(--seaD)}
+.exp h3{font-size:19px}
+.exp p{color:var(--mut);font-size:14.5px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.exp a{margin-top:auto;align-self:flex-start;background:var(--sun);color:var(--sunInk);font:500 14px 'Mitr';text-decoration:none;border-radius:12px;padding:9px 15px}
 .exp.feat{background:#0C3441;color:#E6F6F9}.exp.feat h3{color:#fff}
 .exp.feat p{color:#B9DCE3}.exp.feat .tag{color:var(--sun)}
+@media(max-width:700px){
+.exps,.moms{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;gap:12px;margin-left:-20px;margin-right:-20px;padding:0 20px 8px;scrollbar-width:none}
+.exps::-webkit-scrollbar,.moms::-webkit-scrollbar{display:none}
+.exps>.exp,.moms>.mom{flex:0 0 78%;scroll-snap-align:start}
+.swipe{display:block!important}
+.sec{padding:56px 0}}
+.swipe{display:none;font-size:13px;color:var(--mut);margin-top:6px}
+details.near{margin-top:30px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px 18px}
+details.near summary{cursor:pointer;font:500 15px 'Mitr';color:var(--ink)}
+details.near p{margin-top:8px}
 .near{margin-top:38px;color:var(--mut);font-size:15px}
 .near b{color:var(--ink);font-weight:500}
 </style>
-<section class="sec" id="experiences"><div class="w">
+<section class="sec home-only" id="experiences"><div class="w">
 <span class="kick"><span class="th">กิจกรรม</span><span class="en">Experiences</span></span>
 <h2><span class="th">ทะเลทั้งวัน ไม่ต้องออกจากรีสอร์ท</span><span class="en">A whole day at sea, without leaving the resort</span></h2>
 <p class="lead"><span class="th">ทุกกิจกรรมเริ่มจากหน้าบ้านพัก สอบถามราคาและรอบเวลากับเจ้าหน้าที่ได้ เพราะกิจกรรมทางน้ำขึ้นกับลมและคลื่นของแต่ละวัน</span><span class="en">Everything starts from the beach in front of your house. Ask our team for prices and times, as water activities depend on each day's wind and waves.</span></p>
 <div class="exps" id="actList"></div>
-<p class="near"><b><span class="th">เที่ยวใกล้เคียง:</span><span class="en">Nearby:</span></b> <span class="th">ตลาดแสมสาร · วัดช่องแสมสาร · วิหารหลวงพ่อดำ เขาเจดีย์ · พิพิธภัณฑ์ธรรมชาติวิทยาเกาะและทะเลไทย · เกาะขาม · เกาะแสมสาร · ศูนย์อนุรักษ์พันธุ์เต่าทะเล · เรือหลวงจักรีนฤเบศร · หาดนางรำ · หาดดงตาล · ฟาร์มเพาะพันธุ์ปลาการ์ตูน</span><span class="en">Samaesarn market · Wat Chong Samaesarn · Luang Pho Dam viewpoint · Thai island and sea natural history museum · Koh Kham · Koh Samaesarn · Sea turtle conservation centre · HTMS Chakri Naruebet · Nang Ram beach · Dong Tan beach · Clownfish farm</span></p>
+<p class="swipe"><span class="th">ปัดซ้าย-ขวาเพื่อดูกิจกรรมทั้งหมด →</span><span class="en">Swipe to see all activities →</span></p>
+<details class="near"><summary><span class="th">สถานที่เที่ยวใกล้เคียง</span><span class="en">Places to visit nearby</span></summary><p><span class="th">ตลาดแสมสาร · วัดช่องแสมสาร · วิหารหลวงพ่อดำ เขาเจดีย์ · พิพิธภัณฑ์ธรรมชาติวิทยาเกาะและทะเลไทย · เกาะขาม · เกาะแสมสาร · ศูนย์อนุรักษ์พันธุ์เต่าทะเล · เรือหลวงจักรีนฤเบศร · หาดนางรำ · หาดดงตาล · ฟาร์มเพาะพันธุ์ปลาการ์ตูน</span><span class="en">Samaesarn market · Wat Chong Samaesarn · Luang Pho Dam viewpoint · Thai island and sea natural history museum · Koh Kham · Koh Samaesarn · Sea turtle conservation centre · HTMS Chakri Naruebet · Nang Ram beach · Dong Tan beach · Clownfish farm</span></p></details>
 </div></section>
 
 <style>
@@ -187,11 +236,12 @@ header .btn{min-height:40px;padding:0 18px}
 .mom small{color:var(--mut);font-size:13px}
 #momMore{margin:26px auto 0;display:block}
 </style>
-<section class="sec" id="moments" hidden><div class="w">
+<section class="sec home-only" id="moments" hidden><div class="w">
 <span class="kick"><span class="th">บรรยากาศล่าสุด</span><span class="en">Latest moments</span></span>
 <h2><span class="th">เรื่องสนุก ๆ จากริมทะเลแสมสาร</span><span class="en">Fun stories from the Samaesarn shore</span></h2>
 <p class="lead"><span class="th">ภาพ คลิป และเรื่องเล่าจากกิจกรรมจริงของแขกที่มาพักกับเรา อัปเดตโดยทีมงานธันย่า</span><span class="en">Photos, clips and stories from real guest activities, posted by the Tanya team.</span></p>
 <div class="moms" id="momList"></div>
+<p class="swipe"><span class="th">ปัดซ้าย-ขวาเพื่อดูเพิ่ม →</span><span class="en">Swipe for more →</span></p>
 <button type="button" class="btn" id="momMore" hidden><span class="th">ดูเพิ่ม</span><span class="en">Show more</span></button>
 </div></section>
 
@@ -202,8 +252,8 @@ header .btn{min-height:40px;padding:0 18px}
 .dine p{color:var(--mut);margin:14px 0 24px}
 @media(max-width:860px){.dine .w{grid-template-columns:minmax(0,1fr)}}
 </style>
-<section class="sec dine" id="dining"><div class="w">
-<img src="bar.jpg" alt="Blue Shore Bar" loading="lazy">
+<section class="sec dine home-only" id="dining"><div class="w">
+<img src="/bar.jpg" alt="Blue Shore Bar" loading="lazy">
 <div>
 <span class="kick"><span class="th">อาหารและบาร์</span><span class="en">Dining and Bar</span></span>
 <h2>Blue Shore Bar</h2>
@@ -232,7 +282,7 @@ pre{white-space:pre-wrap;background:rgba(255,255,255,.08);border-radius:10px;pad
 .note{font-size:13px;color:#AFC0C1;margin-top:14px}
 @media(max-width:860px){.book .grid{grid-template-columns:minmax(0,1fr)}form{grid-template-columns:1fr}}
 </style>
-<section class="sec book" id="book"><div class="w">
+<section class="sec book rooms-only" id="book"><div class="w">
 <span class="kick"><span class="th">จองที่พัก</span><span class="en">Reservations</span></span>
 <h2><span class="th">เลือกวันและบ้านพัก</span><span class="en">Choose your dates and house</span></h2>
 <p class="lead"><span class="th">ดูราคารวมได้ทันที แล้วส่งรายละเอียดให้เจ้าหน้าที่ทาง LINE หรือโทรศัพท์ ทีมงานจะยืนยันวันว่างก่อนโอนมัดจำ</span><span class="en">See your total instantly, then send the details to our team on LINE or by phone. We confirm availability before you pay a deposit.</span></p>
@@ -283,7 +333,7 @@ footer .w{display:flex;flex-wrap:wrap;gap:10px 30px;justify-content:space-betwee
 <div><h3><span class="th">โอนมัดจำ</span><span class="en">Deposit transfer</span></h3><p><span class="th">ธนาคารไทยพาณิชย์ สาขาสี่แยกศรีวรา<br>ออมทรัพย์ 140-264646-6<br>ชื่อบัญชี นาย ธเนศ หวังมหาพร</span><span class="en">Siam Commercial Bank, Si Yaek Siwara branch<br>Savings 140-264646-6<br>Account name: Mr Thanet Wangmahaporn</span></p><p style="margin-top:8px;font-size:13px"><span class="th">ยืนยันการจองกับเจ้าหน้าที่ก่อนโอน และแจ้งหลังโอน หากไม่แจ้งถือว่าสละสิทธิ์</span><span class="en">Confirm with us before transferring and notify us afterwards, or the booking may be released.</span></p></div>
 </div>
 </div></section>
-<footer><div class="w"><span>© Tanya Sea View Samaesarn</span><span><a href="https://blueshore-bar.vercel.app/" style="color:#FFD83A">Blue Shore Bar</a> · <a href="vela/" style="color:#FFD83A">VELA Private Trips</a></span></div></footer>
+<footer><div class="w"><span>© Tanya Sea View Samaesarn</span><span><a href="https://blueshore-bar.vercel.app/" style="color:#FFD83A">Blue Shore Bar</a> · <a href="/vela/" style="color:#FFD83A">VELA Private Trips</a></span></div></footer>
 
 <script>
 {
@@ -293,20 +343,38 @@ const T=(th,en)=>L==='en'?en:th;
 const ROD=300;
 let HOUSES=[{"id":"h1","gth":"บ้านพักริมหาด","gen":"Beach houses","th":"บ้านหลัง 1","en":"House 1","rate":1800,"cap":2,"dth":"","den":"","photos":["https://tanyaseaview.vercel.app/room-h1.jpg"],"pos":"","status":"open"},{"id":"h2","gth":"บ้านพักริมหาด","gen":"Beach houses","th":"บ้านหลัง 2","en":"House 2","rate":1800,"cap":2,"dth":"","den":"","photos":["https://tanyaseaview.vercel.app/room-h2.jpg"],"pos":"","status":"open"},{"id":"h3","gth":"บ้านพักริมหาด","gen":"Beach houses","th":"บ้านหลัง 3","en":"House 3","rate":1800,"cap":2,"dth":"","den":"","photos":["https://tanyaseaview.vercel.app/room-h3.jpg"],"pos":"","status":"open"},{"id":"h4","gth":"บ้านพักริมหาด","gen":"Beach houses","th":"บ้านหลัง 4","en":"House 4","rate":1800,"cap":2,"dth":"","den":"","photos":["https://tanyaseaview.vercel.app/room-h4.jpg"],"pos":"","status":"open"},{"id":"h5","gth":"บ้านพักริมหาด","gen":"Beach houses","th":"บ้านหลัง 5","en":"House 5","rate":1800,"cap":2,"dth":"","den":"","photos":["https://tanyaseaview.vercel.app/room-h5.jpg"],"pos":"","status":"open"},{"id":"h6","gth":"บ้านพักริมหาด","gen":"Beach houses","th":"บ้านหลัง 6","en":"House 6","rate":1800,"cap":2,"dth":"","den":"","photos":["https://tanyaseaview.vercel.app/room-h6.jpg"],"pos":"","status":"open"},{"id":"h7","gth":"บ้านพักริมหาด","gen":"Beach houses","th":"บ้านหลัง 7","en":"House 7","rate":1800,"cap":2,"dth":"","den":"","photos":["https://tanyaseaview.vercel.app/room-h7.jpg"],"pos":"","status":"open"},{"id":"h8","gth":"บ้านพักริมหาด","gen":"Beach houses","th":"บ้านหลัง 8","en":"House 8","rate":5000,"cap":6,"dth":"","den":"","photos":["https://tanyaseaview.vercel.app/room-h8.jpg"],"pos":"","status":"open"},{"id":"h9","gth":"บ้านพักริมหาด","gen":"Beach houses","th":"บ้านหลัง 9 (บ้านเหลือง)","en":"House 9 (Yellow House)","rate":5000,"cap":8,"dth":"","den":"","photos":["https://tanyaseaview.vercel.app/room-h9.jpg"],"pos":"","status":"open"},{"id":"h91","gth":"บ้านพักริมหาด","gen":"Beach houses","th":"บ้านหลัง 9/1","en":"House 9/1","rate":5000,"cap":8,"dth":"","den":"","photos":["https://tanyaseaview.vercel.app/room-h91.jpg"],"pos":"","status":"open"},{"id":"h11","gth":"บ้านพักริมหาด","gen":"Beach houses","th":"บ้านหลัง 11","en":"House 11","rate":2500,"cap":2,"dth":"","den":"","photos":["https://tanyaseaview.vercel.app/room-h11.jpg"],"pos":"","status":"open"},{"id":"h12","gth":"บ้านพักริมหาด","gen":"Beach houses","th":"บ้านหลัง 12","en":"House 12","rate":5000,"cap":8,"dth":"","den":"","photos":["https://tanyaseaview.vercel.app/room-h12.jpg"],"pos":"","status":"open"},{"id":"h31","gth":"บ้านพักริมหาด","gen":"Beach houses","th":"บ้าน 3 ชั้น ชั้นล่าง (3/1) · 2 ห้องนอน","en":"Three-storey house, ground floor (3/1) · 2 bedrooms","rate":7000,"cap":10,"dth":"","den":"","photos":["https://tanyaseaview.vercel.app/room-h31.jpg"],"pos":"center bottom","status":"open"},{"id":"h32","gth":"บ้านพักริมหาด","gen":"Beach houses","th":"บ้าน 3 ชั้น ชั้น 2 (3/2)","en":"Three-storey house, 2nd floor (3/2)","rate":4000,"cap":6,"dth":"","den":"","photos":["https://tanyaseaview.vercel.app/room-h32.jpg"],"pos":"","status":"open"},{"id":"h33","gth":"บ้านพักริมหาด","gen":"Beach houses","th":"บ้าน 3 ชั้น ชั้น 3 (3/3)","en":"Three-storey house, 3rd floor (3/3)","rate":4000,"cap":6,"dth":"","den":"","photos":["https://tanyaseaview.vercel.app/room-h33.jpg"],"pos":"","status":"open"}];
 const ACTS=[
- {tag:'Sailing',img:'act-sailing.jpg',pos:'center 40%',th:'เรือใบ และคอร์สเรียนเรือใบ',en:'Sailing and sailing courses',dth:'ร่วมกับ Samaesarn Sailing Academy มีครูดูแลใกล้ชิด เด็กเริ่มได้ตั้งแต่ 6 ขวบ มือใหม่เริ่มเล่นได้ภายใน 1 คอร์ส แพ็กเกจบ้านพัก 2 ท่าน + คอร์สเรือใบ 2,500 บาท/คืน',den:'With Samaesarn Sailing Academy and close instruction. Kids from age 6; beginners sail within one course. Stay for two + sailing course from 2,500 THB per night.'},
- {tag:'Private trip',th:'เรือคาตามารันส่วนตัว VELA',en:'VELA private catamaran',dth:'เหมาลำเรือ 2 ท้อง นิ่ง ไม่เมาเรือ ขึ้นเรือจากท่าของรีสอร์ท ล่องเรือรอบเกาะ เล่นน้ำ ดูปลานีโม่ 5 ชั่วโมง วันละ 2 รอบ มีห้องน้ำและฝักบัวน้ำจืดบนเรือ แขกธันย่ารับฟรี Signature Platter',den:'A stable twin-hull boat, boarding from our own pier. Five hours of island hopping, swimming and clownfish (Nemo) spotting, two trips a day, with a toilet and fresh-water shower on board. Tanya guests get a free Signature Platter.',img:'act-vela.jpg',link:'vela/',lth:'ดูรายละเอียดและจองเรือ',len:'View and book VELA',feat:1},
- {tag:'Snorkeling',img:'act-snorkel.jpg',th:'ท่องเที่ยวดำน้ำ',en:'Snorkelling',dth:'ชมปะการังและฝูงปลาที่เกาะขามและเกาะแสมสาร ออกจากรีสอร์ทได้ในไม่กี่นาที',den:'Coral and reef fish around Koh Kham and Koh Samaesarn, minutes from the resort.'},
- {tag:'Windsurf',img:'act-windsurf.jpg',pos:'center 30%',th:'วินด์เซิร์ฟ',en:'Windsurfing',dth:'เล่นลมริมหาดแสมสาร ทั้งคนอยากลองและคนที่เล่นเป็นแล้ว',den:'Catch the Samaesarn breeze, for first-timers and riders alike.'},
+ {tag:'Sailing',img:'/act-sailing.jpg',pos:'center 40%',th:'เรือใบ และคอร์สเรียนเรือใบ',en:'Sailing and sailing courses',dth:'ร่วมกับ Samaesarn Sailing Academy มีครูดูแลใกล้ชิด เด็กเริ่มได้ตั้งแต่ 6 ขวบ มือใหม่เริ่มเล่นได้ภายใน 1 คอร์ส แพ็กเกจบ้านพัก 2 ท่าน + คอร์สเรือใบ 2,500 บาท/คืน',den:'With Samaesarn Sailing Academy and close instruction. Kids from age 6; beginners sail within one course. Stay for two + sailing course from 2,500 THB per night.'},
+ {tag:'Private trip',th:'เรือคาตามารันส่วนตัว VELA',en:'VELA private catamaran',dth:'เหมาลำเรือ 2 ท้อง นิ่ง ไม่เมาเรือ ขึ้นเรือจากท่าของรีสอร์ท ล่องเรือรอบเกาะ เล่นน้ำ ดูปลานีโม่ 5 ชั่วโมง วันละ 2 รอบ มีห้องน้ำและฝักบัวน้ำจืดบนเรือ แขกธันย่ารับฟรี Signature Platter',den:'A stable twin-hull boat, boarding from our own pier. Five hours of island hopping, swimming and clownfish (Nemo) spotting, two trips a day, with a toilet and fresh-water shower on board. Tanya guests get a free Signature Platter.',img:'/act-vela.jpg',link:'/vela/',lth:'ดูรายละเอียดและจองเรือ',len:'View and book VELA',feat:1},
+ {tag:'Snorkeling',img:'/act-snorkel.jpg',th:'ท่องเที่ยวดำน้ำ',en:'Snorkelling',dth:'ชมปะการังและฝูงปลาที่เกาะขามและเกาะแสมสาร ออกจากรีสอร์ทได้ในไม่กี่นาที',den:'Coral and reef fish around Koh Kham and Koh Samaesarn, minutes from the resort.'},
+ {tag:'Windsurf',img:'/act-windsurf.jpg',pos:'center 30%',th:'วินด์เซิร์ฟ',en:'Windsurfing',dth:'เล่นลมริมหาดแสมสาร ทั้งคนอยากลองและคนที่เล่นเป็นแล้ว',den:'Catch the Samaesarn breeze, for first-timers and riders alike.'},
  {tag:'Paddle board',th:'พายบอร์ด',en:'Paddle boarding',dth:'ยืนพายบนผิวน้ำช่วงเช้าที่ทะเลนิ่ง เหมาะกับมือใหม่และทุกวัย',den:'Glide across calm morning water. Easy for beginners and all ages.'},
  {tag:'Fishing',th:'ตกปลา ตกหมึกริมชายฝั่ง',en:'Shore fishing and squid fishing',dth:'ตกปลาและตกหมึกริมชายฝั่งหน้ารีสอร์ท มีคันเบ็ดให้เช่าคันละ 300 บาท',den:'Fish and catch squid from the shore in front of the resort. Rods for rent at 300 THB each.'},
  {tag:'BBQ',th:'ปิ้งย่างริมทะเล',en:'Beachside BBQ',dth:'มีเตาปิ้งย่างให้ใช้ริมหาด (ปิ้งย่างได้ งดทำครัวในบ้านพัก)',den:'Grills set up by the sand (grilling only, no indoor cooking).'},
- {tag:'Bar',img:'bar.jpg',th:'Blue Shore Bar',en:'Blue Shore Bar',dth:'ค็อกเทลและเครื่องดื่มริมทะเล สั่งได้จากที่นั่ง',den:'Cocktails and drinks by the sea, ordered from your seat.',link:'https://blueshore-bar.vercel.app/',lth:'ดูเมนูบาร์',len:'See the bar menu'}
+ {tag:'Bar',img:'/bar.jpg',th:'Blue Shore Bar',en:'Blue Shore Bar',dth:'ค็อกเทลและเครื่องดื่มริมทะเล สั่งได้จากที่นั่ง',den:'Cocktails and drinks by the sea, ordered from your seat.',link:'https://blueshore-bar.vercel.app/',lth:'ดูเมนูบาร์',len:'See the bar menu'}
 ];
 const sel=$('house'),fmtB=n=>n.toLocaleString('en-US')+T(' บาท',' THB');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let FIL='all';
+try{const g=new URLSearchParams(location.search).get('g');if(g)FIL='g:'+g}catch(e){}
+const SIZES=[['s2',T0('สำหรับ 2 ท่าน','For 2'),h=>h.cap<=2],['s6',T0('3–6 ท่าน','3–6 guests'),h=>h.cap>2&&h.cap<=6],['s7',T0('กลุ่มใหญ่ 7 ท่านขึ้นไป','Groups of 7+'),h=>h.cap>6]];
+function T0(a,b){return [a,b]}
+function passF(h){if(FIL==='all')return true;if(FIL.startsWith('g:'))return h.gth===FIL.slice(2);const z=SIZES.find(x=>x[0]===FIL);return z?z[2](h):true}
+function groups(){const o=[];HOUSES.filter(h=>h.status!=='hidden').forEach(h=>{let g=o.find(x=>x.th===h.gth);if(!g){g={th:h.gth,en:h.gen||h.gth,list:[]};o.push(g)}g.list.push(h)});return o}
+function drawGroups(){
+  const box=$('grpList');if(!box)return;
+  box.innerHTML=groups().map(g=>{const op=g.list.filter(h=>h.status==='open'),rates=op.map(h=>h.rate).filter(Boolean),caps=g.list.map(h=>h.cap),ph=(g.list.find(h=>h.photos&&h.photos[0])||{photos:[]}).photos[0];
+    const n=g.list.length,soon=!op.length;
+    return `<a class="gcard" href="/rooms?g=${encodeURIComponent(g.th)}"><div class="gi" style="${ph?`background-image:url('${esc(ph)}')`:''}"></div><div class="gb"><h3>${esc(T(g.th,g.en))}</h3><span class="gm">${T(n+' ห้อง/หลัง · พักได้ '+Math.min(...caps)+'–'+Math.max(...caps)+' ท่าน',n+' rooms · sleeps '+Math.min(...caps)+'–'+Math.max(...caps))}</span>${soon?`<span class="gp">${T('เร็ว ๆ นี้','Coming soon')}</span>`:(rates.length?`<span class="gp">${T('เริ่มต้น ','From ')}${Math.min(...rates).toLocaleString('en-US')} ${T('บาท/คืน','THB/night')}</span>`:'')}<span class="go">${T('ดูห้องพัก →','View rooms →')}</span></div></a>`}).join('');
+}
+function drawFilter(){
+  const box=$('fil');if(!box)return;const gs=groups();
+  const items=[['all',T('ทั้งหมด','All')]].concat(gs.length>1?gs.map(g=>['g:'+g.th,T(g.th,g.en)]):[],SIZES.map(z=>[z[0],T(z[1][0],z[1][1])]));
+  box.innerHTML=items.map(([k,l])=>`<button type="button" data-f="${esc(k)}" aria-pressed="${k===FIL}">${esc(l)}</button>`).join('');
+}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#fil button');if(!b)return;FIL=b.dataset.f;render()});
 function render(){
   const cur=sel.value;
-  const vis=HOUSES.filter(h=>h.status!=='hidden');let lastG=null;
+  const vis=HOUSES.filter(h=>h.status!=='hidden'&&passF(h));let lastG=null;
   $('houseList').innerHTML=vis.map(h=>{const g=T(h.gth,h.gen||h.gth);let head='';if(g!==lastG){lastG=g;head=`<h3 class="grp">${esc(g)}</h3>`}
     const ph=h.photos||[],soon=h.status==='soon';
     const label=`<span>${esc((h.en||h.th).split(' (')[0].split(',')[0].toUpperCase())}</span>`;
@@ -314,7 +382,9 @@ function render(){
     return head+`<article class="house${soon?' soon':''}"><div class="ph${ph.length>1?' more':''}" data-h="${esc(h.id)}" data-i="0">${ph[0]?`<img src="${esc(ph[0])}" style="object-position:${esc(h.pos||'center')}" alt="${esc(T(h.th,h.en||h.th))}" loading="lazy" onerror="this.remove()">`:''}${ph.length>1?`<b class="cnt">1/${ph.length}</b>`:''}${label}</div><div class="bd"><h3>${esc(T(h.th,h.en||h.th))}</h3>${h.rate&&!soon?`<div class="price">${h.rate.toLocaleString('en-US')} <small>${T('บาท / คืน','THB / night')}</small></div>`:''}<p class="meta">${T('พักได้ '+h.cap+' ท่าน · รวมอาหารเช้า','Sleeps '+h.cap+' · breakfast included')}</p>${desc?`<p class="desc">${esc(desc)}</p>`:''}${soon?`<span class="soonb">${T('เร็ว ๆ นี้','Coming soon')}</span>`:`<button type="button" data-id="${esc(h.id)}">${T('เลือกห้องนี้','Choose this room')}</button>`}</div></article>`}).join('');
   sel.innerHTML=HOUSES.filter(h=>h.status==='open').map(h=>`<option value="${esc(h.id)}">${esc(T(h.th,h.en||h.th))} · ${h.rate.toLocaleString('en-US')}</option>`).join('');
   if(cur)sel.value=cur;
-  $('actList').innerHTML=ACTS.map(a=>`<article class="exp${a.feat?' feat':''}">${a.img?`<img src="${esc(a.img)}" style="object-position:${a.pos||'center'}" alt="${esc(T(a.th,a.en))}" loading="lazy">`:''}<span class="tag">${esc(a.tag)}</span><h3>${esc(T(a.th,a.en))}</h3><p>${esc(T(a.dth,a.den))}</p>${a.link?`<a href="${esc(a.link)}">${esc(T(a.lth,a.len))} →</a>`:''}</article>`).join('');
+  const ICON={'Paddle board':'🏄','Fishing':'🎣','BBQ':'🔥'};
+  $('actList').innerHTML=ACTS.map(a=>`<article class="exp${a.feat?' feat':''}">${a.img?`<img class="ei" src="${esc(a.img)}" style="object-position:${a.pos||'center'}" alt="${esc(T(a.th,a.en))}" loading="lazy">`:`<div class="ei ic" aria-hidden="true">${ICON[a.tag]||'🌊'}</div>`}<div class="eb"><span class="tag">${esc(a.tag)}</span><h3>${esc(T(a.th,a.en))}</h3><p>${esc(T(a.dth,a.den))}</p>${a.link?`<a href="${esc(a.link)}">${esc(T(a.lth,a.len))} →</a>`:''}</div></article>`).join('');
+  drawGroups();drawFilter();
   drawMoments();
   update();
 }
@@ -380,7 +450,8 @@ function setLang(l,save){
 }
 document.querySelectorAll('.lang button').forEach(b=>b.addEventListener('click',()=>setLang(b.getAttribute('data-lang'),true)));
 let start='th';
-try{const q=new URLSearchParams(location.search).get('lang');start=q||localStorage.getItem('tanya-lang')||((navigator.language||'').slice(0,2)==='th'?'th':'en')}catch(e){}
+try{const q=new URLSearchParams(location.search).get('lang');if(q){localStorage.setItem('tanya-lang',q==='en'?'en':'th');const u=new URL(location.href);u.searchParams.delete('lang');history.replaceState(null,'',u.pathname+u.search+u.hash)}start=q||localStorage.getItem('tanya-lang')||((navigator.language||'').slice(0,2)==='th'?'th':'en')}catch(e){}
+document.querySelectorAll('.cats a[data-v]').forEach(a=>a.classList.toggle('on',a.dataset.v===(document.documentElement.classList.contains('v-rooms')?'rooms':'home')));
 setLang(start,false);
 }
 </script>

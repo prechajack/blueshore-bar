@@ -1,6 +1,24 @@
 {
   "redirects": [
-    { "source": "/admin", "destination": "https://blueshore-bar.vercel.app/tanya-admin", "permanent": false },
-    { "source": "/tanya-admin", "destination": "https://blueshore-bar.vercel.app/tanya-admin", "permanent": false }
+    {
+      "source": "/admin",
+      "destination": "https://blueshore-bar.vercel.app/tanya-admin",
+      "permanent": false
+    },
+    {
+      "source": "/tanya-admin",
+      "destination": "https://blueshore-bar.vercel.app/tanya-admin",
+      "permanent": false
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/rooms",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/rooms/",
+      "destination": "/index.html"
+    }
   ]
 }
