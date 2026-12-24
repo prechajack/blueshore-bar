@@ -72,7 +72,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;b
 <section class="card"><h2>ลงคิวเอง</h2>
   <div class="row"><div><label for="ad">วันที่</label><input type="date" id="ad"></div><div><label for="as">รอบ</label><select id="as"><option value="morning">รอบเช้า 08:00–13:00</option><option value="sunset">รอบบ่าย 13:30–18:30</option></select></div><div><label for="ag">จำนวน</label><select id="ag"></select></div></div>
   <div class="row"><div><label for="an">ชื่อลูกค้า</label><input id="an"></div><div><label for="ap">เบอร์</label><input id="ap" inputmode="tel"></div></div>
-  <div class="row"><div><label for="apt">มาจากพันธมิตร</label><select id="apt"></select></div><div><label for="apy">ใครเก็บเงิน</label><select id="apy"><option value="us">ลูกค้าจ่าย Blue Shore</option><option value="partner">พันธมิตรเก็บเอง</option></select></div></div>
+  <div class="row"><div><label for="apt">มาจากพันธมิตร</label><select id="apt"></select></div></div>
   <label for="ant">หมายเหตุ</label><input id="ant">
   <p class="err" id="aerr"></p><button id="abtn">บันทึก (ยืนยันคิว)</button>
 </section>
@@ -81,7 +81,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;b
 <div id="pc" hidden><section class="card"><h2>ค่าคอมพันธมิตร</h2>
   <label for="cm">เดือนที่เดินทาง</label><select id="cm"></select>
   <div id="ctab" style="margin-top:10px"></div>
-  <p class="hint">"เราค้างจ่าย" = ลูกค้าจ่ายเรา เราต้องจ่ายค่าคอมให้พันธมิตร · "พันธมิตรค้างโอน" = พันธมิตรเก็บเงินลูกค้า ต้องโอนยอดหลังหักค่าคอมให้เรา</p>
+  <p class="hint">กด "จ่ายแล้ว" ทีละทริป เลือกเงินสดหรือโอน ใส่หมายเหตุได้ พันธมิตรจะเห็นสถานะในหน้าของเขา</p>
 </section></div>
 
 <div id="pp" hidden><section class="card"><h2>พันธมิตร</h2><p class="hint">เฉพาะเจ้าของแก้ไขได้ ใส่ PIN เฉพาะตอนเพิ่มใหม่หรือเปลี่ยนรหัส · ลิงก์ให้พันธมิตร: <b>blueshore-bar.vercel.app/partner</b> · หรือให้พันธมิตรแอดไลน์ @770nmsyh แล้วพิมพ์ <b>ผูกบัญชี เบอร์โทร</b> จากนั้นกดอนุมัติที่นี่</p>
@@ -126,21 +126,24 @@ document.addEventListener('click',function(e){var b=e.target.closest('button');i
   if(b.dataset.ok)api('trip-save',{id:b.dataset.ok,status:'confirmed'}).then(load).catch(function(x){alert(x.message)});
   if(b.dataset.cx&&confirm('ยกเลิกการจองนี้? คิวจะกลับมาว่าง'))api('trip-save',{id:b.dataset.cx,status:'cancelled'}).then(load).catch(function(x){alert(x.message)});
   if(b.dataset.bl){var p=b.dataset.bl.split('|'),on=b.dataset.on==='1',r=on?prompt('เหตุผลที่ปิดรอบ','เรือซ่อม/สภาพอากาศ'):'';if(on&&r===null)return;api('trip-block',{date:p[0],slot:p[1],closed:on,reason:r}).then(load).catch(function(x){alert(x.message)})}
+  if(b.dataset.pm){var q=b.dataset.pm.split('|');var note=prompt('หมายเหตุ (ไม่บังคับ) เช่น จ่ายสดที่ท่าเรือ','');if(note===null)return;api('trip-save',{id:q[0],paid:true,payMethod:q[1],payNote:note}).then(load).catch(function(x){alert(x.message)})}
+  if(b.dataset.up&&confirm('เปลี่ยนเป็นยังไม่จ่าย?'))api('trip-save',{id:b.dataset.up,paid:false,payNote:''}).then(load).catch(function(x){alert(x.message)});
   if(b.dataset.pay){var q=b.dataset.pay.split('|');var ids=D.trips.filter(function(t){return t.partner===q[0]&&t.date.slice(0,7)===q[1]&&t.status==='confirmed'&&!t.paid}).map(function(t){return t.id});if(!ids.length||!confirm('ทำเครื่องหมายเคลียร์ยอด '+ids.length+' ทริป?'))return;ids.reduce(function(pr,id){return pr.then(function(){return api('trip-save',{id:id,paid:true})})},Promise.resolve()).then(load)}
   if(b.dataset.lk)api('line-link',{uid:b.dataset.lk,approve:b.dataset.ap==='1'}).then(load).catch(function(x){alert(x.message)});
   if(b.dataset.ul&&confirm('ยกเลิกการผูกไลน์ของพันธมิตรนี้?'))api('line-unlink',{partner:b.dataset.ul}).then(load).catch(function(x){alert(x.message)});
   if(b.dataset.pdel!=null){P2.splice(+b.dataset.pdel,1);plist(true)}
 });
-$('abtn').onclick=function(){$('aerr').textContent='';api('trip-save',{date:$('ad').value,slot:$('as').value,guests:+$('ag').value,name:$('an').value,phone:$('ap').value,note:$('ant').value,partner:$('apt').value,payer:$('apy').value}).then(function(j){
+$('abtn').onclick=function(){$('aerr').textContent='';api('trip-save',{date:$('ad').value,slot:$('as').value,guests:+$('ag').value,name:$('an').value,phone:$('ap').value,note:$('ant').value,partner:$('apt').value,payer:'us'}).then(function(j){
   if(j.trip.partner)fetch('https://tanyaseaview.vercel.app/api/trip-notify?id='+j.trip.id).catch(function(){});
   $('an').value=$('ap').value=$('ant').value='';$('aerr').innerHTML='<span class="ok">บันทึกแล้ว ✓</span>';load()}).catch(function(x){$('aerr').textContent=x.message})};
 $('cm').onchange=comm;
-function comm(){var m=$('cm').value,rows='',T=[0,0,0,0];
-  D.partners.forEach(function(p){var ts=D.trips.filter(function(t){return t.partner===p.id&&t.status==='confirmed'&&t.date.slice(0,7)===m});if(!ts.length)return;
-    var c=0,we=0,they=0;ts.forEach(function(t){c+=t.commission;if(!t.paid){if(t.payer==='partner')they+=t.total-t.commission;else we+=t.commission}});
-    T[0]+=ts.length;T[1]+=c;T[2]+=we;T[3]+=they;
-    rows+='<tr><td>'+esc(p.name)+'</td><td>'+ts.length+'</td><td>'+fmt(c)+'</td><td>'+fmt(we)+'</td><td>'+fmt(they)+'</td><td>'+(we||they?'<button class="ghost act" data-pay="'+p.id+'|'+m+'" style="min-height:30px;padding:2px 10px;font-size:12px">เคลียร์แล้ว</button>':'✅')+'</td></tr>'});
-  $('ctab').innerHTML=rows?'<table><tr><th>พันธมิตร</th><th>ทริป</th><th>ค่าคอม</th><th>เราค้างจ่าย</th><th>พันธมิตรค้างโอน</th><th></th></tr>'+rows+'<tr><th>รวม</th><th>'+T[0]+'</th><th>'+fmt(T[1])+'</th><th>'+fmt(T[2])+'</th><th>'+fmt(T[3])+'</th><th></th></tr></table>':'<p class="hint">ยังไม่มีทริปจากพันธมิตรในเดือนนี้</p>'}
+var PM={cash:'เงินสด',transfer:'โอน',other:'อื่น ๆ'};
+function comm(){var m=$('cm').value,h='',T=[0,0,0];
+  D.partners.forEach(function(p){var ts=D.trips.filter(function(t){return t.partner===p.id&&t.status==='confirmed'&&t.date.slice(0,7)===m}).sort(function(a,b){return a.date<b.date?-1:1});if(!ts.length)return;
+    var c=0,pd=0;ts.forEach(function(t){c+=t.commission;if(t.paid)pd+=t.commission});T[0]+=ts.length;T[1]+=c;T[2]+=pd;
+    h+='<div class="trip"><b>'+esc(p.name)+'</b><small>'+ts.length+' ทริป · ค่าคอม '+fmt(c)+' · จ่ายแล้ว '+fmt(pd)+' · <b style="color:'+(c-pd?'#B3361A':'#1C7A3E')+'">ค้างจ่าย '+fmt(c-pd)+'</b></small><table>'+
+      ts.map(function(t){return '<tr><td>'+esc(t.date.slice(5))+' '+SL[t.slot]+'<br><small>'+esc(t.name)+' · '+t.guests+' ท่าน</small></td><td>'+fmt(t.commission)+'</td><td>'+(t.paid?'✅ '+(PM[t.payMethod]||'จ่ายแล้ว')+(t.payNote?'<br><small>'+esc(t.payNote)+'</small>':'')+' <button class="ghost" data-up="'+t.id+'" style="min-height:26px;padding:1px 8px;font-size:12px">ยกเลิก</button>':'<button data-pm="'+t.id+'|cash" style="min-height:30px;padding:2px 10px;font-size:12px">จ่ายสด</button> <button data-pm="'+t.id+'|transfer" style="min-height:30px;padding:2px 10px;font-size:12px">โอนแล้ว</button>')+'</td></tr>'}).join('')+'</table></div>'});
+  $('ctab').innerHTML=h?h+'<p class="hint" style="margin-top:10px"><b>รวมเดือนนี้:</b> '+T[0]+' ทริป · ค่าคอม '+fmt(T[1])+' · จ่ายแล้ว '+fmt(T[2])+' · ค้างจ่าย '+fmt(T[1]-T[2])+'</p>':'<p class="hint">ยังไม่มีทริปจากพันธมิตรในเดือนนี้</p>'}
 var P2=null;
 function links(){var L=D.links||[];$('links').innerHTML=L.length?'<div class="card" style="background:#FFF9E0;margin:0 0 10px"><b>คำขอผูกไลน์</b>'+L.map(function(l){return '<div class="trip">'+esc(pn(l.partner))+' ← LINE: '+esc(l.name||l.uid.slice(0,8))+'<div class="act row" style="margin-top:6px"><button data-lk="'+l.uid+'" data-ap="1">อนุมัติ</button><button class="del" data-lk="'+l.uid+'" data-ap="0">ปฏิเสธ</button></div></div>'}).join('')+'</div>':''}
 function plist(keep){links();if(!keep)P2=D.partners.map(function(p){return Object.assign({},p,{pin:''})});

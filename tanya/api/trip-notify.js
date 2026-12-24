@@ -21,9 +21,7 @@ export default async function handler(req, res) {
   const thDate = new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('th-TH', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
   const extra = Math.max(0, t.guests - 8);
   const who = t.source === 'partner' ? `🤝 จองโดยพันธมิตร: ${partnerName}` : `🧑‍💼 แอดมินลงคิว${partnerName ? ` (พันธมิตร: ${partnerName})` : ''}`;
-  const money = !t.partner ? '' : t.payer === 'partner'
-    ? `💵 พันธมิตรเก็บเงินลูกค้า → โอนให้ Blue Shore ${baht(t.total - t.commission)} (หักค่าคอม ${baht(t.commission)})`
-    : `💵 ลูกค้าจ่าย Blue Shore → ค่าคอมพันธมิตร ${baht(t.commission)}`;
+  const money = t.partner ? `💵 ค่าคอมพันธมิตร ${baht(t.commission)}` : '';
   const text = [
     '✅ ปิดคิวแล้ว Blue Shore', who,
     `วันที่: ${thDate}`, `รอบ: ${SLOTS[t.slot] || t.slot}`,

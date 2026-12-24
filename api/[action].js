@@ -340,7 +340,8 @@ export default async function handler(req, res) {
             if (body.status === 'confirmed' && t.status !== 'confirmed') t._ann = 1;
             t.status = body.status;
           }
-          if ('paid' in body) t.paid = !!body.paid;
+          if ('paid' in body) { t.paid = !!body.paid; t.payMethod = t.paid ? (['cash', 'transfer', 'other'].includes(body.payMethod) ? body.payMethod : (t.payMethod || 'transfer')) : ''; t.paidAt = t.paid ? Date.now() : 0; }
+          if ('payNote' in body) t.payNote = String(body.payNote || '').slice(0, 120);
           if (body.payer === 'us' || body.payer === 'partner') t.payer = body.payer;
           if ('partner' in body) { const p = partners.find(x => x.id === body.partner); t.partner = p ? p.id : ''; t.commission = commFor(p, t.guests); if (!p) t.payer = 'us'; }
           if ('note' in body) t.note = String(body.note || '').slice(0, 300);
@@ -493,7 +494,7 @@ export default async function handler(req, res) {
             const t = tripFrom({ date: st.date, slot: st.slot, guests: g, name, phone });
             if (t.error) { await vReply(e.replyToken, '⚠️ ' + t.error + '\nพิมพ์ใหม่แบบนี้ครับ: 6 สมชาย 0812345678', [qrPost('ยกเลิก', 'cancel', 'ยกเลิก')]); continue; }
             await saveSt({ ...st, step: 'pay', g: t.guests, name: t.name, phone: t.phone });
-            await vReply(e.replyToken, `ตรวจข้อมูลครับ\n${thShort(t.date)} · ${TRIP_SLOTS[t.slot]}\n${t.guests} ท่าน · ${t.name} ${t.phone}\nยอดทริป ${baht(t.total)} (ลูกค้าชำระกับ Blue Shore)\nค่าคอมของคุณ ${baht(commFor(p, t.guests))}`,
+            await vReply(e.replyToken, `ตรวจข้อมูลครับ\n${thShort(t.date)} · ${TRIP_SLOTS[t.slot]}\n${t.guests} ท่าน · ${t.name} ${t.phone}\nยอดทริป ${baht(t.total)} · ค่าคอมของคุณ ${baht(commFor(p, t.guests))}`,
               [qrPost('✅ ยืนยันจอง', 'pay|us', 'ยืนยันจอง'), qrPost('ยกเลิก', 'cancel', 'ยกเลิก')]);
             continue;
           }
@@ -506,9 +507,9 @@ export default async function handler(req, res) {
             if (await slotBusy(trips, t.date, t.slot)) { await vReply(e.replyToken, `❌ เสียใจครับ ${thShort(t.date)} ${TRIP_SLOTS[t.slot]} เพิ่งไม่ว่าง\nเลือกวันอื่น หรือให้ Blue Shore โทรกลับครับ`, [QR.pick, QR.call]); continue; }
             const trip = { ...t, id: newId(), source: 'partner', partner: p.id, payer, commission: commFor(p, t.guests), status: 'confirmed', paid: false, at: Date.now(), by: p.name + ' (LINE)', notified: true };
             await saveTrips([...trips, trip]);
-            const money = payer === 'partner' ? `คุณเก็บเงินลูกค้า ${baht(trip.total)} → โอนให้ Blue Shore ${baht(trip.total - trip.commission)}` : `ลูกค้าชำระ Blue Shore ${baht(trip.total)} · ค่าคอมคุณ ${baht(trip.commission)}`;
+            const money = `ยอดทริป ${baht(trip.total)} · ค่าคอมของคุณ ${baht(trip.commission)}\nรายละเอียดการชำระเงิน Blue Shore จะติดต่อกลับครับ`;
             await vReply(e.replyToken, `✅ จองและปิดคิวแล้ว\n${thShort(t.date)} · ${TRIP_SLOTS[t.slot]}\n${t.guests} ท่าน · ${t.name} ${t.phone}\n${money}\n🎁 โปรเปิดตัว: ฟรีเซ็ตอาหาร 1,000.-`, [QR.pick, QR.call]);
-            await vPush(vOwners(), `✅ ปิดคิวแล้ว Blue Shore\n🤝 จองโดยพันธมิตร (ทางไลน์): ${p.name}\nวันที่: ${thShort(t.date)}\nรอบ: ${TRIP_SLOTS[t.slot]}\nจำนวน: ${t.guests} ท่าน · ยอด ${baht(t.total)}\n💵 ${payer === 'partner' ? 'พันธมิตรเก็บเงิน → โอนให้เรา ' + baht(t.total - t.commission) : 'ลูกค้าจ่าย Blue Shore · ค่าคอม ' + baht(t.commission)}\nลูกค้า: ${t.name} ${t.phone}`);
+            await vPush(vOwners(), `✅ ปิดคิวแล้ว Blue Shore\n🤝 จองโดยพันธมิตร (ทางไลน์): ${p.name}\nวันที่: ${thShort(t.date)}\nรอบ: ${TRIP_SLOTS[t.slot]}\nจำนวน: ${t.guests} ท่าน · ยอด ${baht(t.total)}\n💵 ค่าคอมพันธมิตร ${baht(trip.commission)}\nลูกค้า: ${t.name} ${t.phone}`);
             await announceClosed(trip, uid);
             continue;
           }
