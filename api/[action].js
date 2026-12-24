@@ -138,6 +138,7 @@ const expTotal = (e, price) => e ? (e.food || 0) + Math.round(((e.fuel1 || 0) + 
 
 // ---------- staff: summary & fuel by LINE chat ----------
 async function staffCmd(e, key, txt, pb) {
+  if (pb === 'menu|sum') { txt = 'สรุป'; pb = ''; } else if (pb === 'menu|fuel') { txt = 'น้ำมัน'; pb = ''; }
   let by = 'LINE';
   const who = async () => { try {
     const g = e.source?.groupId, u = e.source?.userId, tok = env('BLUESHORE_LINE_TOKEN') || env('VELA_LINE_TOKEN');
@@ -482,7 +483,7 @@ export default async function handler(req, res) {
       case 'trips': {
         if (!need(req, res)) return;
         const [trips, blocks, partners] = await Promise.all([getSetting('bs_trips', []), getSetting('bs_blocks', {}), getSetting('bs_partners', [])]);
-        return send(res, 200, { trips, blocks, partners: partners.map(({ pin_hash, ...p }) => p), links: await getSetting('bs_line_links', []) });
+        return send(res, 200, { trips, blocks, partners: partners.map(({ pin_hash, ...p }) => p), links: await getSetting('bs_line_links', []), staffLine: await getSetting('bs_staff_line', []) });
       }
       case 'trip-save': {
         const s = need(req, res); if (!s) return;
@@ -581,11 +582,13 @@ export default async function handler(req, res) {
           const uid = e.source?.userId;
           // ---- staff commands: in the Blue Shore team group, or the owner's own chat ----
           const ownerIds = vOwners().filter(x => x.startsWith('U'));
-          if ((gid && gid === VGROUP()) || (!gid && uid && ownerIds.includes(uid))) {
+          const staffIds = (await getSetting('bs_staff_line', [])).map(x => x.uid);
+          if ((gid && gid === VGROUP()) || (!gid && uid && (ownerIds.includes(uid) || staffIds.includes(uid)))) {
             const stxt = e.type === 'message' && e.message?.type === 'text' ? String(e.message.text || '').trim() : '';
             const spb = e.type === 'postback' ? String(e.postback?.data || '') : '';
             if (await staffCmd(e, uid || gid, stxt, spb)) continue;
             if (gid) continue;
+            if (stxt && staffIds.includes(uid)) { await vReply(e.replyToken, 'เมนูทีม Blue Shore 🛥️\nกดปุ่มด้านล่าง หรือพิมพ์ "สรุป"', [qrPost('📝 สรุปรอบ', 'menu|sum', 'สรุป'), qrPost('⛽ เช็กน้ำมัน', 'menu|fuel', 'น้ำมัน'), qrPost('⛽ เติมเต็ม', 'fillfull', 'เติมเต็มทั้ง 2 ถัง')]); continue; }
           }
           if (!uid || gid) continue;
           const isText = e.type === 'message' && e.message?.type === 'text';
@@ -593,6 +596,20 @@ export default async function handler(req, res) {
           const txt = isText ? String(e.message.text || '').trim() : '';
           const partners = await getSetting('bs_partners', []);
           const p = partners.find(x => x.active && (x.line || []).includes(uid));
+          const sm = txt.match(/^ผูก(?:บัญชี)?พนักงาน\s*([\d\s-]{9,})$/);
+          if (sm) {
+            const phone = sm[1].replace(/\D/g, '');
+            const { data: u } = await db.from('users').select('phone,name,role').eq('phone', phone).maybeSingle();
+            if (!u) { await vReply(e.replyToken, 'ไม่พบเบอร์นี้ในระบบพนักงาน กรุณาให้เจ้าของเพิ่มเบอร์ในหน้าพนักงานก่อนครับ'); continue; }
+            let name = '';
+            try { const pr = await fetch('https://api.line.me/v2/bot/profile/' + uid, { headers: { Authorization: 'Bearer ' + (env('BLUESHORE_LINE_TOKEN') || env('VELA_LINE_TOKEN')) } }); name = (await pr.json()).displayName || ''; } catch {}
+            const links = (await getSetting('bs_line_links', [])).filter(x => x.uid !== uid);
+            links.push({ uid, name, type: 'staff', staff: u.name, phone, at: Date.now() });
+            await setSetting('bs_line_links', links.slice(-50));
+            await vReply(e.replyToken, `ส่งคำขอผูกไลน์พนักงาน "${u.name}" แล้ว ✅\nรอเจ้าของอนุมัติ แล้วจะแจ้งกลับทางนี้ครับ`);
+            await vPush(vOwnerOnly(), `🔗 คำขอผูกไลน์พนักงาน\n${u.name} (${phone}) ← LINE: ${name || uid.slice(0, 8)}\nอนุมัติที่ https://blueshore-bar.vercel.app/trips (แท็บพันธมิตร)`);
+            continue;
+          }
           const m = txt.match(/^ผูกบัญชี(?:พันธมิตร)?\s*([\d\s-]{9,})$/);
           if (m) {
             const phone = m[1].replace(/\D/g, ''), cand = partners.find(x => x.active && x.phone === phone);
@@ -686,7 +703,12 @@ export default async function handler(req, res) {
         const links = await getSetting('bs_line_links', []);
         if (req.method === 'GET') return send(res, 200, { links });
         const l = links.find(x => x.uid === body.uid); if (!l) return fail(res, 404, 'ไม่พบคำขอ');
-        if (body.approve) {
+        if (body.approve && l.type === 'staff') {
+          const sl = (await getSetting('bs_staff_line', [])).filter(x => x.uid !== l.uid);
+          sl.push({ uid: l.uid, name: l.name, staff: l.staff, phone: l.phone, at: Date.now() });
+          await setSetting('bs_staff_line', sl);
+          await vPush([l.uid], `✅ ผูกไลน์พนักงาน "${l.staff}" เรียบร้อย\nสรุปรอบในแชทนี้ได้เลย พิมพ์ "สรุป" หรือกดเมนู\n• สรุปเช้า 10 = น้ำมัน 10 ลิตร/เครื่อง\n• เติม 80 / เติมเต็ม\n• น้ำมัน = เช็กน้ำมันคงเหลือ`);
+        } else if (body.approve) {
           const partners = await getSetting('bs_partners', []), p = partners.find(x => x.id === l.partner);
           if (!p) return fail(res, 404, 'ไม่พบพันธมิตร');
           partners.forEach(x => { x.line = (x.line || []).filter(u => u !== l.uid); });
@@ -699,6 +721,7 @@ export default async function handler(req, res) {
       }
       case 'line-unlink': {
         if (!need(req, res, 'owner')) return;
+        if (body.staffUid) { await setSetting('bs_staff_line', (await getSetting('bs_staff_line', [])).filter(x => x.uid !== body.staffUid)); return send(res, 200, { ok: true }); }
         const partners = await getSetting('bs_partners', []), p = partners.find(x => x.id === body.partner);
         if (p) { p.line = []; await setSetting('bs_partners', partners); }
         return send(res, 200, { ok: true });
