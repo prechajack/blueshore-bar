@@ -121,7 +121,7 @@ function load(){
 }
 function list(){
   var ts=me.trips.slice().sort(function(a,b){return a.date<b.date?1:-1});
-  $('list').innerHTML=ts.length?ts.map(function(t){return '<div class="trip"><b>'+esc(t.date)+' · '+SL[t.slot][0]+'</b><span class="pill '+t.status+'">'+ST[t.status]+'</span><small>'+esc(t.name)+' · '+t.guests+' ท่าน · '+fmt(t.total)+'</small><small>'+(t.payer==='partner'?'เราเก็บเงินเอง → โอนให้ Blue Shore '+fmt(t.total-t.commission):'ลูกค้าจ่าย Blue Shore')+' · ค่าคอม '+fmt(t.commission)+(t.paid?' · ✅ เคลียร์ยอดแล้ว':'')+'</small></div>'}).join(''):'<p class="hint">ยังไม่มีการจอง</p>';
+  $('list').innerHTML=ts.length?ts.map(function(t){return '<div class="trip"><b>'+esc(t.date)+' · '+SL[t.slot][0]+'</b><span class="pill '+t.status+'">'+ST[t.status]+'</span><small>'+esc(t.name)+' · '+t.guests+' ท่าน · '+fmt(t.total)+'</small><small>ค่าคอม '+fmt(t.commission)+(t.status!=='confirmed'?'':t.paid?' · ✅ ได้รับแล้ว'+(PM[t.payMethod]?' ('+PM[t.payMethod]+')':''):' · ⏳ รอรับ')+'</small></div>'}).join(''):'<p class="hint">ยังไม่มีการจอง</p>';
   var ms={};me.trips.forEach(function(t){ms[t.date.slice(0,7)]=1});var keys=Object.keys(ms).sort().reverse();var cm=t0.slice(0,7);if(keys.indexOf(cm)<0)keys.unshift(cm);
   var cur=$('mon').value||cm;$('mon').innerHTML=keys.map(function(k){return '<option'+(k===cur?' selected':'')+'>'+k+'</option>'}).join('');summ();
 }
