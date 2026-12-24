@@ -118,9 +118,9 @@ async function recordExp(id, inp, by) {
 function fuelFill(f, a, b, cost, by) {
   const N = v => Math.max(0, Math.round((Number(v) || 0) * 10) / 10);
   const x1 = a === 'full' ? f.cap1 - f.l1 : N(a), x2 = a === 'full' ? f.cap2 - f.l2 : N(b);
-  f.l1 = Math.min(f.cap1, f.l1 + x1); f.l2 = Math.min(f.cap2, f.l2 + x2);
-  f.log = [...(f.log || []), { at: Date.now(), type: 'fill', l1: Math.round(x1), l2: Math.round(x2), cost: N(cost), by }].slice(-200);
-  return [x1, x2];
+  const b1 = f.l1, b2 = f.l2; f.l1 = Math.min(f.cap1, f.l1 + x1); f.l2 = Math.min(f.cap2, f.l2 + x2); const r1 = f.l1 - b1, r2 = f.l2 - b2;
+  f.log = [...(f.log || []), { at: Date.now(), type: 'fill', l1: Math.round(r1), l2: Math.round(r2), cost: N(cost), by }].slice(-200);
+  return [r1, r2];
 }
 function expText(t, st) {
   const e = t.exp, lit = (e.fuel1 || 0) + (e.fuel2 || 0), fuel = Math.round(lit * (e.fuelPrice || 0)), oth = (e.other || []).reduce((a, o) => a + o.a, 0), cost = (e.food || 0) + fuel + oth;
@@ -157,6 +157,22 @@ async function staffCmd(e, key, txt, pb) {
     await vReply(e.replyToken, `✅ บันทึก${t.slot === 'morning' ? 'รอบเช้า' : 'รอบบ่าย'} ${thShort(t.date)}\nน้ำมัน ${x.fuel1 === x.fuel2 ? x.fuel1 + ' ล./เครื่อง' : x.fuel1 + ' + ' + x.fuel2 + ' ล.'}${oth ? ' · ' + oth : ''}\nสรุปรวมแจ้งเวลา 19:00 ครับ`);
     return true;
   };
+  const st = states[key];
+  const EXTRA = { ice: ['🧊 น้ำแข็ง', [50, 100, 150, 200]], food: ['🍱 อาหาร', [200, 500, 699, 1000]], drink: ['🥤 เครื่องดื่ม', [100, 200, 300, 500]] };
+  const fuelMenu = async (t) => {
+    const f = await getFuel(), fs = fuelStatus(trips, f), a = Math.max(1, Math.round(fs.a1));
+    const opts = [...new Set([a - 2, a, a + 2, a + 4].filter(x => x > 0))];
+    await setSt({ trip: t.id, step: 'fuel', other: [] });
+    await vReply(e.replyToken, `${thShort(t.date)} ${TRIP_SLOTS[t.slot]} · ${t.name}\n⛽ รอบนี้ใช้น้ำมันกี่ลิตร/เครื่อง?\n(กดปุ่ม หรือพิมพ์ตัวเลข)`,
+      [...opts.map(x => qrPost(`${x} ล.${x === a ? ' (ปกติ)' : ''}`, 'sf|' + x, `น้ำมัน ${x} ลิตร/เครื่อง`)), qrPost('ยกเลิก', 'sc', 'ยกเลิก')]);
+    return true;
+  };
+  const extraMenu = async (v) => {
+    const list = (v.other || []).map(o => `• ${o.n} ${baht(o.a)}`).join('\n');
+    await vReply(e.replyToken, `⛽ น้ำมัน ${v.fuel} ล./เครื่อง · 🍱 เซ็ตอาหาร (อัตโนมัติ)\n${list ? list + '\n' : ''}\nมีค่าใช้จ่ายอื่นไหม? กดเลือก หรือกด ✅ บันทึก`,
+      [qrPost('✅ บันทึก', 'sd', 'บันทึก'), ...Object.entries(EXTRA).map(([k, [l]]) => qrPost(l, 'se|' + k, l)), qrPost('✏️ อื่น ๆ', 'se|other', 'อื่น ๆ'), qrPost('ยกเลิก', 'sc', 'ยกเลิก')]);
+    return true;
+  };
   const m = txt.match(/^สรุป\s*(เช้า|บ่าย)?\s*(.*)$/s);
   if (m) {
     const want = m[1] === 'เช้า' ? 'morning' : m[1] === 'บ่าย' ? 'sunset' : '';
@@ -165,13 +181,36 @@ async function staffCmd(e, key, txt, pb) {
     const t = cand.find(x => !x.exp) || cand[0];
     const inp = parse(m[2] || '');
     if (want && inp) return save(t, inp);
-    if (want) { await setSt({ trip: t.id }); await vReply(e.replyToken, `${thShort(t.date)} ${TRIP_SLOTS[t.slot]} · ${t.name}\nพิมพ์น้ำมันที่ใช้ (ลิตร/เครื่อง) เช่น  10`); return true; }
-    await vReply(e.replyToken, 'เลือกรอบที่จะสรุปครับ\n\n' + help, cand.slice(0, 4).map(x => qrPost(`${x.date === d0 ? '' : 'เมื่อวาน '}${x.slot === 'morning' ? 'เช้า' : 'บ่าย'}${x.exp ? ' ✓' : ''}`, 'sx|' + x.id, 'สรุปรอบ' + (x.slot === 'morning' ? 'เช้า' : 'บ่าย'))));
+    if (want) return fuelMenu(t);
+    if (!want && cand.length === 1 && !inp) return fuelMenu(cand[0]);
+    await vReply(e.replyToken, 'เลือกรอบที่จะสรุปครับ', cand.slice(0, 4).map(x => qrPost(`${x.date === d0 ? '' : 'เมื่อวาน '}${x.slot === 'morning' ? 'เช้า' : 'บ่าย'}${x.exp ? ' ✓' : ''}`, 'sx|' + x.id, 'สรุปรอบ' + (x.slot === 'morning' ? 'เช้า' : 'บ่าย'))));
     return true;
   }
-  if (pb.startsWith('sx|')) { const t = trips.find(x => x.id === pb.slice(3)); if (!t) return true; await setSt({ trip: t.id }); await vReply(e.replyToken, `${thShort(t.date)} ${TRIP_SLOTS[t.slot]} · ${t.name}\nพิมพ์น้ำมันที่ใช้ (ลิตร/เครื่อง) เช่น  10\n(ค่าใช้จ่ายอื่นพิมพ์ต่อท้าย เช่น 10 น้ำแข็ง 100)`); return true; }
-  const st = states[key];
-  if (st && st.trip && /^\s*\d/.test(txt)) { const inp = parse(txt); const t = trips.find(x => x.id === st.trip); if (inp && t) return save(t, inp); }
+  if (pb === 'sc') { await setSt(null); await vReply(e.replyToken, 'ยกเลิกแล้วครับ'); return true; }
+  if (pb.startsWith('sx|')) { const t = trips.find(x => x.id === pb.slice(3)); return t ? fuelMenu(t) : true; }
+  if (st && st.step === 'fuel' && (pb.startsWith('sf|') || /^\s*\d+(\.\d+)?\s*$/.test(txt))) {
+    const v = { ...st, fuel: Number(pb.startsWith('sf|') ? pb.slice(3) : txt), step: 'extra' }; await setSt(v); return extraMenu(v);
+  }
+  if (st && st.step === 'extra' && pb.startsWith('se|')) {
+    const k = pb.slice(3);
+    if (k === 'other') { await setSt({ ...st, step: 'amt', item: 'other' }); await vReply(e.replyToken, 'พิมพ์ชื่อรายการและจำนวนเงิน เช่น\nค่าจอดรถ 100'); return true; }
+    const [l, amts] = EXTRA[k] || []; if (!l) return true;
+    await setSt({ ...st, step: 'amt', item: k });
+    await vReply(e.replyToken, `${l} เท่าไหร่? (กดปุ่ม หรือพิมพ์ตัวเลข)`, [...amts.map(a => qrPost(`${a} บาท`, 'sa|' + a, `${l} ${a}`)), qrPost('ย้อนกลับ', 'sb', 'ย้อนกลับ')]);
+    return true;
+  }
+  if (st && st.step === 'amt' && pb === 'sb') { const v = { ...st, step: 'extra' }; await setSt(v); return extraMenu(v); }
+  if (st && st.step === 'amt' && (pb.startsWith('sa|') || txt)) {
+    let item;
+    if (st.item === 'other') { const mm = txt.match(/^(.*?)\s*(\d+(?:\.\d+)?)\s*(?:บาท)?$/); if (!mm || !mm[1].trim()) { await vReply(e.replyToken, 'พิมพ์แบบนี้ครับ: ค่าจอดรถ 100'); return true; } item = { n: mm[1].trim().slice(0, 40), a: +mm[2] }; }
+    else { const a = pb.startsWith('sa|') ? +pb.slice(3) : Number((txt.match(/\d+(?:\.\d+)?/) || [])[0]); if (!a) { await vReply(e.replyToken, 'พิมพ์เป็นตัวเลขครับ เช่น 100'); return true; } item = { n: EXTRA[st.item][0].replace(/^\S+\s/, ''), a }; }
+    const v = { ...st, step: 'extra', other: [...(st.other || []), item] }; await setSt(v); return extraMenu(v);
+  }
+  if (st && st.step === 'extra' && pb === 'sd') {
+    const t = trips.find(x => x.id === st.trip); if (!t) { await setSt(null); return true; }
+    return save(t, { fuel1: st.fuel, fuel2: st.fuel, other: st.other || [], food: '' });
+  }
+  if (st && st.trip && !st.step && /^\s*\d/.test(txt)) { const inp = parse(txt); const t = trips.find(x => x.id === st.trip); if (inp && t) return save(t, inp); }
   if (/^เติม/.test(txt) || pb === 'fillfull') {
     const f = await getFuel();
     let r;
