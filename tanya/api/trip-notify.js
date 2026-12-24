@@ -32,9 +32,9 @@ export default async function handler(req, res) {
     '🎁 โปรเปิดตัว: ฟรีเซ็ตอาหาร 1,000.-',
   ].filter(Boolean).join('\n');
 
-  const token = env('VELA_LINE_TOKEN');
-  const GROUP = env('VELA_LINE_GROUP') || 'C765a85e6835dbd5785e18c85e099cada';
-  const to = [...new Set([...env('VELA_LINE_TO').split(','), GROUP].map(s => s.trim()).filter(Boolean))];
+  const token = (env('BLUESHORE_LINE_TOKEN') || env('VELA_LINE_TOKEN'));
+  const GROUP = (env('BLUESHORE_LINE_GROUP') || env('VELA_LINE_GROUP')) || 'C765a85e6835dbd5785e18c85e099cada';
+  const to = [...new Set([...(env('BLUESHORE_LINE_TO') || env('VELA_LINE_TO')).split(','), GROUP].map(s => s.trim()).filter(Boolean))];
   if (!token) return done(503, { error: 'no token' });
   await Promise.all(to.map(x => fetch('https://api.line.me/v2/bot/message/push', {
     method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },

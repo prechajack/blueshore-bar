@@ -11,21 +11,21 @@ const readRaw = req => new Promise((ok, bad) => {
 });
 const api = (path, body) => fetch('https://api.line.me/v2/bot/message/' + path, {
   method: 'POST',
-  headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${env('VELA_LINE_TOKEN')}` },
+  headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${(env('BLUESHORE_LINE_TOKEN') || env('VELA_LINE_TOKEN'))}` },
   body: JSON.stringify(body),
 }).catch(() => null);
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') { res.statusCode = 200; return res.end('ok'); }
   const raw = await readRaw(req).catch(() => '');
-  const secret = env('VELA_LINE_SECRET');
+  const secret = (env('BLUESHORE_LINE_SECRET') || env('VELA_LINE_SECRET'));
   if (secret) {
     const sig = crypto.createHmac('sha256', secret).update(raw).digest('base64');
     if (sig !== req.headers['x-line-signature']) { res.statusCode = 401; return res.end('bad signature'); }
   }
   let body = {};
   try { body = JSON.parse(raw || '{}'); } catch { /* ignore */ }
-  const owners = env('VELA_LINE_TO').split(',').map(s => s.trim()).filter(s => s.startsWith('U'));
+  const owners = (env('BLUESHORE_LINE_TO') || env('VELA_LINE_TO')).split(',').map(s => s.trim()).filter(s => s.startsWith('U'));
   for (const ev of body.events || []) {
     const gid = ev.source && (ev.source.groupId || ev.source.roomId);
     if (ev.type === 'join' && gid) {

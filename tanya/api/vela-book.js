@@ -75,10 +75,10 @@ export default async function handler(req, res) {
     if (q.ok) ref = qj.id || '';
   } catch (e) { console.error('trip-request failed', e); }
   if (ref) text += `\n\n⏳ รอยืนยัน: https://blueshore-bar.vercel.app/trips`;
-  const token = env('VELA_LINE_TOKEN');
+  const token = (env('BLUESHORE_LINE_TOKEN') || env('VELA_LINE_TOKEN'));
   // กลุ่มไลน์ Blue Shore (ได้จาก webhook ตอนเชิญบอทเข้ากลุ่ม)
-  const GROUP = env('VELA_LINE_GROUP') || 'C765a85e6835dbd5785e18c85e099cada';
-  const to = [...new Set([...env('VELA_LINE_TO').split(','), GROUP].map(s => s.trim()).filter(Boolean))];
+  const GROUP = (env('BLUESHORE_LINE_GROUP') || env('VELA_LINE_GROUP')) || 'C765a85e6835dbd5785e18c85e099cada';
+  const to = [...new Set([...(env('BLUESHORE_LINE_TO') || env('VELA_LINE_TO')).split(','), GROUP].map(s => s.trim()).filter(Boolean))];
   if (!token || !to.length) {
     console.error('Blue Shore: missing VELA_LINE_TOKEN or VELA_LINE_TO');
     return send(res, 503, { error: 'ระบบแจ้งเตือนยังไม่ได้ตั้งค่า' });

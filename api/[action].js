@@ -46,10 +46,10 @@ async function saveTrips(list) {
 
 
 // ---------- Blue Shore LINE OA (@770nmsyh) ----------
-const VGROUP = () => env('VELA_LINE_GROUP') || 'C765a85e6835dbd5785e18c85e099cada';
-const vOwners = () => [...new Set([...env('VELA_LINE_TO').split(','), VGROUP()].map(x => x.trim()).filter(Boolean))];
+const VGROUP = () => (env('BLUESHORE_LINE_GROUP') || env('VELA_LINE_GROUP')) || 'C765a85e6835dbd5785e18c85e099cada';
+const vOwners = () => [...new Set([...(env('BLUESHORE_LINE_TO') || env('VELA_LINE_TO')).split(','), VGROUP()].map(x => x.trim()).filter(Boolean))];
 async function vCall(path, body) {
-  const token = env('VELA_LINE_TOKEN'); if (!token) return;
+  const token = (env('BLUESHORE_LINE_TOKEN') || env('VELA_LINE_TOKEN')); if (!token) return;
   await fetch('https://api.line.me/v2/bot/message/' + path, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: JSON.stringify(body) }).catch(() => null);
 }
 const vReply = (replyToken, text) => replyToken && vCall('reply', { replyToken, messages: [{ type: 'text', text: text.slice(0, 4900) }] });
@@ -411,7 +411,7 @@ export default async function handler(req, res) {
 
       case 'vela-line': {
         // LINE OA @770nmsyh webhook: group join, partner link requests, partner bookings by chat
-        const secret = env('VELA_LINE_SECRET');
+        const secret = (env('BLUESHORE_LINE_SECRET') || env('VELA_LINE_SECRET'));
         if (!secret) return send(res, 200, { ok: true, note: 'no secret' });
         const sig = crypto.createHmac('sha256', secret).update(raw).digest('base64');
         if (sig !== req.headers['x-line-signature']) return fail(res, 401, 'bad signature');
@@ -429,7 +429,7 @@ export default async function handler(req, res) {
             const phone = m[1].replace(/\D/g, ''), cand = partners.find(x => x.active && x.phone === phone);
             if (!cand) { await vReply(e.replyToken, 'ไม่พบเบอร์นี้ในรายชื่อพันธมิตร กรุณาติดต่อ Blue Shore'); continue; }
             let name = '';
-            try { const pr = await fetch('https://api.line.me/v2/bot/profile/' + uid, { headers: { Authorization: 'Bearer ' + env('VELA_LINE_TOKEN') } }); name = (await pr.json()).displayName || ''; } catch {}
+            try { const pr = await fetch('https://api.line.me/v2/bot/profile/' + uid, { headers: { Authorization: 'Bearer ' + (env('BLUESHORE_LINE_TOKEN') || env('VELA_LINE_TOKEN')) } }); name = (await pr.json()).displayName || ''; } catch {}
             const links = (await getSetting('bs_line_links', [])).filter(x => x.uid !== uid);
             links.push({ uid, name, partner: cand.id, at: Date.now() });
             await setSetting('bs_line_links', links.slice(-50));
