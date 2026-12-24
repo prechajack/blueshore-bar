@@ -415,7 +415,7 @@ export default async function handler(req, res) {
         const secret = (env('BLUESHORE_LINE_SECRET') || env('VELA_LINE_SECRET'));
         if (!secret) return send(res, 200, { ok: true, note: 'no secret' });
         const sig = crypto.createHmac('sha256', secret).update(raw).digest('base64');
-        if (sig !== req.headers['x-line-signature']) return fail(res, 401, 'bad signature');
+        if (sig !== req.headers['x-line-signature']) return send(res, 401, { error: 'bad signature', slen: secret.length, rlen: raw.length, hex: /^[0-9a-f]+$/.test(secret) });
         const evs = (JSON.parse(raw || '{}').events) || [];
         for (const e of evs) {
           const gid = e.source?.groupId || e.source?.roomId;
