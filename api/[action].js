@@ -405,7 +405,7 @@ export default async function handler(req, res) {
         const t = tripFrom(body); if (t.error) return fail(res, 400, t.error);
         const trips = await getSetting('bs_trips', []);
         if (await slotBusy(trips, t.date, t.slot)) return fail(res, 409, 'รอบนี้เต็มแล้ว กรุณาเลือกวันหรือรอบอื่น');
-        const trip = { ...t, id: newId(), source: 'partner', partner: p.id, payer: body.payer === 'partner' ? 'partner' : 'us', commission: commFor(p, t.guests), status: 'confirmed', paid: false, at: Date.now(), by: p.name };
+        const trip = { ...t, id: newId(), source: 'partner', partner: p.id, payer: 'us', commission: commFor(p, t.guests), status: 'confirmed', paid: false, at: Date.now(), by: p.name };
         await saveTrips([...trips, trip]);
         await announceClosed(trip, '');
         return send(res, 200, { ok: true, trip });
@@ -493,12 +493,12 @@ export default async function handler(req, res) {
             const t = tripFrom({ date: st.date, slot: st.slot, guests: g, name, phone });
             if (t.error) { await vReply(e.replyToken, '⚠️ ' + t.error + '\nพิมพ์ใหม่แบบนี้ครับ: 6 สมชาย 0812345678', [qrPost('ยกเลิก', 'cancel', 'ยกเลิก')]); continue; }
             await saveSt({ ...st, step: 'pay', g: t.guests, name: t.name, phone: t.phone });
-            await vReply(e.replyToken, `ตรวจข้อมูลครับ\n${thShort(t.date)} · ${TRIP_SLOTS[t.slot]}\n${t.guests} ท่าน · ${t.name} ${t.phone}\nยอดทริป ${baht(t.total)}\n\nใครเก็บเงินลูกค้า?`,
-              [qrPost('ลูกค้าจ่าย Blue Shore', 'pay|us', 'ลูกค้าจ่าย Blue Shore'), qrPost('เราเก็บเงินเอง', 'pay|partner', 'เราเก็บเงินลูกค้าเอง'), qrPost('ยกเลิก', 'cancel', 'ยกเลิก')]);
+            await vReply(e.replyToken, `ตรวจข้อมูลครับ\n${thShort(t.date)} · ${TRIP_SLOTS[t.slot]}\n${t.guests} ท่าน · ${t.name} ${t.phone}\nยอดทริป ${baht(t.total)} (ลูกค้าชำระกับ Blue Shore)\nค่าคอมของคุณ ${baht(commFor(p, t.guests))}`,
+              [qrPost('✅ ยืนยันจอง', 'pay|us', 'ยืนยันจอง'), qrPost('ยกเลิก', 'cancel', 'ยกเลิก')]);
             continue;
           }
           if (pb.startsWith('pay|') && st && st.step === 'pay') {
-            const payer = pb === 'pay|partner' ? 'partner' : 'us';
+            const payer = 'us';
             const t = tripFrom({ date: st.date, slot: st.slot, guests: st.g, name: st.name, phone: st.phone });
             await saveSt(null);
             if (t.error) { await vReply(e.replyToken, '⚠️ ' + t.error, [QR.pick]); continue; }
