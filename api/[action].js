@@ -32,6 +32,7 @@ function tripFrom(b) {
   return { date, slot, guests, total, name, phone, lineId: S(b.lineId, 40), note: S(b.note, 300),
     stay: st ? { room: S(st.room, 80), name: S(st.name, 60), checkin: S(st.checkin, 10), checkout: S(st.checkout, 10) } : null };
 }
+const commFor = (p, guests) => p ? (p.rate || 0) + 100 * Math.max(0, (guests || 0) - 8) : 0;
 async function slotBusy(trips, date, slot, exceptId) {
   if (trips.some(t => t.status === 'confirmed' && t.date === date && t.slot === slot && t.id !== exceptId)) return true;
   const blocks = await getSetting('bs_blocks', {});
@@ -341,7 +342,7 @@ export default async function handler(req, res) {
           }
           if ('paid' in body) t.paid = !!body.paid;
           if (body.payer === 'us' || body.payer === 'partner') t.payer = body.payer;
-          if ('partner' in body) { const p = partners.find(x => x.id === body.partner); t.partner = p ? p.id : ''; t.commission = p ? p.rate : 0; if (!p) t.payer = 'us'; }
+          if ('partner' in body) { const p = partners.find(x => x.id === body.partner); t.partner = p ? p.id : ''; t.commission = commFor(p, t.guests); if (!p) t.payer = 'us'; }
           if ('note' in body) t.note = String(body.note || '').slice(0, 300);
           const ann = t._ann; delete t._ann;
           t.by = s.n; await saveTrips(trips);
@@ -351,7 +352,7 @@ export default async function handler(req, res) {
         const t = tripFrom(body); if (t.error) return fail(res, 400, t.error);
         if (await slotBusy(trips, t.date, t.slot)) return fail(res, 409, 'รอบนี้เต็มหรือปิดอยู่');
         const p = partners.find(x => x.id === body.partner);
-        const trip = { ...t, id: newId(), source: 'admin', partner: p ? p.id : '', payer: p && body.payer === 'partner' ? 'partner' : 'us', commission: p ? p.rate : 0, status: 'confirmed', paid: false, at: Date.now(), by: s.n };
+        const trip = { ...t, id: newId(), source: 'admin', partner: p ? p.id : '', payer: p && body.payer === 'partner' ? 'partner' : 'us', commission: commFor(p, t.guests), status: 'confirmed', paid: false, at: Date.now(), by: s.n };
         await saveTrips([...trips, trip]); await announceClosed(trip); return send(res, 200, { ok: true, trip });
       }
       case 'trip-block': {
@@ -404,7 +405,7 @@ export default async function handler(req, res) {
         const t = tripFrom(body); if (t.error) return fail(res, 400, t.error);
         const trips = await getSetting('bs_trips', []);
         if (await slotBusy(trips, t.date, t.slot)) return fail(res, 409, 'รอบนี้เต็มแล้ว กรุณาเลือกวันหรือรอบอื่น');
-        const trip = { ...t, id: newId(), source: 'partner', partner: p.id, payer: body.payer === 'partner' ? 'partner' : 'us', commission: p.rate, status: 'confirmed', paid: false, at: Date.now(), by: p.name };
+        const trip = { ...t, id: newId(), source: 'partner', partner: p.id, payer: body.payer === 'partner' ? 'partner' : 'us', commission: commFor(p, t.guests), status: 'confirmed', paid: false, at: Date.now(), by: p.name };
         await saveTrips([...trips, trip]);
         await announceClosed(trip, '');
         return send(res, 200, { ok: true, trip });
@@ -503,7 +504,7 @@ export default async function handler(req, res) {
             if (t.error) { await vReply(e.replyToken, '⚠️ ' + t.error, [QR.pick]); continue; }
             const trips = await getSetting('bs_trips', []);
             if (await slotBusy(trips, t.date, t.slot)) { await vReply(e.replyToken, `❌ เสียใจครับ ${thShort(t.date)} ${TRIP_SLOTS[t.slot]} เพิ่งไม่ว่าง\nเลือกวันอื่น หรือให้ Blue Shore โทรกลับครับ`, [QR.pick, QR.call]); continue; }
-            const trip = { ...t, id: newId(), source: 'partner', partner: p.id, payer, commission: p.rate, status: 'confirmed', paid: false, at: Date.now(), by: p.name + ' (LINE)', notified: true };
+            const trip = { ...t, id: newId(), source: 'partner', partner: p.id, payer, commission: commFor(p, t.guests), status: 'confirmed', paid: false, at: Date.now(), by: p.name + ' (LINE)', notified: true };
             await saveTrips([...trips, trip]);
             const money = payer === 'partner' ? `คุณเก็บเงินลูกค้า ${baht(trip.total)} → โอนให้ Blue Shore ${baht(trip.total - trip.commission)}` : `ลูกค้าชำระ Blue Shore ${baht(trip.total)} · ค่าคอมคุณ ${baht(trip.commission)}`;
             await vReply(e.replyToken, `✅ จองและปิดคิวแล้ว\n${thShort(t.date)} · ${TRIP_SLOTS[t.slot]}\n${t.guests} ท่าน · ${t.name} ${t.phone}\n${money}\n🎁 โปรเปิดตัว: ฟรีเซ็ตอาหาร 1,000.-`, [QR.pick, QR.call]);

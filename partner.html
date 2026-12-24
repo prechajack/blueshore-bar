@@ -115,14 +115,14 @@ function draw(){
   var d=$('date').value;
   $('slots').innerHTML=Object.keys(SL).map(function(k){var b=d&&busy[d+'|'+k];return '<button type="button" data-s="'+k+'" aria-pressed="'+(slot===k)+'"'+(b?' disabled':'')+'>'+SL[k][0]+'<small>'+(b?'เต็มแล้ว':SL[k][1])+'</small></button>'}).join('');
   $('tot').textContent=fmt(total());
-  if(me){var c=me.rate;$('net').textContent=payer()==='partner'?'คุณเก็บลูกค้า '+fmt(total())+' → โอนให้ Blue Shore '+fmt(total()-c)+' (ค่าคอมคุณ '+fmt(c)+')':'ค่าคอมของคุณ '+fmt(c)+' ต่อทริป'}
+  if(me){var c=me.rate+100*Math.max(0,+$('g').value-8);$('net').textContent=payer()==='partner'?'คุณเก็บลูกค้า '+fmt(total())+' → โอนให้ Blue Shore '+fmt(total()-c)+' (ค่าคอมคุณ '+fmt(c)+')':'ค่าคอมของคุณ '+fmt(c)+' ต่อทริป'}
 }
 $('slots').onclick=function(e){var b=e.target.closest('button');if(b&&!b.disabled){slot=b.dataset.s;draw()}};
 ['date','g'].forEach(function(i){$(i).onchange=draw});document.querySelectorAll('input[name=payer]').forEach(function(r){r.onchange=draw});
 function loadAvail(){return fetch('/api/trip-avail?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){busy=j.busy||{};draw()}).catch(function(){})}
 function load(){
   loadAvail();
-  api('partner-me').then(function(j){me=j;$('who').textContent=j.name+' · ค่าคอม '+fmt(j.rate)+' ต่อทริป';list();draw()}).catch(function(e){if(/เข้าสู่ระบบ|ปิด/.test(e.message))show(false)});
+  api('partner-me').then(function(j){me=j;$('who').textContent=j.name+' · ค่าคอม '+fmt(j.rate)+' ต่อทริป + 100 บาท ต่อท่านที่ 9–12';list();draw()}).catch(function(e){if(/เข้าสู่ระบบ|ปิด/.test(e.message))show(false)});
 }
 function list(){
   var ts=me.trips.slice().sort(function(a,b){return a.date<b.date?1:-1});
