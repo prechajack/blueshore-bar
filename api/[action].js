@@ -44,6 +44,36 @@ async function saveTrips(list) {
   await setSetting('bs_trips', list);
 }
 
+
+// ---------- Blue Shore LINE OA (@770nmsyh) ----------
+const VGROUP = () => env('VELA_LINE_GROUP') || 'C765a85e6835dbd5785e18c85e099cada';
+const vOwners = () => [...new Set([...env('VELA_LINE_TO').split(','), VGROUP()].map(x => x.trim()).filter(Boolean))];
+async function vCall(path, body) {
+  const token = env('VELA_LINE_TOKEN'); if (!token) return;
+  await fetch('https://api.line.me/v2/bot/message/' + path, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: JSON.stringify(body) }).catch(() => null);
+}
+const vReply = (replyToken, text) => replyToken && vCall('reply', { replyToken, messages: [{ type: 'text', text: text.slice(0, 4900) }] });
+async function vPush(to, text) { for (const x of to) await vCall('push', { to: x, messages: [{ type: 'text', text: text.slice(0, 4900) }] }); }
+const thShort = d => { const [y, m, dd] = d.split('-').map(Number); return new Date(Date.UTC(y, m - 1, dd)).toLocaleDateString('th-TH', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short' }); };
+function parseThDate(s) {
+  s = String(s || '').trim();
+  let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+  if (m) return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
+  m = s.match(/(\d{1,2})\s*[\/.-]\s*(\d{1,2})(?:\s*[\/.-]\s*(\d{2,4}))?/);
+  if (!m) return '';
+  let y = m[3] ? Number(m[3]) : 0; if (y && y < 100) y += 2000; if (y > 2400) y -= 543;
+  const t = todayBkk(), mm = m[2].padStart(2, '0'), dd = m[1].padStart(2, '0');
+  if (!y) { y = Number(t.slice(0, 4)); if (`${y}-${mm}-${dd}` < t) y++; }
+  return `${y}-${mm}-${dd}`;
+}
+async function announceClosed(trip, exceptUid) {
+  const partners = await getSetting('bs_partners', []);
+  const to = [...new Set(partners.filter(p => p.active).flatMap(p => p.line || []))].filter(u => u !== exceptUid);
+  if (to.length) await vPush(to, `📢 แจ้งคิวเรือ Blue Shore
+${thShort(trip.date)} · ${TRIP_SLOTS[trip.slot]} เต็มแล้ว
+พิมพ์ "คิวว่าง" เพื่อดูรอบที่ยังว่างครับ`);
+}
+
 let SEC = null;
 function need(req, res, role) {
   const s = readSession(req, SEC.session);
@@ -295,7 +325,7 @@ export default async function handler(req, res) {
       case 'trips': {
         if (!need(req, res)) return;
         const [trips, blocks, partners] = await Promise.all([getSetting('bs_trips', []), getSetting('bs_blocks', {}), getSetting('bs_partners', [])]);
-        return send(res, 200, { trips, blocks, partners: partners.map(({ pin_hash, ...p }) => p) });
+        return send(res, 200, { trips, blocks, partners: partners.map(({ pin_hash, ...p }) => p), links: await getSetting('bs_line_links', []) });
       }
       case 'trip-save': {
         const s = need(req, res); if (!s) return;
@@ -305,19 +335,23 @@ export default async function handler(req, res) {
           const t = trips.find(x => x.id === body.id); if (!t) return fail(res, 404, 'ไม่พบการจอง');
           if (body.status && ['pending', 'confirmed', 'cancelled'].includes(body.status)) {
             if (body.status === 'confirmed' && t.status !== 'confirmed' && await slotBusy(trips, t.date, t.slot, t.id)) return fail(res, 409, 'รอบนี้มีการจองที่ยืนยันแล้ว');
+            if (body.status === 'confirmed' && t.status !== 'confirmed') t._ann = 1;
             t.status = body.status;
           }
           if ('paid' in body) t.paid = !!body.paid;
           if (body.payer === 'us' || body.payer === 'partner') t.payer = body.payer;
           if ('partner' in body) { const p = partners.find(x => x.id === body.partner); t.partner = p ? p.id : ''; t.commission = p ? p.rate : 0; if (!p) t.payer = 'us'; }
           if ('note' in body) t.note = String(body.note || '').slice(0, 300);
-          t.by = s.n; await saveTrips(trips); return send(res, 200, { ok: true, trip: t });
+          const ann = t._ann; delete t._ann;
+          t.by = s.n; await saveTrips(trips);
+          if (ann) await announceClosed(t);
+          return send(res, 200, { ok: true, trip: t });
         }
         const t = tripFrom(body); if (t.error) return fail(res, 400, t.error);
         if (await slotBusy(trips, t.date, t.slot)) return fail(res, 409, 'รอบนี้เต็มหรือปิดอยู่');
         const p = partners.find(x => x.id === body.partner);
         const trip = { ...t, id: newId(), source: 'admin', partner: p ? p.id : '', payer: p && body.payer === 'partner' ? 'partner' : 'us', commission: p ? p.rate : 0, status: 'confirmed', paid: false, at: Date.now(), by: s.n };
-        await saveTrips([...trips, trip]); return send(res, 200, { ok: true, trip });
+        await saveTrips([...trips, trip]); await announceClosed(trip); return send(res, 200, { ok: true, trip });
       }
       case 'trip-block': {
         if (!need(req, res)) return;
@@ -343,7 +377,7 @@ export default async function handler(req, res) {
           if (pin && !/^\d{4,8}$/.test(pin)) return fail(res, 400, 'PIN 4–8 หลัก');
           const pin_hash = pin ? hashPin('P' + phone, pin, SEC.session) : prev && prev.phone === phone ? prev.pin_hash : '';
           if (!pin_hash) return fail(res, 400, 'ตั้ง PIN ให้ ' + name);
-          out.push({ id, name, phone, pin_hash, rate: Math.max(0, Math.min(100000, Math.round(Number(p.rate) || 0))), active: p.active !== false });
+          out.push({ id, name, phone, pin_hash, line: prev?.line || [], rate: Math.max(0, Math.min(100000, Math.round(Number(p.rate) || 0))), active: p.active !== false });
         }
         await setSetting('bs_partners', out);
         return send(res, 200, { ok: true, partners: out.map(({ pin_hash, ...p }) => p) });
@@ -371,7 +405,98 @@ export default async function handler(req, res) {
         if (await slotBusy(trips, t.date, t.slot)) return fail(res, 409, 'รอบนี้เต็มแล้ว กรุณาเลือกวันหรือรอบอื่น');
         const trip = { ...t, id: newId(), source: 'partner', partner: p.id, payer: body.payer === 'partner' ? 'partner' : 'us', commission: p.rate, status: 'confirmed', paid: false, at: Date.now(), by: p.name };
         await saveTrips([...trips, trip]);
+        await announceClosed(trip, '');
         return send(res, 200, { ok: true, trip });
+      }
+
+      case 'vela-line': {
+        // LINE OA @770nmsyh webhook: group join, partner link requests, partner bookings by chat
+        const secret = env('VELA_LINE_SECRET');
+        if (!secret) return send(res, 200, { ok: true, note: 'no secret' });
+        const sig = crypto.createHmac('sha256', secret).update(raw).digest('base64');
+        if (sig !== req.headers['x-line-signature']) return fail(res, 401, 'bad signature');
+        const evs = (JSON.parse(raw || '{}').events) || [];
+        for (const e of evs) {
+          const gid = e.source?.groupId || e.source?.roomId;
+          if (e.type === 'join' && gid) { await vReply(e.replyToken, 'Blue Shore เข้ากลุ่มแล้ว ✅\nGroup ID: ' + gid); continue; }
+          if (e.type !== 'message' || e.message?.type !== 'text' || gid) continue;
+          const uid = e.source?.userId, txt = String(e.message.text || '').trim();
+          if (!uid) continue;
+          const partners = await getSetting('bs_partners', []);
+          const p = partners.find(x => x.active && (x.line || []).includes(uid));
+          const m = txt.match(/^ผูกบัญชี(?:พันธมิตร)?\s*([\d\s-]{9,})$/);
+          if (m) {
+            const phone = m[1].replace(/\D/g, ''), cand = partners.find(x => x.active && x.phone === phone);
+            if (!cand) { await vReply(e.replyToken, 'ไม่พบเบอร์นี้ในรายชื่อพันธมิตร กรุณาติดต่อ Blue Shore'); continue; }
+            let name = '';
+            try { const pr = await fetch('https://api.line.me/v2/bot/profile/' + uid, { headers: { Authorization: 'Bearer ' + env('VELA_LINE_TOKEN') } }); name = (await pr.json()).displayName || ''; } catch {}
+            const links = (await getSetting('bs_line_links', [])).filter(x => x.uid !== uid);
+            links.push({ uid, name, partner: cand.id, at: Date.now() });
+            await setSetting('bs_line_links', links.slice(-50));
+            await vReply(e.replyToken, `ส่งคำขอผูกไลน์กับ "${cand.name}" แล้ว ✅\nรอ Blue Shore อนุมัติ แล้วจะแจ้งกลับทางนี้ครับ`);
+            await vPush(vOwners(), `🔗 คำขอผูกไลน์พันธมิตร\n${cand.name} ← LINE: ${name || uid.slice(0, 8)}\nอนุมัติที่ https://blueshore-bar.vercel.app/trips (แท็บพันธมิตร)`);
+            continue;
+          }
+          if (!p) continue; // ลูกค้าทั่วไป ให้ข้อความตอบกลับอัตโนมัติของ OA ทำงานตามปกติ
+          if (/^(จองเรือ|จอง)$/.test(txt)) {
+            await vReply(e.replyToken, 'คัดลอกข้อความด้านล่าง แก้ข้อมูล แล้วส่งกลับมาได้เลยครับ 👇');
+            await vPush([uid], `จองเรือ\nวันที่: ${thShort(todayBkk())}\nรอบ: บ่าย\nจำนวน: 6\nชื่อลูกค้า: \nเบอร์ลูกค้า: \nเก็บเงิน: Blue Shore\nหมายเหตุ: `);
+            continue;
+          }
+          if (/^(คิวว่าง|เช็คคิว|เช็กคิว)/.test(txt)) {
+            const trips = await getSetting('bs_trips', []), blocks = await getSetting('bs_blocks', {});
+            const lines = [];
+            for (let k = 0; k < 14; k++) {
+              const d = new Date(Date.parse(todayBkk()) + k * 864e5).toISOString().slice(0, 10);
+              const f = s => trips.some(t => t.status === 'confirmed' && t.date === d && t.slot === s) || blocks[d + '|' + s] ? '❌' : '✅';
+              lines.push(`${thShort(d)}  เช้า ${f('morning')}  บ่าย ${f('sunset')}`);
+            }
+            await vReply(e.replyToken, 'คิวเรือ 14 วัน (✅ ว่าง ❌ เต็ม)\n' + lines.join('\n') + '\n\nพิมพ์ "จองเรือ" เพื่อจองครับ');
+            continue;
+          }
+          if (/^จองเรือ\s*\n/.test(txt)) {
+            const f = k => (txt.match(new RegExp('^\\s*' + k + '\\s*[:：]\\s*(.*)$', 'm')) || [])[1]?.trim() || '';
+            const date = parseThDate(f('วันที่'));
+            const sr = f('รอบ'), slot = /เช้า|08|8:00|morning/i.test(sr) ? 'morning' : /บ่าย|13|sunset|afternoon/i.test(sr) ? 'sunset' : '';
+            const pay = f('เก็บเงิน');
+            const t = tripFrom({ date, slot, guests: parseInt(f('จำนวน'), 10), name: f('ชื่อลูกค้า') || f('ชื่อ'), phone: f('เบอร์ลูกค้า') || f('เบอร์'), note: f('หมายเหตุ') });
+            if (t.error) { await vReply(e.replyToken, '⚠️ ' + t.error + '\nตรวจรูปแบบแล้วส่งใหม่ หรือพิมพ์ "จองเรือ" เพื่อรับแบบฟอร์ม'); continue; }
+            const trips = await getSetting('bs_trips', []);
+            if (await slotBusy(trips, t.date, t.slot)) { await vReply(e.replyToken, `❌ ${thShort(t.date)} ${TRIP_SLOTS[t.slot]} เต็มแล้ว\nพิมพ์ "คิวว่าง" เพื่อดูรอบที่ว่างครับ`); continue; }
+            const payer = /รีสอร์ท|พันธมิตร|เก็บเอง|เรา(?:เก็บ)?$/.test(pay) && !/blue\s*shore/i.test(pay) ? 'partner' : 'us';
+            const trip = { ...t, id: newId(), source: 'partner', partner: p.id, payer, commission: p.rate, status: 'confirmed', paid: false, at: Date.now(), by: p.name + ' (LINE)', notified: true };
+            await saveTrips([...trips, trip]);
+            const money = payer === 'partner' ? `คุณเก็บเงินลูกค้า ${baht(trip.total)} → โอนให้ Blue Shore ${baht(trip.total - trip.commission)}` : `ลูกค้าชำระ Blue Shore ${baht(trip.total)} · ค่าคอมคุณ ${baht(trip.commission)}`;
+            await vReply(e.replyToken, `✅ ปิดคิวแล้ว\n${thShort(t.date)} · ${TRIP_SLOTS[t.slot]}\n${t.guests} ท่าน · ลูกค้า ${t.name} ${t.phone}\n${money}\n🎁 โปรเปิดตัว: ฟรีเซ็ตอาหาร 1,000.-`);
+            await vPush(vOwners(), `✅ ปิดคิวแล้ว Blue Shore\n🤝 จองโดยพันธมิตร (ทางไลน์): ${p.name}\nวันที่: ${thShort(t.date)}\nรอบ: ${TRIP_SLOTS[t.slot]}\nจำนวน: ${t.guests} ท่าน · ยอด ${baht(t.total)}\n💵 ${payer === 'partner' ? 'พันธมิตรเก็บเงิน → โอนให้เรา ' + baht(t.total - t.commission) : 'ลูกค้าจ่าย Blue Shore · ค่าคอม ' + baht(t.commission)}\nลูกค้า: ${t.name} ${t.phone}${t.note ? '\nหมายเหตุ: ' + t.note : ''}`);
+            await announceClosed(trip, uid);
+            continue;
+          }
+          await vReply(e.replyToken, 'เมนูพันธมิตร Blue Shore\n• พิมพ์ "คิวว่าง" ดูคิว 14 วัน\n• พิมพ์ "จองเรือ" รับแบบฟอร์มจอง');
+        }
+        return send(res, 200, { ok: true });
+      }
+      case 'line-link': {
+        if (!need(req, res, 'owner')) return;
+        const links = await getSetting('bs_line_links', []);
+        if (req.method === 'GET') return send(res, 200, { links });
+        const l = links.find(x => x.uid === body.uid); if (!l) return fail(res, 404, 'ไม่พบคำขอ');
+        if (body.approve) {
+          const partners = await getSetting('bs_partners', []), p = partners.find(x => x.id === l.partner);
+          if (!p) return fail(res, 404, 'ไม่พบพันธมิตร');
+          partners.forEach(x => { x.line = (x.line || []).filter(u => u !== l.uid); });
+          p.line = [...(p.line || []), l.uid].slice(-5);
+          await setSetting('bs_partners', partners);
+          await vPush([l.uid], `✅ ผูกไลน์กับ "${p.name}" เรียบร้อย\n• พิมพ์ "คิวว่าง" ดูคิว 14 วัน\n• พิมพ์ "จองเรือ" เพื่อจองและปิดคิวทันที\nเมื่อคิวไหนเต็ม Blue Shore จะแจ้งทางไลน์นี้ครับ`);
+        }
+        await setSetting('bs_line_links', links.filter(x => x.uid !== body.uid));
+        return send(res, 200, { ok: true });
+      }
+      case 'line-unlink': {
+        if (!need(req, res, 'owner')) return;
+        const partners = await getSetting('bs_partners', []), p = partners.find(x => x.id === body.partner);
+        if (p) { p.line = []; await setSetting('bs_partners', partners); }
+        return send(res, 200, { ok: true });
       }
 
       // ---------- Tanya activity posts (public feed + admin) ----------
