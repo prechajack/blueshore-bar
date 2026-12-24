@@ -444,15 +444,13 @@ export default async function handler(req, res) {
             await vPush([uid], `จองเรือ\nวันที่: ${thShort(todayBkk())}\nรอบ: บ่าย\nจำนวน: 6\nชื่อลูกค้า: \nเบอร์ลูกค้า: \nเก็บเงิน: Blue Shore\nหมายเหตุ: `);
             continue;
           }
-          if (/^(คิวว่าง|เช็คคิว|เช็กคิว)/.test(txt)) {
+          const qm = txt.match(/^(?:คิวว่าง|เช็คคิว|เช็กคิว|คิว)\s*(.*)$/);
+          if (qm) {
+            const d = parseThDate(qm[1]);
+            if (!d || d < todayBkk()) { await vReply(e.replyToken, 'พิมพ์ "เช็กคิว" ตามด้วยวันที่ที่ลูกค้าต้องการ เช่น\nเช็กคิว 15/1\nเช็กคิว 15/01/2027'); continue; }
             const trips = await getSetting('bs_trips', []), blocks = await getSetting('bs_blocks', {});
-            const lines = [];
-            for (let k = 0; k < 14; k++) {
-              const d = new Date(Date.parse(todayBkk()) + k * 864e5).toISOString().slice(0, 10);
-              const f = s => trips.some(t => t.status === 'confirmed' && t.date === d && t.slot === s) || blocks[d + '|' + s] ? '❌' : '✅';
-              lines.push(`${thShort(d)}  เช้า ${f('morning')}  บ่าย ${f('sunset')}`);
-            }
-            await vReply(e.replyToken, 'คิวเรือ 14 วัน (✅ ว่าง ❌ เต็ม)\n' + lines.join('\n') + '\n\nพิมพ์ "จองเรือ" เพื่อจองครับ');
+            const f = sl => trips.some(t => t.status === 'confirmed' && t.date === d && t.slot === sl) || blocks[d + '|' + sl] ? '❌ ไม่ว่าง' : '✅ ว่าง';
+            await vReply(e.replyToken, `คิวเรือ ${thShort(d)}\n• ${TRIP_SLOTS.morning}: ${f('morning')}\n• ${TRIP_SLOTS.sunset}: ${f('sunset')}\n\nพิมพ์ "จองเรือ" เพื่อจองครับ`);
             continue;
           }
           if (/^จองเรือ\s*\n/.test(txt)) {
@@ -463,7 +461,7 @@ export default async function handler(req, res) {
             const t = tripFrom({ date, slot, guests: parseInt(f('จำนวน'), 10), name: f('ชื่อลูกค้า') || f('ชื่อ'), phone: f('เบอร์ลูกค้า') || f('เบอร์'), note: f('หมายเหตุ') });
             if (t.error) { await vReply(e.replyToken, '⚠️ ' + t.error + '\nตรวจรูปแบบแล้วส่งใหม่ หรือพิมพ์ "จองเรือ" เพื่อรับแบบฟอร์ม'); continue; }
             const trips = await getSetting('bs_trips', []);
-            if (await slotBusy(trips, t.date, t.slot)) { await vReply(e.replyToken, `❌ ${thShort(t.date)} ${TRIP_SLOTS[t.slot]} เต็มแล้ว\nพิมพ์ "คิวว่าง" เพื่อดูรอบที่ว่างครับ`); continue; }
+            if (await slotBusy(trips, t.date, t.slot)) { await vReply(e.replyToken, `❌ ${thShort(t.date)} ${TRIP_SLOTS[t.slot]} ไม่ว่างแล้ว\nพิมพ์ "เช็กคิว วันที่" เพื่อเช็กวันอื่นครับ`); continue; }
             const payer = /รีสอร์ท|พันธมิตร|เก็บเอง|เรา(?:เก็บ)?$/.test(pay) && !/blue\s*shore/i.test(pay) ? 'partner' : 'us';
             const trip = { ...t, id: newId(), source: 'partner', partner: p.id, payer, commission: p.rate, status: 'confirmed', paid: false, at: Date.now(), by: p.name + ' (LINE)', notified: true };
             await saveTrips([...trips, trip]);
@@ -473,7 +471,7 @@ export default async function handler(req, res) {
             await announceClosed(trip, uid);
             continue;
           }
-          await vReply(e.replyToken, 'เมนูพันธมิตร Blue Shore\n• พิมพ์ "คิวว่าง" ดูคิว 14 วัน\n• พิมพ์ "จองเรือ" รับแบบฟอร์มจอง');
+          await vReply(e.replyToken, 'เมนูพันธมิตร Blue Shore\n• พิมพ์ "เช็กคิว 15/1" เช็กคิววันที่ต้องการ\n• พิมพ์ "จองเรือ" รับแบบฟอร์มจอง');
         }
         return send(res, 200, { ok: true });
       }
@@ -488,7 +486,7 @@ export default async function handler(req, res) {
           partners.forEach(x => { x.line = (x.line || []).filter(u => u !== l.uid); });
           p.line = [...(p.line || []), l.uid].slice(-5);
           await setSetting('bs_partners', partners);
-          await vPush([l.uid], `✅ ผูกไลน์กับ "${p.name}" เรียบร้อย\n• พิมพ์ "คิวว่าง" ดูคิว 14 วัน\n• พิมพ์ "จองเรือ" เพื่อจองและปิดคิวทันที\nเมื่อคิวไหนเต็ม Blue Shore จะแจ้งทางไลน์นี้ครับ`);
+          await vPush([l.uid], `✅ ผูกไลน์กับ "${p.name}" เรียบร้อย\n• พิมพ์ "เช็กคิว 15/1" เช็กคิววันที่ต้องการ\n• พิมพ์ "จองเรือ" เพื่อจองและปิดคิวทันที\nเมื่อคิวไหนเต็ม Blue Shore จะแจ้งทางไลน์นี้ครับ`);
         }
         await setSetting('bs_line_links', links.filter(x => x.uid !== body.uid));
         return send(res, 200, { ok: true });
