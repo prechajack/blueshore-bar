@@ -70,8 +70,7 @@ async function announceClosed(trip, exceptUid) {
   const partners = await getSetting('bs_partners', []);
   const to = [...new Set(partners.filter(p => p.active).flatMap(p => p.line || []))].filter(u => u !== exceptUid);
   if (to.length) await vPush(to, `📢 แจ้งคิวเรือ Blue Shore
-${thShort(trip.date)} · ${TRIP_SLOTS[trip.slot]} เต็มแล้ว
-พิมพ์ "คิวว่าง" เพื่อดูรอบที่ยังว่างครับ`);
+${thShort(trip.date)} · ${TRIP_SLOTS[trip.slot]} ไม่ว่างแล้วครับ`);
 }
 
 let SEC = null;
