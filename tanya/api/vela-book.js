@@ -66,7 +66,9 @@ export default async function handler(req, res) {
   ].filter(x => x !== null).join('\n');
 
   const token = env('VELA_LINE_TOKEN');
-  const to = env('VELA_LINE_TO').split(',').map(s => s.trim()).filter(Boolean);
+  // กลุ่มไลน์ Blue Shore (ได้จาก webhook ตอนเชิญบอทเข้ากลุ่ม)
+  const GROUP = env('VELA_LINE_GROUP') || 'C765a85e6835dbd5785e18c85e099cada';
+  const to = [...new Set([...env('VELA_LINE_TO').split(','), GROUP].map(s => s.trim()).filter(Boolean))];
   if (!token || !to.length) {
     console.error('Blue Shore: missing VELA_LINE_TOKEN or VELA_LINE_TO');
     return send(res, 503, { error: 'ระบบแจ้งเตือนยังไม่ได้ตั้งค่า' });
