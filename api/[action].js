@@ -78,22 +78,113 @@ ${thShort(trip.date)} · ${TRIP_SLOTS[trip.slot]} ไม่ว่างแล้
 
 
 // ---------- Blue Shore expenses & fuel ----------
-const FUEL_DEF = { cap: 300, level: 300, price: 36, food: 699, log: [] };
-async function getFuel() { return { ...FUEL_DEF, ...(await getSetting('bs_fuel', {})) }; }
-function fuelStatus(trips, f) {
-  const used = trips.filter(t => t.exp && (t.exp.fuel1 || t.exp.fuel2)).sort((a, b) => (b.exp.at || 0) - (a.exp.at || 0)).slice(0, 10).map(t => (t.exp.fuel1 || 0) + (t.exp.fuel2 || 0));
-  const avg = used.length ? Math.round(used.reduce((a, b) => a + b, 0) / used.length) : 20;
-  const d0 = todayBkk(), d2 = new Date(Date.parse(d0) + 2 * 864e5).toISOString().slice(0, 10);
-  const upcoming = trips.filter(t => t.status === 'confirmed' && t.date >= d0 && t.date <= d2 && !t.exp);
-  const need = upcoming.length * avg, rounds = avg ? Math.floor(f.level / avg) : 0;
-  const low = f.level < need || rounds < 2;
-  return { level: Math.round(f.level), cap: f.cap, avg, rounds, upcoming: upcoming.length, need, low };
+const FUEL_DEF = { cap1: 150, cap2: 150, l1: 150, l2: 150, price: 36, food: 699, log: [] };
+async function getFuel() {
+  const f = { ...FUEL_DEF, ...(await getSetting('bs_fuel', {})) };
+  if (f.level != null && f.l1 === FUEL_DEF.l1 && f.l2 === FUEL_DEF.l2 && f.cap === 300) { f.l1 = f.l2 = Math.min(150, f.level / 2); }
+  delete f.level; delete f.cap; return f;
 }
-const fuelLine = s => `⛽ น้ำมันคงเหลือ ~${s.level}/${s.cap} ลิตร (ใช้เฉลี่ย ${s.avg} ลิตร/รอบ ≈ ${s.rounds} รอบ)` +
-  (s.low ? `\n⚠️ ${s.upcoming ? `มีคิว ${s.upcoming} รอบใน 3 วันนี้ ต้องใช้ ~${s.need} ลิตร` : 'เหลือไม่ถึง 2 รอบ'} — ควรเติมน้ำมันก่อนออกเรือ` : '');
+function fuelStatus(trips, f) {
+  const done = trips.filter(t => t.exp && (t.exp.fuel1 || t.exp.fuel2)).sort((a, b) => (b.exp.at || 0) - (a.exp.at || 0)).slice(0, 10);
+  const av = k => done.length ? Math.round(done.reduce((a, t) => a + (t.exp[k] || 0), 0) / done.length * 10) / 10 : 10;
+  const a1 = av('fuel1') || 10, a2 = av('fuel2') || 10;
+  const d0 = todayBkk(), d2 = new Date(Date.parse(d0) + 2 * 864e5).toISOString().slice(0, 10);
+  const up = trips.filter(t => t.status === 'confirmed' && t.date >= d0 && t.date <= d2 && !t.exp).length;
+  const rounds = Math.min(Math.floor(f.l1 / a1), Math.floor(f.l2 / a2));
+  const low = rounds < Math.max(1, up) || rounds < 2;
+  return { l1: Math.round(f.l1), l2: Math.round(f.l2), cap1: f.cap1, cap2: f.cap2, a1, a2, rounds, upcoming: up, need1: Math.round(up * a1), need2: Math.round(up * a2), low,
+    level: Math.round(f.l1 + f.l2), cap: f.cap1 + f.cap2, avg: Math.round(a1 + a2), need: Math.round(up * (a1 + a2)) };
+}
+const fuelLine = s => `⛽ น้ำมันคงเหลือ ถัง 1: ${s.l1}/${s.cap1} ล. · ถัง 2: ${s.l2}/${s.cap2} ล.\n   (ใช้เฉลี่ย ${s.a1}+${s.a2} ล./รอบ ≈ พอได้อีก ${s.rounds} รอบ)` +
+  (s.low ? `\n⚠️ ${s.upcoming ? `มีคิว ${s.upcoming} รอบใน 3 วันนี้ ต้องใช้ ~${s.need1}+${s.need2} ล.` : 'เหลือไม่ถึง 2 รอบ'} — ควรเติมน้ำมันก่อนออกเรือ` : '');
+async function recordExp(id, inp, by) {
+  const trips = await getSetting('bs_trips', []), t = trips.find(x => x.id === id);
+  if (!t) return { error: 'ไม่พบทริป' };
+  const N = (v, max) => Math.max(0, Math.min(max, Math.round((Number(v) || 0) * 10) / 10));
+  const f = await getFuel();
+  const p1 = t.exp ? t.exp.fuel1 || 0 : 0, p2 = t.exp ? t.exp.fuel2 || 0 : 0;
+  const wasLow = fuelStatus(trips, f).low;
+  const exp = { food: inp.food === '' || inp.food == null ? f.food : N(inp.food, 100000), fuel1: N(inp.fuel1, 400), fuel2: N(inp.fuel2, 400), fuelPrice: t.exp?.fuelPrice || f.price,
+    other: (Array.isArray(inp.other) ? inp.other : []).slice(0, 10).map(o => ({ n: String(o.n || '').trim().slice(0, 40), a: N(o.a, 100000) })).filter(o => o.n && o.a),
+    note: String(inp.note || '').slice(0, 200), by, at: Date.now() };
+  t.exp = exp;
+  f.l1 = Math.max(0, Math.min(f.cap1, f.l1 - (exp.fuel1 - p1)));
+  f.l2 = Math.max(0, Math.min(f.cap2, f.l2 - (exp.fuel2 - p2)));
+  f.log = [...(f.log || []), { at: Date.now(), type: 'use', l1: exp.fuel1 - p1, l2: exp.fuel2 - p2, trip: t.id, by }].slice(-200);
+  await saveTrips(trips); await setSetting('bs_fuel', f);
+  const st = fuelStatus(trips, f);
+  return { trip: t, fuel: { ...st, price: f.price, food: f.food }, warn: st.low && !wasLow };
+}
+function fuelFill(f, a, b, cost, by) {
+  const N = v => Math.max(0, Math.round((Number(v) || 0) * 10) / 10);
+  const x1 = a === 'full' ? f.cap1 - f.l1 : N(a), x2 = a === 'full' ? f.cap2 - f.l2 : N(b);
+  f.l1 = Math.min(f.cap1, f.l1 + x1); f.l2 = Math.min(f.cap2, f.l2 + x2);
+  f.log = [...(f.log || []), { at: Date.now(), type: 'fill', l1: Math.round(x1), l2: Math.round(x2), cost: N(cost), by }].slice(-200);
+  return [x1, x2];
+}
+function expText(t, st) {
+  const e = t.exp, lit = (e.fuel1 || 0) + (e.fuel2 || 0), fuel = Math.round(lit * (e.fuelPrice || 0)), oth = (e.other || []).reduce((a, o) => a + o.a, 0), cost = (e.food || 0) + fuel + oth;
+  return [`✅ บันทึกสรุป ${thShort(t.date)} ${TRIP_SLOTS[t.slot]}`, `${t.name} · ${t.guests} ท่าน`, '',
+    `⛽ เครื่อง 1: ${e.fuel1} ล. · เครื่อง 2: ${e.fuel2} ล. = ${lit} ล. × ${e.fuelPrice} = ${baht(fuel)}`,
+    e.food ? `🍱 เซ็ตอาหาร ${baht(e.food)}` : '', ...(e.other || []).map(o => `• ${o.n} ${baht(o.a)}`),
+    `💸 ค่าใช้จ่ายรวม ${baht(cost)}`, `ยอดทริป ${baht(t.total)}${t.commission ? ` · ค่าคอม ${baht(t.commission)}` : ''}`,
+    `💰 กำไรรอบนี้ ${baht(t.total - (t.commission || 0) - cost)}`, '', fuelLine(st)].filter(x => x !== '').join('\n');
+}
 const expTotal = (e, price) => e ? (e.food || 0) + Math.round(((e.fuel1 || 0) + (e.fuel2 || 0)) * (e.fuelPrice || price || 0)) + (e.other || []).reduce((a, o) => a + (o.a || 0), 0) : 0;
 
 
+
+// ---------- staff: summary & fuel by LINE chat ----------
+async function staffCmd(e, key, txt, pb) {
+  const by = 'LINE';
+  const trips = await getSetting('bs_trips', []);
+  const states = await getSetting('bs_staff_state', {});
+  for (const k in states) if (Date.now() - (states[k].at || 0) > 3 * 3600e3) delete states[k];
+  const setSt = async v => { if (v) states[key] = { ...v, at: Date.now() }; else delete states[key]; await setSetting('bs_staff_state', states); };
+  const d0 = todayBkk(), y0 = new Date(Date.parse(d0) - 864e5).toISOString().slice(0, 10);
+  const recent = trips.filter(t => t.status === 'confirmed' && (t.date === d0 || t.date === y0)).sort((a, b) => (a.date + a.slot > b.date + b.slot ? -1 : 1));
+  const help = 'พิมพ์สรุปแบบนี้ครับ 👇\nสรุปเช้า 10 12\n(น้ำมันเครื่อง 1 = 10 ลิตร, เครื่อง 2 = 12 ลิตร · เซ็ตอาหารใส่ให้อัตโนมัติ)\nมีค่าใช้จ่ายอื่นพิมพ์ต่อท้าย เช่น\nสรุปบ่าย 9 11 น้ำแข็ง 100\n\nเติมน้ำมัน: เติม 80 70 (ถัง 1, ถัง 2) หรือ เติมเต็ม\nเช็กน้ำมัน: น้ำมัน';
+  const parse = str => {
+    const nums = []; let rest = str.replace(/^\s*(\d+(?:\.\d+)?)\s+(\d+(?:\.\d+)?)/, (m, a, b) => { nums.push(+a, +b); return ''; });
+    if (nums.length < 2) return null;
+    const other = []; let food = '';
+    rest.replace(/([^\d\s][^\d]*?)\s*(\d+(?:\.\d+)?)/g, (m, n, a) => { n = n.trim(); if (/^(อาหาร|เซ็ต|เซ็ท)/.test(n)) food = +a; else other.push({ n, a: +a }); return ''; });
+    return { fuel1: nums[0], fuel2: nums[1], other, food };
+  };
+  const save = async (t, inp) => {
+    const r = await recordExp(t.id, inp, by); await setSt(null);
+    await vReply(e.replyToken, expText(r.trip, r.fuel));
+    if (r.warn && e.source?.groupId !== VGROUP()) await vPush(vOwners(), '⛽ แจ้งเตือนน้ำมันเรือ Blue Shore\n' + fuelLine(r.fuel));
+    return true;
+  };
+  const m = txt.match(/^สรุป\s*(เช้า|บ่าย)?\s*(.*)$/s);
+  if (m) {
+    const want = m[1] === 'เช้า' ? 'morning' : m[1] === 'บ่าย' ? 'sunset' : '';
+    const cand = recent.filter(t => !want || t.slot === want);
+    if (!cand.length) { await vReply(e.replyToken, want ? `ไม่พบทริป${m[1]}วันนี้หรือเมื่อวานในระบบ` : 'วันนี้และเมื่อวานไม่มีทริปในระบบครับ'); return true; }
+    const t = cand.find(x => !x.exp) || cand[0];
+    const inp = parse(m[2] || '');
+    if (want && inp) return save(t, inp);
+    if (want) { await setSt({ trip: t.id }); await vReply(e.replyToken, `${thShort(t.date)} ${TRIP_SLOTS[t.slot]} · ${t.name}\nพิมพ์น้ำมันที่ใช้ เครื่อง 1 เครื่อง 2 เช่น  10 12`); return true; }
+    await vReply(e.replyToken, 'เลือกรอบที่จะสรุปครับ\n\n' + help, cand.slice(0, 4).map(x => qrPost(`${x.date === d0 ? '' : 'เมื่อวาน '}${x.slot === 'morning' ? 'เช้า' : 'บ่าย'}${x.exp ? ' ✓' : ''}`, 'sx|' + x.id, 'สรุปรอบ' + (x.slot === 'morning' ? 'เช้า' : 'บ่าย'))));
+    return true;
+  }
+  if (pb.startsWith('sx|')) { const t = trips.find(x => x.id === pb.slice(3)); if (!t) return true; await setSt({ trip: t.id }); await vReply(e.replyToken, `${thShort(t.date)} ${TRIP_SLOTS[t.slot]} · ${t.name}\nพิมพ์น้ำมันที่ใช้ เครื่อง 1 เครื่อง 2 เช่น  10 12\n(ค่าใช้จ่ายอื่นพิมพ์ต่อท้าย เช่น 10 12 น้ำแข็ง 100)`); return true; }
+  const st = states[key];
+  if (st && st.trip && /^\s*\d/.test(txt)) { const inp = parse(txt); const t = trips.find(x => x.id === st.trip); if (inp && t) return save(t, inp); }
+  if (/^เติม/.test(txt) || pb === 'fillfull') {
+    const f = await getFuel();
+    let r;
+    if (pb === 'fillfull' || /^เติมเต็ม/.test(txt)) r = fuelFill(f, 'full', 0, 0, by);
+    else { const n = txt.match(/(\d+(?:\.\d+)?)(?:\s+(\d+(?:\.\d+)?))?(?:\s+(\d+(?:\.\d+)?))?/); if (!n) { await vReply(e.replyToken, 'พิมพ์ลิตรที่เติม ถัง 1 ถัง 2 เช่น\nเติม 80 70\nหรือ "เติมเต็ม"', [qrPost('เติมเต็มทั้ง 2 ถัง', 'fillfull', 'เติมเต็มทั้ง 2 ถัง')]); return true; } r = fuelFill(f, n[1], n[2] ?? n[1], n[3] || 0, by); }
+    await setSetting('bs_fuel', f);
+    await vReply(e.replyToken, `✅ บันทึกเติมน้ำมัน ถัง 1 +${Math.round(r[0])} ล. · ถัง 2 +${Math.round(r[1])} ล.\n` + fuelLine(fuelStatus(trips, f)));
+    return true;
+  }
+  if (/^(น้ำมัน|เช็กน้ำมัน|เช็คน้ำมัน)$/.test(txt)) { const f = await getFuel(); await vReply(e.replyToken, fuelLine(fuelStatus(trips, f))); return true; }
+  if (/^(วิธีสรุป|ช่วยเหลือ|help)$/i.test(txt)) { await vReply(e.replyToken, help); return true; }
+  return false;
+}
 
 let SEC = null;
 function need(req, res, role) {
@@ -443,6 +534,14 @@ export default async function handler(req, res) {
           const gid = e.source?.groupId || e.source?.roomId;
           if (e.type === 'join' && gid) { await vReply(e.replyToken, 'Blue Shore เข้ากลุ่มแล้ว ✅\nGroup ID: ' + gid); continue; }
           const uid = e.source?.userId;
+          // ---- staff commands: in the Blue Shore team group, or the owner's own chat ----
+          const ownerIds = vOwners().filter(x => x.startsWith('U'));
+          if ((gid && gid === VGROUP()) || (!gid && uid && ownerIds.includes(uid))) {
+            const stxt = e.type === 'message' && e.message?.type === 'text' ? String(e.message.text || '').trim() : '';
+            const spb = e.type === 'postback' ? String(e.postback?.data || '') : '';
+            if (await staffCmd(e, uid || gid, stxt, spb)) continue;
+            if (gid) continue;
+          }
           if (!uid || gid) continue;
           const isText = e.type === 'message' && e.message?.type === 'text';
           if (!isText && e.type !== 'postback') continue;
@@ -782,23 +881,9 @@ export default async function handler(req, res) {
       // ---------- daily summary (Vercel cron) ----------
       case 'trip-exp': {
         const s = need(req, res); if (!s) return;
-        const trips = await getSetting('bs_trips', []), t = trips.find(x => x.id === body.id);
-        if (!t) return fail(res, 404, 'ไม่พบทริป');
-        const N = (v, max) => Math.max(0, Math.min(max, Math.round((Number(v) || 0) * 10) / 10));
-        const f = await getFuel();
-        const prevUse = t.exp ? (t.exp.fuel1 || 0) + (t.exp.fuel2 || 0) : 0;
-        const exp = { food: N(body.food, 100000), fuel1: N(body.fuel1, 400), fuel2: N(body.fuel2, 400), fuelPrice: N(body.fuelPrice || f.price, 200),
-          other: (Array.isArray(body.other) ? body.other : []).slice(0, 10).map(o => ({ n: String(o.n || '').slice(0, 40), a: N(o.a, 100000) })).filter(o => o.n && o.a),
-          note: String(body.note || '').slice(0, 200), by: s.n, at: Date.now() };
-        t.exp = exp;
-        const use = exp.fuel1 + exp.fuel2;
-        const wasLow = fuelStatus(trips, f).low;
-        f.level = Math.max(0, Math.min(f.cap, f.level - (use - prevUse)));
-        f.log = [...(f.log || []), { at: Date.now(), type: 'use', l: use - prevUse, trip: t.id, by: s.n }].slice(-200);
-        await saveTrips(trips); await setSetting('bs_fuel', f);
-        const st = fuelStatus(trips, f);
-        if (st.low && !wasLow) await vPush(vOwners(), '⛽ แจ้งเตือนน้ำมันเรือ Blue Shore\n' + fuelLine(st));
-        return send(res, 200, { ok: true, trip: t, fuel: { ...st, price: f.price, food: f.food } });
+        const r = await recordExp(body.id, body, s.n); if (r.error) return fail(res, 404, r.error);
+        if (r.warn) await vPush(vOwners(), '⛽ แจ้งเตือนน้ำมันเรือ Blue Shore\n' + fuelLine(r.fuel));
+        return send(res, 200, { ok: true, trip: r.trip, fuel: r.fuel });
       }
       case 'fuel': {
         if (!need(req, res)) return;
@@ -808,11 +893,14 @@ export default async function handler(req, res) {
       case 'fuel-save': {
         const s = need(req, res); if (!s) return;
         const f = await getFuel(), N = v => Math.max(0, Math.round((Number(v) || 0) * 10) / 10);
-        if (body.cap) f.cap = Math.min(2000, N(body.cap));
+        if (body.cap1) f.cap1 = Math.min(1000, N(body.cap1));
+        if (body.cap2) f.cap2 = Math.min(1000, N(body.cap2));
         if (body.price) f.price = Math.min(200, N(body.price));
         if (body.food != null && body.food !== '') f.food = Math.min(100000, N(body.food));
-        if (body.fill) { const l = body.fill === 'full' ? f.cap - f.level : N(body.fill); f.level = Math.min(f.cap, f.level + l); f.log = [...(f.log || []), { at: Date.now(), type: 'fill', l: Math.round(l), cost: N(body.cost), by: s.n }].slice(-200); }
-        if (body.level != null && body.level !== '') { f.level = Math.min(f.cap, N(body.level)); f.log = [...(f.log || []), { at: Date.now(), type: 'set', l: f.level, by: s.n }].slice(-200); }
+        if (body.fill) fuelFill(f, body.fill, body.fill2, body.cost, s.n);
+        if (body.l1 != null && body.l1 !== '') f.l1 = Math.min(f.cap1, N(body.l1));
+        if (body.l2 != null && body.l2 !== '') f.l2 = Math.min(f.cap2, N(body.l2));
+        if (body.l1 != null || body.l2 != null) f.log = [...(f.log || []), { at: Date.now(), type: 'set', l1: f.l1, l2: f.l2, by: s.n }].slice(-200);
         await setSetting('bs_fuel', f);
         const trips = await getSetting('bs_trips', []);
         return send(res, 200, { ok: true, ...fuelStatus(trips, f), price: f.price, food: f.food });

@@ -91,10 +91,10 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;b
 <section class="card"><h2>⛽ น้ำมันเรือ</h2>
   <div id="fuelbox"></div>
   <div class="row" style="margin-top:10px"><button id="ffull">เติมเต็มถัง</button><button class="ghost" id="fadd">เติมบางส่วน</button><button class="ghost" id="fset">ตั้งระดับตามเกจ</button></div>
-  <div class="row"><div><label for="fprice">ราคาน้ำมัน แก๊สโซฮอล์ 95 (บาท/ลิตร)</label><input id="fprice" inputmode="decimal"></div><div><label for="ffood">เซ็ตอาหารต่อรอบ (บาท)</label><input id="ffood" inputmode="numeric"></div><div><label for="fcap">ความจุถัง (ลิตร)</label><input id="fcap" inputmode="numeric"></div></div>
+  <div class="row"><div><label for="fprice">ราคาน้ำมัน แก๊สโซฮอล์ 95 (บาท/ลิตร)</label><input id="fprice" inputmode="decimal"></div><div><label for="ffood">เซ็ตอาหารต่อรอบ (บาท)</label><input id="ffood" inputmode="numeric"></div><div><label for="fcap">ความจุต่อถัง (ลิตร)</label><input id="fcap" inputmode="numeric"></div></div>
   <button class="ghost" id="fsave" style="margin-top:10px">บันทึกค่าตั้งต้น</button><p class="err" id="ferr"></p>
 </section>
-<section class="card"><h2>บันทึกค่าใช้จ่ายรายรอบ</h2><p class="hint">หลังจบรอบ ให้พนักงานกรอกน้ำมันที่ใช้จากเกจ 2 เครื่อง เซ็ตอาหาร และค่าใช้จ่ายอื่น ระบบคำนวณค่าน้ำมันและกำไรให้</p><div id="explist"></div></section>
+<section class="card"><h2>บันทึกค่าใช้จ่ายรายรอบ</h2><p class="hint">พนักงานพิมพ์ในกลุ่มไลน์ได้เลย เช่น <b>สรุปเช้า 10 12</b> (น้ำมันเครื่อง 1, เครื่อง 2 · เซ็ตอาหารใส่ให้อัตโนมัติ) หรือกรอกที่นี่ก็ได้</p><div id="explist"></div></section>
 </div>
 <div id="pp" hidden><section class="card"><h2>พันธมิตร</h2><p class="hint">เฉพาะเจ้าของแก้ไขได้ ใส่ PIN เฉพาะตอนเพิ่มใหม่หรือเปลี่ยนรหัส · ลิงก์ให้พันธมิตร: <b>blueshore-bar.vercel.app/partner</b> · หรือให้พันธมิตรแอดไลน์ @770nmsyh แล้วพิมพ์ <b>ผูกบัญชี เบอร์โทร</b> จากนั้นกดอนุมัติที่นี่</p>
   <div id="links"></div><div id="plist"></div><button class="ghost" id="padd" style="margin-top:10px">+ เพิ่มพันธมิตร</button>
@@ -169,14 +169,15 @@ function comm(){var m=$('cm').value,h='',T=[0,0,0];
 
 var F=null;
 function loadFuel(){api('fuel').then(function(f){F=f;drawFuel();drawExp()}).catch(function(){})}
-function drawFuel(){if(!F)return;var pct=Math.round(F.level/F.cap*100),col=F.low?'#D9534F':pct<40?'#E0A800':'#1C8AA0';
-  $('fuelbox').innerHTML='<div style="font:500 26px Mitr">'+F.level+' / '+F.cap+' ลิตร</div><div style="height:14px;background:#E8F6F8;border-radius:7px;overflow:hidden;margin:6px 0"><i style="display:block;height:100%;width:'+pct+'%;background:'+col+'"></i></div><p class="hint">ใช้เฉลี่ย '+F.avg+' ลิตร/รอบ (2 เครื่องรวมกัน) · พอได้อีกประมาณ <b>'+F.rounds+' รอบ</b> · คิวที่รับไว้ใน 3 วันนี้ '+F.upcoming+' รอบ (ต้องใช้ ~'+F.need+' ลิตร)</p>'+(F.low?'<p class="err">⚠️ น้ำมันไม่พอสำหรับคิวที่รับไว้ ควรเติมก่อนออกเรือ</p>':'<p class="ok">✅ น้ำมันพอสำหรับคิว 3 วันนี้</p>');
-  $('fprice').value=F.price;$('ffood').value=F.food;$('fcap').value=F.cap}
+function bar(l,c){var p=Math.round(l/c*100),col=p<25?'#D9534F':p<45?'#E0A800':'#1C8AA0';return '<div style="height:12px;background:#E8F6F8;border-radius:6px;overflow:hidden;margin:4px 0 8px"><i style="display:block;height:100%;width:'+p+'%;background:'+col+'"></i></div>'}
+function drawFuel(){if(!F)return;
+  $('fuelbox').innerHTML='<div class="row"><div><b style="font:500 20px Mitr">ถัง 1 (เครื่อง 1): '+F.l1+' / '+F.cap1+' ล.</b>'+bar(F.l1,F.cap1)+'</div><div><b style="font:500 20px Mitr">ถัง 2 (เครื่อง 2): '+F.l2+' / '+F.cap2+' ล.</b>'+bar(F.l2,F.cap2)+'</div></div><p class="hint">ใช้เฉลี่ยต่อรอบ: เครื่อง 1 '+F.a1+' ล. · เครื่อง 2 '+F.a2+' ล. · พอได้อีกประมาณ <b>'+F.rounds+' รอบ</b> · คิวที่รับไว้ใน 3 วันนี้ '+F.upcoming+' รอบ</p>'+(F.low?'<p class="err">⚠️ น้ำมันไม่พอสำหรับคิวที่รับไว้ ควรเติมก่อนออกเรือ</p>':'<p class="ok">✅ น้ำมันพอสำหรับคิว 3 วันนี้</p>');
+  $('fprice').value=F.price;$('ffood').value=F.food;$('fcap').value=F.cap1}
 function fsave(b){$('ferr').textContent='';api('fuel-save',b).then(function(){loadFuel()}).catch(function(x){$('ferr').textContent=x.message})}
-$('ffull').onclick=function(){var c=prompt('เติมเต็มถัง — ค่าน้ำมันที่จ่าย (บาท, ไม่บังคับ)','');if(c===null)return;fsave({fill:'full',cost:c})};
-$('fadd').onclick=function(){var l=prompt('เติมกี่ลิตร?','');if(!l)return;var c=prompt('ค่าน้ำมันที่จ่าย (บาท, ไม่บังคับ)','');fsave({fill:l,cost:c||0})};
-$('fset').onclick=function(){var l=prompt('ตอนนี้น้ำมันในถังเหลือกี่ลิตร (ดูจากเกจ)?','');if(l===null||l==='')return;fsave({level:l})};
-$('fsave').onclick=function(){fsave({price:$('fprice').value,food:$('ffood').value,cap:$('fcap').value})};
+$('ffull').onclick=function(){var c=prompt('เติมเต็มทั้ง 2 ถัง — ค่าน้ำมันที่จ่าย (บาท, ไม่บังคับ)','');if(c===null)return;fsave({fill:'full',cost:c})};
+$('fadd').onclick=function(){var a=prompt('เติมถัง 1 กี่ลิตร?','0');if(a===null)return;var b=prompt('เติมถัง 2 กี่ลิตร?','0');if(b===null)return;var c=prompt('ค่าน้ำมันที่จ่าย (บาท, ไม่บังคับ)','');fsave({fill:a||'0',fill2:b||0,cost:c||0})};
+$('fset').onclick=function(){var a=prompt('ตอนนี้ถัง 1 เหลือกี่ลิตร (ดูจากเกจ)?','');if(a===null||a==='')return;var b=prompt('ถัง 2 เหลือกี่ลิตร?','');if(b===null||b==='')return;fsave({l1:a,l2:b})};
+$('fsave').onclick=function(){fsave({price:$('fprice').value,food:$('ffood').value,cap1:$('fcap').value,cap2:$('fcap').value})};
 function drawExp(){
   var from=new Date(Date.parse(t0)-7*864e5).toISOString().slice(0,10),to=new Date(Date.parse(t0)+864e5).toISOString().slice(0,10);
   var ts=D.trips.filter(function(t){return t.status==='confirmed'&&t.date>=from&&t.date<=to}).sort(function(a,b){return a.date+a.slot<b.date+b.slot?1:-1});
