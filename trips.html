@@ -68,6 +68,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;b
 
 <div id="pq">
 <section class="card"><h2>รอยืนยัน (จองจากหน้าเว็บ)</h2><p class="hint">กดยืนยันหลังได้รับมัดจำ คิวบนหน้าเว็บจะปิดทันที</p><div id="pend"></div></section>
+<section class="card"><h2>จบทริปแล้ว · รอเคลียร์ค่าคอม</h2><div id="due"></div></section>
 <section class="card"><h2>ปฏิทินคิว 60 วัน</h2><p class="hint">แตะ "ปิดรอบ" เพื่อปิดคิว เช่น เรือซ่อม/คลื่นแรง</p><div id="cal"></div></section>
 <section class="card"><h2>ลงคิวเอง</h2>
   <div class="row"><div><label for="ad">วันที่</label><input type="date" id="ad"></div><div><label for="as">รอบ</label><select id="as"><option value="morning">รอบเช้า 08:00–13:00</option><option value="sunset">รอบบ่าย 13:30–18:30</option></select></div><div><label for="ag">จำนวน</label><select id="ag"></select></div></div>
@@ -81,7 +82,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;b
 <div id="pc" hidden><section class="card"><h2>ค่าคอมพันธมิตร</h2>
   <label for="cm">เดือนที่เดินทาง</label><select id="cm"></select>
   <div id="ctab" style="margin-top:10px"></div>
-  <p class="hint">กด "จ่ายแล้ว" ทีละทริป เลือกเงินสดหรือโอน ใส่หมายเหตุได้ พันธมิตรจะเห็นสถานะในหน้าของเขา</p>
+  <p class="hint">หลังลูกค้าลงเรือจบทริปและเก็บเงินเรียบร้อย ให้แอดมินเลือกสถานะค่าคอมของรอบนั้น: จ่ายเงินสดแล้ว / โอนแล้ว / พันธมิตรหักไว้แล้ว / ตกลงนอกรอบแล้ว ใส่หมายเหตุได้</p>
 </section></div>
 
 <div id="pp" hidden><section class="card"><h2>พันธมิตร</h2><p class="hint">เฉพาะเจ้าของแก้ไขได้ ใส่ PIN เฉพาะตอนเพิ่มใหม่หรือเปลี่ยนรหัส · ลิงก์ให้พันธมิตร: <b>blueshore-bar.vercel.app/partner</b> · หรือให้พันธมิตรแอดไลน์ @770nmsyh แล้วพิมพ์ <b>ผูกบัญชี เบอร์โทร</b> จากนั้นกดอนุมัติที่นี่</p>
@@ -112,6 +113,8 @@ function tripLine(t){return '<b>'+esc(t.date)+' · '+SL[t.slot]+'</b><span class
 function render(){
   var P=D.trips.filter(function(t){return t.status==='pending'&&t.date>=t0}).sort(function(a,b){return a.date<b.date?-1:1});
   $('pend').innerHTML=P.length?P.map(function(t){return '<div class="trip">'+tripLine(t)+'<div class="act row" style="margin-top:6px"><button data-ok="'+t.id+'">ยืนยัน + ปิดคิว</button><button class="del" data-cx="'+t.id+'">ยกเลิก</button></div></div>'}).join(''):'<p class="hint">ไม่มีคำขอค้าง</p>';
+  var due=D.trips.filter(function(t){return t.partner&&t.status==='confirmed'&&t.date<=t0&&!t.paid}).sort(function(a,b){return a.date<b.date?-1:1});
+  $('due').innerHTML=due.length?'<table>'+due.map(function(t){return '<tr><td>'+esc(t.date.slice(5))+' '+SL[t.slot]+'<br><small>'+esc(pn(t.partner))+' · '+esc(t.name)+' · '+t.guests+' ท่าน</small></td><td>'+fmt(t.commission)+'</td><td>'+pmSel(t)+'</td></tr>'}).join('')+'</table>':'<p class="hint">ไม่มีรายการค้าง ✅</p>';
   var h='';for(var k=0;k<60;k++){var d=new Date(Date.parse(t0)+k*864e5).toISOString().slice(0,10);
     var row=Object.keys(SL).map(function(s){var c=D.trips.find(function(t){return t.date===d&&t.slot===s&&t.status==='confirmed'}),pd=D.trips.filter(function(t){return t.date===d&&t.slot===s&&t.status==='pending'}).length,bl=D.blocks[d+'|'+s];
       var txt=c?'🛥️ '+esc(c.name)+(c.partner?' ('+esc(pn(c.partner))+')':''):bl?'⛔ ปิด: '+esc(bl):'ว่าง'+(pd?' · รอยืนยัน '+pd:'');
@@ -137,12 +140,17 @@ $('abtn').onclick=function(){$('aerr').textContent='';api('trip-save',{date:$('a
   if(j.trip.partner)fetch('https://tanyaseaview.vercel.app/api/trip-notify?id='+j.trip.id).catch(function(){});
   $('an').value=$('ap').value=$('ant').value='';$('aerr').innerHTML='<span class="ok">บันทึกแล้ว ✓</span>';load()}).catch(function(x){$('aerr').textContent=x.message})};
 $('cm').onchange=comm;
-var PM={cash:'เงินสด',transfer:'โอน',other:'อื่น ๆ'};
+document.addEventListener('change',function(e){var x=e.target;if(!x.dataset||!x.dataset.ps)return;var v=x.value,id=x.dataset.ps;
+  if(!v){api('trip-save',{id:id,paid:false,payNote:''}).then(load).catch(function(er){alert(er.message)});return}
+  var note=prompt('หมายเหตุ (ไม่บังคับ) เช่น คุยกับคุณเอ แล้ว / จ่ายสดที่ท่าเรือ','');if(note===null){comm();return}
+  api('trip-save',{id:id,paid:true,payMethod:v,payNote:note}).then(load).catch(function(er){alert(er.message)})});
+var PM={cash:'จ่ายเงินสดแล้ว',transfer:'โอนแล้ว',deducted:'พันธมิตรหักไว้แล้ว',offline:'ตกลงนอกรอบแล้ว',other:'อื่น ๆ'};
+function pmSel(t){return '<select data-ps="'+t.id+'" style="padding:6px 8px;font-size:13px;min-width:150px;'+(t.paid?'background:#DDF5E4':'background:#FFF4BF')+'"><option value="">⏳ ยังไม่เคลียร์</option>'+Object.keys(PM).filter(function(k){return k!=='other'}).map(function(k){return '<option value="'+k+'"'+(t.paid&&t.payMethod===k?' selected':'')+'>✅ '+PM[k]+'</option>'}).join('')+'</select>'}
 function comm(){var m=$('cm').value,h='',T=[0,0,0];
   D.partners.forEach(function(p){var ts=D.trips.filter(function(t){return t.partner===p.id&&t.status==='confirmed'&&t.date.slice(0,7)===m}).sort(function(a,b){return a.date<b.date?-1:1});if(!ts.length)return;
     var c=0,pd=0;ts.forEach(function(t){c+=t.commission;if(t.paid)pd+=t.commission});T[0]+=ts.length;T[1]+=c;T[2]+=pd;
     h+='<div class="trip"><b>'+esc(p.name)+'</b><small>'+ts.length+' ทริป · ค่าคอม '+fmt(c)+' · จ่ายแล้ว '+fmt(pd)+' · <b style="color:'+(c-pd?'#B3361A':'#1C7A3E')+'">ค้างจ่าย '+fmt(c-pd)+'</b></small><table>'+
-      ts.map(function(t){return '<tr><td>'+esc(t.date.slice(5))+' '+SL[t.slot]+'<br><small>'+esc(t.name)+' · '+t.guests+' ท่าน</small></td><td>'+fmt(t.commission)+'</td><td>'+(t.paid?'✅ '+(PM[t.payMethod]||'จ่ายแล้ว')+(t.payNote?'<br><small>'+esc(t.payNote)+'</small>':'')+' <button class="ghost" data-up="'+t.id+'" style="min-height:26px;padding:1px 8px;font-size:12px">ยกเลิก</button>':'<button data-pm="'+t.id+'|cash" style="min-height:30px;padding:2px 10px;font-size:12px">จ่ายสด</button> <button data-pm="'+t.id+'|transfer" style="min-height:30px;padding:2px 10px;font-size:12px">โอนแล้ว</button>')+'</td></tr>'}).join('')+'</table></div>'});
+      ts.map(function(t){return '<tr><td>'+esc(t.date.slice(5))+' '+SL[t.slot]+(t.date<t0?' <span class="pill">จบแล้ว</span>':' <span class="pill pending">ยังไม่ถึง</span>')+'<br><small>'+esc(t.name)+' · '+t.guests+' ท่าน</small></td><td>'+fmt(t.commission)+'</td><td>'+pmSel(t)+(t.payNote?'<br><small>'+esc(t.payNote)+'</small>':'')+'</td></tr>'}).join('')+'</table></div>'});
   $('ctab').innerHTML=h?h+'<p class="hint" style="margin-top:10px"><b>รวมเดือนนี้:</b> '+T[0]+' ทริป · ค่าคอม '+fmt(T[1])+' · จ่ายแล้ว '+fmt(T[2])+' · ค้างจ่าย '+fmt(T[1]-T[2])+'</p>':'<p class="hint">ยังไม่มีทริปจากพันธมิตรในเดือนนี้</p>'}
 var P2=null;
 function links(){var L=D.links||[];$('links').innerHTML=L.length?'<div class="card" style="background:#FFF9E0;margin:0 0 10px"><b>คำขอผูกไลน์</b>'+L.map(function(l){return '<div class="trip">'+esc(pn(l.partner))+' ← LINE: '+esc(l.name||l.uid.slice(0,8))+'<div class="act row" style="margin-top:6px"><button data-lk="'+l.uid+'" data-ap="1">อนุมัติ</button><button class="del" data-lk="'+l.uid+'" data-ap="0">ปฏิเสธ</button></div></div>'}).join('')+'</div>':''}

@@ -340,7 +340,7 @@ export default async function handler(req, res) {
             if (body.status === 'confirmed' && t.status !== 'confirmed') t._ann = 1;
             t.status = body.status;
           }
-          if ('paid' in body) { t.paid = !!body.paid; t.payMethod = t.paid ? (['cash', 'transfer', 'other'].includes(body.payMethod) ? body.payMethod : (t.payMethod || 'transfer')) : ''; t.paidAt = t.paid ? Date.now() : 0; }
+          if ('paid' in body) { t.paid = !!body.paid; t.payMethod = t.paid ? (['cash', 'transfer', 'deducted', 'offline', 'other'].includes(body.payMethod) ? body.payMethod : (t.payMethod || 'transfer')) : ''; t.paidAt = t.paid ? Date.now() : 0; }
           if ('payNote' in body) t.payNote = String(body.payNote || '').slice(0, 120);
           if (body.payer === 'us' || body.payer === 'partner') t.payer = body.payer;
           if ('partner' in body) { const p = partners.find(x => x.id === body.partner); t.partner = p ? p.id : ''; t.commission = commFor(p, t.guests); if (!p) t.payer = 'us'; }
