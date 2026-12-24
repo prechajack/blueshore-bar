@@ -3,6 +3,10 @@
     {
       "path": "/api/cron",
       "schedule": "30 16 * * *"
+    },
+    {
+      "path": "/api/trip-summary",
+      "schedule": "0 12 * * *"
     }
   ],
   "rewrites": [

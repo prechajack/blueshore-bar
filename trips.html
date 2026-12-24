@@ -64,7 +64,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;b
   <p class="err" id="lerr"></p><button id="lbtn">เข้าสู่ระบบ</button>
 </section>
 <div id="app" hidden>
-<div class="tabs"><button type="button" data-t="q" aria-pressed="true">คิว</button><button type="button" data-t="c" aria-pressed="false">ค่าคอม</button><button type="button" data-t="p" aria-pressed="false">พันธมิตร</button></div>
+<div class="tabs"><button type="button" data-t="q" aria-pressed="true">คิว</button><button type="button" data-t="c" aria-pressed="false">สรุปยอด</button><button type="button" data-t="p" aria-pressed="false">พันธมิตร</button></div>
 
 <div id="pq">
 <section class="card"><h2>รอยืนยัน (จองจากหน้าเว็บ)</h2><p class="hint">กดยืนยันหลังได้รับมัดจำ คิวบนหน้าเว็บจะปิดทันที</p><div id="pend"></div></section>
@@ -79,9 +79,10 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;b
 </section>
 </div>
 
-<div id="pc" hidden><section class="card"><h2>ค่าคอมพันธมิตร</h2>
+<div id="pc" hidden><section class="card"><h2>สรุปยอด & ค่าคอม</h2>
   <label for="cm">เดือนที่เดินทาง</label><select id="cm"></select>
   <div id="ctab" style="margin-top:10px"></div>
+  <h3 style="margin-top:18px">สรุปรายวัน (เฉพาะวันที่มีทริป)</h3><div id="daily"></div>
   <p class="hint">หลังลูกค้าลงเรือจบทริปและเก็บเงินเรียบร้อย ให้แอดมินเลือกสถานะค่าคอมของรอบนั้น: จ่ายเงินสดแล้ว / โอนแล้ว / พันธมิตรหักไว้แล้ว / ตกลงนอกรอบแล้ว ใส่หมายเหตุได้</p>
 </section></div>
 
@@ -151,6 +152,9 @@ function comm(){var m=$('cm').value,h='',T=[0,0,0];
     var c=0,pd=0;ts.forEach(function(t){c+=t.commission;if(t.paid)pd+=t.commission});T[0]+=ts.length;T[1]+=c;T[2]+=pd;
     h+='<div class="trip"><b>'+esc(p.name)+'</b><small>'+ts.length+' ทริป · ค่าคอม '+fmt(c)+' · จ่ายแล้ว '+fmt(pd)+' · <b style="color:'+(c-pd?'#B3361A':'#1C7A3E')+'">ค้างจ่าย '+fmt(c-pd)+'</b></small><table>'+
       ts.map(function(t){return '<tr><td>'+esc(t.date.slice(5))+' '+SL[t.slot]+(t.date<t0?' <span class="pill">จบแล้ว</span>':' <span class="pill pending">ยังไม่ถึง</span>')+'<br><small>'+esc(t.name)+' · '+t.guests+' ท่าน</small></td><td>'+fmt(t.commission)+'</td><td>'+pmSel(t)+(t.payNote?'<br><small>'+esc(t.payNote)+'</small>':'')+'</td></tr>'}).join('')+'</table></div>'});
+  var days={};D.trips.filter(function(t){return t.status==='confirmed'&&t.date.slice(0,7)===m}).forEach(function(t){var x=days[t.date]||(days[t.date]={n:0,g:0,tot:0,c:0});x.n++;x.g+=t.guests;x.tot+=t.total;x.c+=t.commission||0});
+  var dk=Object.keys(days).sort(),DT=[0,0,0,0];
+  $('daily').innerHTML=dk.length?'<table><tr><th>วันที่</th><th>ทริป</th><th>ท่าน</th><th>ยอด</th><th>ค่าคอม</th><th>สุทธิ</th></tr>'+dk.map(function(k){var x=days[k];DT[0]+=x.n;DT[1]+=x.g;DT[2]+=x.tot;DT[3]+=x.c;return '<tr><td>'+new Date(k+'T00:00:00').toLocaleDateString('th-TH',{weekday:'short',day:'numeric',month:'short'})+'</td><td>'+x.n+'</td><td>'+x.g+'</td><td>'+fmt(x.tot)+'</td><td>'+fmt(x.c)+'</td><td>'+fmt(x.tot-x.c)+'</td></tr>'}).join('')+'<tr><th>รวม</th><th>'+DT[0]+'</th><th>'+DT[1]+'</th><th>'+fmt(DT[2])+'</th><th>'+fmt(DT[3])+'</th><th>'+fmt(DT[2]-DT[3])+'</th></tr></table>':'<p class="hint">ยังไม่มีทริปในเดือนนี้</p>';
   $('ctab').innerHTML=h?h+'<p class="hint" style="margin-top:10px"><b>รวมเดือนนี้:</b> '+T[0]+' ทริป · ค่าคอม '+fmt(T[1])+' · จ่ายแล้ว '+fmt(T[2])+' · ค้างจ่าย '+fmt(T[1]-T[2])+'</p>':'<p class="hint">ยังไม่มีทริปจากพันธมิตรในเดือนนี้</p>'}
 var P2=null;
 function links(){var L=D.links||[];$('links').innerHTML=L.length?'<div class="card" style="background:#FFF9E0;margin:0 0 10px"><b>คำขอผูกไลน์</b>'+L.map(function(l){return '<div class="trip">'+esc(pn(l.partner))+' ← LINE: '+esc(l.name||l.uid.slice(0,8))+'<div class="act row" style="margin-top:6px"><button data-lk="'+l.uid+'" data-ap="1">อนุมัติ</button><button class="del" data-lk="'+l.uid+'" data-ap="0">ปฏิเสธ</button></div></div>'}).join('')+'</div>':''}

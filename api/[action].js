@@ -761,6 +761,28 @@ export default async function handler(req, res) {
       }
 
       // ---------- daily summary (Vercel cron) ----------
+      case 'trip-summary': {
+        if (env('CRON_SECRET') && req.headers.authorization !== `Bearer ${env('CRON_SECRET')}`) return fail(res, 401, 'no');
+        const d = todayBkk();
+        const last = await getSetting('bs_lastTripSummary', ''); if (last === d && !req.query.force) return send(res, 200, { skipped: true });
+        const [trips, partners] = await Promise.all([getSetting('bs_trips', []), getSetting('bs_partners', [])]);
+        const today = trips.filter(t => t.status === 'confirmed' && t.date === d).sort((a, b) => a.slot === 'morning' ? -1 : 1);
+        await setSetting('bs_lastTripSummary', d);
+        if (!today.length) return send(res, 200, { ok: true, none: true });
+        const pn = id => (partners.find(x => x.id === id) || {}).name || '';
+        const tot = today.reduce((a, t) => a + t.total, 0), com = today.reduce((a, t) => a + (t.commission || 0), 0), g = today.reduce((a, t) => a + t.guests, 0);
+        const src = t => t.partner ? `พันธมิตร ${pn(t.partner)} (ค่าคอม ${baht(t.commission)})` : t.source === 'web' ? 'หน้าเว็บ' : 'แอดมิน';
+        const due = trips.filter(t => t.partner && t.status === 'confirmed' && t.date <= d && !t.paid);
+        const tm = new Date(Date.parse(d) + 864e5).toISOString().slice(0, 10);
+        const next = trips.filter(t => t.status === 'confirmed' && t.date === tm);
+        const text = [`📊 สรุปเรือ Blue Shore ${thShort(d)}`, '',
+          ...today.map(t => `• ${TRIP_SLOTS[t.slot]}\n  ${t.name} · ${t.guests} ท่าน · ${baht(t.total)}\n  จาก: ${src(t)}`), '',
+          `รวม ${today.length} ทริป · ${g} ท่าน`, `ยอดทริป ${baht(tot)}`, com ? `ค่าคอมพันธมิตร ${baht(com)}` : '', com ? `สุทธิ ${baht(tot - com)}` : '',
+          due.length ? `\n⏳ ค่าคอมรอเคลียร์ ${due.length} รายการ (${baht(due.reduce((a, t) => a + t.commission, 0))})\nhttps://blueshore-bar.vercel.app/trips` : '',
+          next.length ? `\n📅 พรุ่งนี้: ${next.map(t => (t.slot === 'morning' ? 'เช้า' : 'บ่าย') + ' ' + t.name + ' ' + t.guests + ' ท่าน').join(' · ')}` : ''].filter(x => x !== '').join('\n');
+        await vPush(vOwners(), text);
+        return send(res, 200, { ok: true });
+      }
       case 'cron': {
         if (env('CRON_SECRET') && req.headers.authorization !== `Bearer ${env('CRON_SECRET')}`) return fail(res, 401, 'no');
         const last = await getSetting('lastSummary', 0); if (Date.now() - last < 20 * 3600e3) return send(res, 200, { skipped: true });
