@@ -76,6 +76,25 @@ async function announceClosed(trip, exceptUid) {
 ${thShort(trip.date)} · ${TRIP_SLOTS[trip.slot]} ไม่ว่างแล้วครับ`);
 }
 
+
+// ---------- Blue Shore expenses & fuel ----------
+const FUEL_DEF = { cap: 300, level: 300, price: 36, food: 699, log: [] };
+async function getFuel() { return { ...FUEL_DEF, ...(await getSetting('bs_fuel', {})) }; }
+function fuelStatus(trips, f) {
+  const used = trips.filter(t => t.exp && (t.exp.fuel1 || t.exp.fuel2)).sort((a, b) => (b.exp.at || 0) - (a.exp.at || 0)).slice(0, 10).map(t => (t.exp.fuel1 || 0) + (t.exp.fuel2 || 0));
+  const avg = used.length ? Math.round(used.reduce((a, b) => a + b, 0) / used.length) : 20;
+  const d0 = todayBkk(), d2 = new Date(Date.parse(d0) + 2 * 864e5).toISOString().slice(0, 10);
+  const upcoming = trips.filter(t => t.status === 'confirmed' && t.date >= d0 && t.date <= d2 && !t.exp);
+  const need = upcoming.length * avg, rounds = avg ? Math.floor(f.level / avg) : 0;
+  const low = f.level < need || rounds < 2;
+  return { level: Math.round(f.level), cap: f.cap, avg, rounds, upcoming: upcoming.length, need, low };
+}
+const fuelLine = s => `⛽ น้ำมันคงเหลือ ~${s.level}/${s.cap} ลิตร (ใช้เฉลี่ย ${s.avg} ลิตร/รอบ ≈ ${s.rounds} รอบ)` +
+  (s.low ? `\n⚠️ ${s.upcoming ? `มีคิว ${s.upcoming} รอบใน 3 วันนี้ ต้องใช้ ~${s.need} ลิตร` : 'เหลือไม่ถึง 2 รอบ'} — ควรเติมน้ำมันก่อนออกเรือ` : '');
+const expTotal = (e, price) => e ? (e.food || 0) + Math.round(((e.fuel1 || 0) + (e.fuel2 || 0)) * (e.fuelPrice || price || 0)) + (e.other || []).reduce((a, o) => a + (o.a || 0), 0) : 0;
+
+
+
 let SEC = null;
 function need(req, res, role) {
   const s = readSession(req, SEC.session);
@@ -761,11 +780,48 @@ export default async function handler(req, res) {
       }
 
       // ---------- daily summary (Vercel cron) ----------
+      case 'trip-exp': {
+        const s = need(req, res); if (!s) return;
+        const trips = await getSetting('bs_trips', []), t = trips.find(x => x.id === body.id);
+        if (!t) return fail(res, 404, 'ไม่พบทริป');
+        const N = (v, max) => Math.max(0, Math.min(max, Math.round((Number(v) || 0) * 10) / 10));
+        const f = await getFuel();
+        const prevUse = t.exp ? (t.exp.fuel1 || 0) + (t.exp.fuel2 || 0) : 0;
+        const exp = { food: N(body.food, 100000), fuel1: N(body.fuel1, 400), fuel2: N(body.fuel2, 400), fuelPrice: N(body.fuelPrice || f.price, 200),
+          other: (Array.isArray(body.other) ? body.other : []).slice(0, 10).map(o => ({ n: String(o.n || '').slice(0, 40), a: N(o.a, 100000) })).filter(o => o.n && o.a),
+          note: String(body.note || '').slice(0, 200), by: s.n, at: Date.now() };
+        t.exp = exp;
+        const use = exp.fuel1 + exp.fuel2;
+        const wasLow = fuelStatus(trips, f).low;
+        f.level = Math.max(0, Math.min(f.cap, f.level - (use - prevUse)));
+        f.log = [...(f.log || []), { at: Date.now(), type: 'use', l: use - prevUse, trip: t.id, by: s.n }].slice(-200);
+        await saveTrips(trips); await setSetting('bs_fuel', f);
+        const st = fuelStatus(trips, f);
+        if (st.low && !wasLow) await vPush(vOwners(), '⛽ แจ้งเตือนน้ำมันเรือ Blue Shore\n' + fuelLine(st));
+        return send(res, 200, { ok: true, trip: t, fuel: { ...st, price: f.price, food: f.food } });
+      }
+      case 'fuel': {
+        if (!need(req, res)) return;
+        const [trips, f] = await Promise.all([getSetting('bs_trips', []), getFuel()]);
+        return send(res, 200, { ...fuelStatus(trips, f), price: f.price, food: f.food, log: (f.log || []).slice(-30).reverse() });
+      }
+      case 'fuel-save': {
+        const s = need(req, res); if (!s) return;
+        const f = await getFuel(), N = v => Math.max(0, Math.round((Number(v) || 0) * 10) / 10);
+        if (body.cap) f.cap = Math.min(2000, N(body.cap));
+        if (body.price) f.price = Math.min(200, N(body.price));
+        if (body.food != null && body.food !== '') f.food = Math.min(100000, N(body.food));
+        if (body.fill) { const l = body.fill === 'full' ? f.cap - f.level : N(body.fill); f.level = Math.min(f.cap, f.level + l); f.log = [...(f.log || []), { at: Date.now(), type: 'fill', l: Math.round(l), cost: N(body.cost), by: s.n }].slice(-200); }
+        if (body.level != null && body.level !== '') { f.level = Math.min(f.cap, N(body.level)); f.log = [...(f.log || []), { at: Date.now(), type: 'set', l: f.level, by: s.n }].slice(-200); }
+        await setSetting('bs_fuel', f);
+        const trips = await getSetting('bs_trips', []);
+        return send(res, 200, { ok: true, ...fuelStatus(trips, f), price: f.price, food: f.food });
+      }
       case 'trip-summary': {
         if (env('CRON_SECRET') && req.headers.authorization !== `Bearer ${env('CRON_SECRET')}`) return fail(res, 401, 'no');
         const d = todayBkk();
         const last = await getSetting('bs_lastTripSummary', ''); if (last === d && !req.query.force) return send(res, 200, { skipped: true });
-        const [trips, partners] = await Promise.all([getSetting('bs_trips', []), getSetting('bs_partners', [])]);
+        const [trips, partners, fuel] = await Promise.all([getSetting('bs_trips', []), getSetting('bs_partners', []), getFuel()]);
         const today = trips.filter(t => t.status === 'confirmed' && t.date === d).sort((a, b) => a.slot === 'morning' ? -1 : 1);
         await setSetting('bs_lastTripSummary', d);
         if (!today.length) return send(res, 200, { ok: true, none: true });
@@ -777,7 +833,10 @@ export default async function handler(req, res) {
         const next = trips.filter(t => t.status === 'confirmed' && t.date === tm);
         const text = [`📊 สรุปเรือ Blue Shore ${thShort(d)}`, '',
           ...today.map(t => `• ${TRIP_SLOTS[t.slot]}\n  ${t.name} · ${t.guests} ท่าน · ${baht(t.total)}\n  จาก: ${src(t)}`), '',
-          `รวม ${today.length} ทริป · ${g} ท่าน`, `ยอดทริป ${baht(tot)}`, com ? `ค่าคอมพันธมิตร ${baht(com)}` : '', com ? `สุทธิ ${baht(tot - com)}` : '',
+          `รวม ${today.length} ทริป · ${g} ท่าน`, `ยอดทริป ${baht(tot)}`, com ? `ค่าคอมพันธมิตร ${baht(com)}` : '',
+          ...(() => { const ex = today.filter(t => t.exp); if (!ex.length) return ['⚠️ ยังไม่ได้บันทึกค่าใช้จ่ายวันนี้']; const food = ex.reduce((a, t) => a + (t.exp.food || 0), 0), lit = ex.reduce((a, t) => a + (t.exp.fuel1 || 0) + (t.exp.fuel2 || 0), 0), fuelB = ex.reduce((a, t) => a + Math.round(((t.exp.fuel1 || 0) + (t.exp.fuel2 || 0)) * (t.exp.fuelPrice || fuel.price)), 0), oth = ex.reduce((a, t) => a + (t.exp.other || []).reduce((x, o) => x + o.a, 0), 0), cost = food + fuelB + oth;
+            return ['', '💸 ค่าใช้จ่าย' + (ex.length < today.length ? ` (บันทึกแล้ว ${ex.length}/${today.length} รอบ)` : ''), food ? `• เซ็ตอาหาร ${baht(food)}` : '', `• น้ำมัน ${lit} ลิตร ${baht(fuelB)}`, oth ? `• อื่น ๆ ${baht(oth)}` : '', `รวมค่าใช้จ่าย ${baht(cost)}`, '', `💰 กำไรสุทธิ ${baht(tot - com - cost)}`].filter(Boolean); })(),
+          '', fuelLine(fuelStatus(trips, fuel)),
           due.length ? `\n⏳ ค่าคอมรอเคลียร์ ${due.length} รายการ (${baht(due.reduce((a, t) => a + t.commission, 0))})\nhttps://blueshore-bar.vercel.app/trips` : '',
           next.length ? `\n📅 พรุ่งนี้: ${next.map(t => (t.slot === 'morning' ? 'เช้า' : 'บ่าย') + ' ' + t.name + ' ' + t.guests + ' ท่าน').join(' · ')}` : ''].filter(x => x !== '').join('\n');
         await vPush(vOwners(), text);
