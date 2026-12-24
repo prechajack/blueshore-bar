@@ -94,7 +94,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;b
   <div class="row"><div><label for="fprice">ราคาน้ำมัน แก๊สโซฮอล์ 95 (บาท/ลิตร)</label><input id="fprice" inputmode="decimal"></div><div><label for="ffood">เซ็ตอาหารต่อรอบ (บาท)</label><input id="ffood" inputmode="numeric"></div><div><label for="fcap">ความจุต่อถัง (ลิตร)</label><input id="fcap" inputmode="numeric"></div></div>
   <button class="ghost" id="fsave" style="margin-top:10px">บันทึกค่าตั้งต้น</button><p class="err" id="ferr"></p>
 </section>
-<section class="card"><h2>บันทึกค่าใช้จ่ายรายรอบ</h2><p class="hint">พนักงานพิมพ์ในกลุ่มไลน์ได้เลย เช่น <b>สรุปเช้า 10 12</b> (น้ำมันเครื่อง 1, เครื่อง 2 · เซ็ตอาหารใส่ให้อัตโนมัติ) หรือกรอกที่นี่ก็ได้</p><div id="explist"></div></section>
+<section class="card"><h2>บันทึกค่าใช้จ่ายรายรอบ</h2><p class="hint">พนักงานหรือกัปตันพิมพ์ในกลุ่มไลน์ได้เลย เช่น <b>สรุปเช้า 10</b> (น้ำมัน 10 ลิตร/เครื่อง · เซ็ตอาหารใส่ให้อัตโนมัติ) ระบบสรุปรวมแจ้งเวลา 19:00 หรือกรอกที่นี่ก็ได้</p><div id="explist"></div></section>
 </div>
 <div id="pp" hidden><section class="card"><h2>พันธมิตร</h2><p class="hint">เฉพาะเจ้าของแก้ไขได้ ใส่ PIN เฉพาะตอนเพิ่มใหม่หรือเปลี่ยนรหัส · ลิงก์ให้พันธมิตร: <b>blueshore-bar.vercel.app/partner</b> · หรือให้พันธมิตรแอดไลน์ @770nmsyh แล้วพิมพ์ <b>ผูกบัญชี เบอร์โทร</b> จากนั้นกดอนุมัติที่นี่</p>
   <div id="links"></div><div id="plist"></div><button class="ghost" id="padd" style="margin-top:10px">+ เพิ่มพันธมิตร</button>
@@ -184,13 +184,13 @@ function drawExp(){
   $('explist').innerHTML=ts.length?ts.map(function(t){var e=t.exp||{},o=e.other||[];
     var price=e.fuelPrice||(F&&F.price)||0,fuel=Math.round(((e.fuel1||0)+(e.fuel2||0))*price),oth=o.reduce(function(a,x){return a+x.a},0),cost=(e.food||0)+fuel+oth;
     return '<div class="trip" data-ex="'+t.id+'"><b>'+esc(t.date.slice(5))+' · '+SL[t.slot]+'</b>'+(t.exp?'<span class="pill confirmed">บันทึกแล้ว</span>':'<span class="pill pending">ยังไม่บันทึก</span>')+'<small>'+esc(t.name)+' · '+t.guests+' ท่าน · ยอด '+fmt(t.total)+(t.commission?' · ค่าคอม '+fmt(t.commission):'')+'</small>'+
-    '<div class="row"><div><label>เครื่องที่ 1 (ลิตร)</label><input data-k="fuel1" inputmode="decimal" value="'+(e.fuel1||'')+'"></div><div><label>เครื่องที่ 2 (ลิตร)</label><input data-k="fuel2" inputmode="decimal" value="'+(e.fuel2||'')+'"></div><div><label>เซ็ตอาหาร (บาท)</label><input data-k="food" inputmode="numeric" value="'+(t.exp?e.food:(F?F.food:699))+'"></div></div>'+
+    '<div class="row"><div><label>น้ำมันที่ใช้ (ลิตร/เครื่อง)</label><input data-k="fuel1" inputmode="decimal" value="'+(e.fuel1||'')+'"></div><div><label>เซ็ตอาหาร (บาท)</label><input data-k="food" inputmode="numeric" value="'+(t.exp?e.food:(F?F.food:699))+'"></div></div>'+
     '<div class="row"><div><label>ค่าใช้จ่ายอื่น (ชื่อ)</label><input data-k="on" value="'+esc(o[0]?o[0].n:'')+'" placeholder="เช่น น้ำแข็ง"></div><div><label>จำนวนเงิน</label><input data-k="oa" inputmode="numeric" value="'+(o[0]?o[0].a:'')+'"></div></div>'+
     '<label>หมายเหตุ</label><input data-k="note" value="'+esc(e.note||'')+'">'+
     (t.exp?'<p class="hint">น้ำมัน '+((e.fuel1||0)+(e.fuel2||0))+' ลิตร × '+price+' = '+fmt(fuel)+' · ค่าใช้จ่ายรวม '+fmt(cost)+' · <b>กำไรรอบนี้ '+fmt(t.total-(t.commission||0)-cost)+'</b>'+(e.by?' · บันทึกโดย '+esc(e.by):'')+'</p>':'')+
     '<button data-exs="'+t.id+'" style="margin-top:8px">บันทึก</button></div>'}).join(''):'<p class="hint">ไม่มีทริปช่วง 7 วันที่ผ่านมา</p>'}
 document.addEventListener('click',function(e){var b=e.target.closest('button');if(!b||!b.dataset.exs)return;var box=b.closest('[data-ex]'),v=function(k){return box.querySelector('[data-k='+k+']').value};
-  b.disabled=true;api('trip-exp',{id:b.dataset.exs,fuel1:v('fuel1'),fuel2:v('fuel2'),food:v('food'),other:v('on')&&v('oa')?[{n:v('on'),a:v('oa')}]:[],note:v('note')}).then(function(j){var t=D.trips.find(function(x){return x.id===j.trip.id});Object.assign(t,j.trip);loadFuel()}).catch(function(x){alert(x.message);b.disabled=false})});
+  b.disabled=true;api('trip-exp',{id:b.dataset.exs,fuel1:v('fuel1'),fuel2:v('fuel1'),food:v('food'),other:v('on')&&v('oa')?[{n:v('on'),a:v('oa')}]:[],note:v('note')}).then(function(j){var t=D.trips.find(function(x){return x.id===j.trip.id});Object.assign(t,j.trip);loadFuel()}).catch(function(x){alert(x.message);b.disabled=false})});
 var P2=null;
 function links(){var L=D.links||[];$('links').innerHTML=L.length?'<div class="card" style="background:#FFF9E0;margin:0 0 10px"><b>คำขอผูกไลน์</b>'+L.map(function(l){return '<div class="trip">'+esc(pn(l.partner))+' ← LINE: '+esc(l.name||l.uid.slice(0,8))+'<div class="act row" style="margin-top:6px"><button data-lk="'+l.uid+'" data-ap="1">อนุมัติ</button><button class="del" data-lk="'+l.uid+'" data-ap="0">ปฏิเสธ</button></div></div>'}).join('')+'</div>':''}
 function plist(keep){links();if(!keep)P2=D.partners.map(function(p){return Object.assign({},p,{pin:''})});

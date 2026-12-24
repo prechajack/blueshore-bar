@@ -143,9 +143,9 @@ async function staffCmd(e, key, txt, pb) {
   const setSt = async v => { if (v) states[key] = { ...v, at: Date.now() }; else delete states[key]; await setSetting('bs_staff_state', states); };
   const d0 = todayBkk(), y0 = new Date(Date.parse(d0) - 864e5).toISOString().slice(0, 10);
   const recent = trips.filter(t => t.status === 'confirmed' && (t.date === d0 || t.date === y0)).sort((a, b) => (a.date + a.slot > b.date + b.slot ? -1 : 1));
-  const help = 'พิมพ์สรุปแบบนี้ครับ 👇\nสรุปเช้า 10 12\n(น้ำมันเครื่อง 1 = 10 ลิตร, เครื่อง 2 = 12 ลิตร · เซ็ตอาหารใส่ให้อัตโนมัติ)\nมีค่าใช้จ่ายอื่นพิมพ์ต่อท้าย เช่น\nสรุปบ่าย 9 11 น้ำแข็ง 100\n\nเติมน้ำมัน: เติม 80 70 (ถัง 1, ถัง 2) หรือ เติมเต็ม\nเช็กน้ำมัน: น้ำมัน';
+  const help = 'พิมพ์สรุปแบบนี้ครับ 👇\nสรุปเช้า 10\n(น้ำมันที่ใช้ 10 ลิตร/เครื่อง · เซ็ตอาหารใส่ให้อัตโนมัติ)\nมีค่าใช้จ่ายอื่นพิมพ์ต่อท้าย เช่น\nสรุปบ่าย 10 น้ำแข็ง 100\n\nเติมน้ำมัน: เติม 80 (ลิตร/ถัง) หรือ เติมเต็ม\nเช็กน้ำมัน: น้ำมัน';
   const parse = str => {
-    const nums = []; let rest = str.replace(/^\s*(\d+(?:\.\d+)?)\s+(\d+(?:\.\d+)?)/, (m, a, b) => { nums.push(+a, +b); return ''; });
+    const nums = []; let rest = str.replace(/^\s*(\d+(?:\.\d+)?)(?:\s+(\d+(?:\.\d+)?)(?=\s|$))?/, (m, a, b) => { nums.push(+a, b != null ? +b : +a); return ''; });
     if (nums.length < 2) return null;
     const other = []; let food = '';
     rest.replace(/([^\d\s][^\d]*?)\s*(\d+(?:\.\d+)?)/g, (m, n, a) => { n = n.trim(); if (/^(อาหาร|เซ็ต|เซ็ท)/.test(n)) food = +a; else other.push({ n, a: +a }); return ''; });
@@ -153,8 +153,8 @@ async function staffCmd(e, key, txt, pb) {
   };
   const save = async (t, inp) => {
     const r = await recordExp(t.id, inp, by); await setSt(null);
-    await vReply(e.replyToken, expText(r.trip, r.fuel));
-    if (r.warn && e.source?.groupId !== VGROUP()) await vPush(vOwners(), '⛽ แจ้งเตือนน้ำมันเรือ Blue Shore\n' + fuelLine(r.fuel));
+    const x = r.trip.exp, oth = (x.other || []).map(o => `${o.n} ${o.a}`).join(', ');
+    await vReply(e.replyToken, `✅ บันทึก${t.slot === 'morning' ? 'รอบเช้า' : 'รอบบ่าย'} ${thShort(t.date)}\nน้ำมัน ${x.fuel1 === x.fuel2 ? x.fuel1 + ' ล./เครื่อง' : x.fuel1 + ' + ' + x.fuel2 + ' ล.'}${oth ? ' · ' + oth : ''}\nสรุปรวมแจ้งเวลา 19:00 ครับ`);
     return true;
   };
   const m = txt.match(/^สรุป\s*(เช้า|บ่าย)?\s*(.*)$/s);
@@ -165,20 +165,20 @@ async function staffCmd(e, key, txt, pb) {
     const t = cand.find(x => !x.exp) || cand[0];
     const inp = parse(m[2] || '');
     if (want && inp) return save(t, inp);
-    if (want) { await setSt({ trip: t.id }); await vReply(e.replyToken, `${thShort(t.date)} ${TRIP_SLOTS[t.slot]} · ${t.name}\nพิมพ์น้ำมันที่ใช้ เครื่อง 1 เครื่อง 2 เช่น  10 12`); return true; }
+    if (want) { await setSt({ trip: t.id }); await vReply(e.replyToken, `${thShort(t.date)} ${TRIP_SLOTS[t.slot]} · ${t.name}\nพิมพ์น้ำมันที่ใช้ (ลิตร/เครื่อง) เช่น  10`); return true; }
     await vReply(e.replyToken, 'เลือกรอบที่จะสรุปครับ\n\n' + help, cand.slice(0, 4).map(x => qrPost(`${x.date === d0 ? '' : 'เมื่อวาน '}${x.slot === 'morning' ? 'เช้า' : 'บ่าย'}${x.exp ? ' ✓' : ''}`, 'sx|' + x.id, 'สรุปรอบ' + (x.slot === 'morning' ? 'เช้า' : 'บ่าย'))));
     return true;
   }
-  if (pb.startsWith('sx|')) { const t = trips.find(x => x.id === pb.slice(3)); if (!t) return true; await setSt({ trip: t.id }); await vReply(e.replyToken, `${thShort(t.date)} ${TRIP_SLOTS[t.slot]} · ${t.name}\nพิมพ์น้ำมันที่ใช้ เครื่อง 1 เครื่อง 2 เช่น  10 12\n(ค่าใช้จ่ายอื่นพิมพ์ต่อท้าย เช่น 10 12 น้ำแข็ง 100)`); return true; }
+  if (pb.startsWith('sx|')) { const t = trips.find(x => x.id === pb.slice(3)); if (!t) return true; await setSt({ trip: t.id }); await vReply(e.replyToken, `${thShort(t.date)} ${TRIP_SLOTS[t.slot]} · ${t.name}\nพิมพ์น้ำมันที่ใช้ (ลิตร/เครื่อง) เช่น  10\n(ค่าใช้จ่ายอื่นพิมพ์ต่อท้าย เช่น 10 น้ำแข็ง 100)`); return true; }
   const st = states[key];
   if (st && st.trip && /^\s*\d/.test(txt)) { const inp = parse(txt); const t = trips.find(x => x.id === st.trip); if (inp && t) return save(t, inp); }
   if (/^เติม/.test(txt) || pb === 'fillfull') {
     const f = await getFuel();
     let r;
     if (pb === 'fillfull' || /^เติมเต็ม/.test(txt)) r = fuelFill(f, 'full', 0, 0, by);
-    else { const n = txt.match(/(\d+(?:\.\d+)?)(?:\s+(\d+(?:\.\d+)?))?(?:\s+(\d+(?:\.\d+)?))?/); if (!n) { await vReply(e.replyToken, 'พิมพ์ลิตรที่เติม ถัง 1 ถัง 2 เช่น\nเติม 80 70\nหรือ "เติมเต็ม"', [qrPost('เติมเต็มทั้ง 2 ถัง', 'fillfull', 'เติมเต็มทั้ง 2 ถัง')]); return true; } r = fuelFill(f, n[1], n[2] ?? n[1], n[3] || 0, by); }
+    else { const n = txt.match(/(\d+(?:\.\d+)?)(?:\s+(\d+(?:\.\d+)?))?(?:\s+(\d+(?:\.\d+)?))?/); if (!n) { await vReply(e.replyToken, 'พิมพ์ลิตรที่เติมต่อถัง เช่น\nเติม 80\nหรือ "เติมเต็ม"', [qrPost('เติมเต็มทั้ง 2 ถัง', 'fillfull', 'เติมเต็มทั้ง 2 ถัง')]); return true; } r = fuelFill(f, n[1], n[2] ?? n[1], n[3] || 0, by); }
     await setSetting('bs_fuel', f);
-    await vReply(e.replyToken, `✅ บันทึกเติมน้ำมัน ถัง 1 +${Math.round(r[0])} ล. · ถัง 2 +${Math.round(r[1])} ล.\n` + fuelLine(fuelStatus(trips, f)));
+    await vReply(e.replyToken, `✅ บันทึกเติมน้ำมัน ถัง 1 +${Math.round(r[0])} ล. · ถัง 2 +${Math.round(r[1])} ล.\nสรุปรวมแจ้งเวลา 19:00 ครับ`);
     return true;
   }
   if (/^(น้ำมัน|เช็กน้ำมัน|เช็คน้ำมัน)$/.test(txt)) { const f = await getFuel(); await vReply(e.replyToken, fuelLine(fuelStatus(trips, f))); return true; }
@@ -882,7 +882,6 @@ export default async function handler(req, res) {
       case 'trip-exp': {
         const s = need(req, res); if (!s) return;
         const r = await recordExp(body.id, body, s.n); if (r.error) return fail(res, 404, r.error);
-        if (r.warn) await vPush(vOwners(), '⛽ แจ้งเตือนน้ำมันเรือ Blue Shore\n' + fuelLine(r.fuel));
         return send(res, 200, { ok: true, trip: r.trip, fuel: r.fuel });
       }
       case 'fuel': {
