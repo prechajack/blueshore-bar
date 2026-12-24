@@ -136,7 +136,11 @@ const expTotal = (e, price) => e ? (e.food || 0) + Math.round(((e.fuel1 || 0) + 
 
 // ---------- staff: summary & fuel by LINE chat ----------
 async function staffCmd(e, key, txt, pb) {
-  const by = 'LINE';
+  let by = 'LINE';
+  try {
+    const g = e.source?.groupId, u = e.source?.userId, tok = env('BLUESHORE_LINE_TOKEN') || env('VELA_LINE_TOKEN');
+    if (u && tok) { const r = await fetch(g ? `https://api.line.me/v2/bot/group/${g}/member/${u}` : `https://api.line.me/v2/bot/profile/${u}`, { headers: { Authorization: 'Bearer ' + tok } }); if (r.ok) by = ((await r.json()).displayName || 'LINE') + ' (LINE)'; }
+  } catch {}
   const trips = await getSetting('bs_trips', []);
   const states = await getSetting('bs_staff_state', {});
   for (const k in states) if (Date.now() - (states[k].at || 0) > 3 * 3600e3) delete states[k];
