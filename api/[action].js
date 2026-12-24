@@ -438,7 +438,7 @@ export default async function handler(req, res) {
             continue;
           }
           if (!p) continue; // ลูกค้าทั่วไป ให้ข้อความตอบกลับอัตโนมัติของ OA ทำงานตามปกติ
-          if (/^(จองเรือ|จอง)$/.test(txt)) {
+          if (/^(จองเรือ|จอง|ปิดคิว)$/.test(txt)) {
             await vReply(e.replyToken, 'คัดลอกข้อความด้านล่าง แก้ข้อมูล แล้วส่งกลับมาได้เลยครับ 👇');
             await vPush([uid], `จองเรือ\nวันที่: ${thShort(todayBkk())}\nรอบ: บ่าย\nจำนวน: 6\nชื่อลูกค้า: \nเบอร์ลูกค้า: \nเก็บเงิน: Blue Shore\nหมายเหตุ: `);
             continue;
@@ -452,7 +452,7 @@ export default async function handler(req, res) {
             await vReply(e.replyToken, `คิวเรือ ${thShort(d)}\n• ${TRIP_SLOTS.morning}: ${f('morning')}\n• ${TRIP_SLOTS.sunset}: ${f('sunset')}\n\nพิมพ์ "จองเรือ" เพื่อจองครับ`);
             continue;
           }
-          if (/^จองเรือ\s*\n/.test(txt)) {
+          if (/^(?:จองเรือ|ปิดคิว)\s*\n/.test(txt)) {
             const f = k => (txt.match(new RegExp('^\\s*' + k + '\\s*[:：]\\s*(.*)$', 'm')) || [])[1]?.trim() || '';
             const date = parseThDate(f('วันที่'));
             const sr = f('รอบ'), slot = /เช้า|08|8:00|morning/i.test(sr) ? 'morning' : /บ่าย|13|sunset|afternoon/i.test(sr) ? 'sunset' : '';
