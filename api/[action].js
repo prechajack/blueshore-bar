@@ -409,6 +409,7 @@ export default async function handler(req, res) {
         return send(res, 200, { ok: true, trip });
       }
 
+      case 'blueshore-line':
       case 'vela-line': {
         // LINE OA @770nmsyh webhook: group join, partner link requests, partner bookings by chat
         const secret = (env('BLUESHORE_LINE_SECRET') || env('VELA_LINE_SECRET'));
