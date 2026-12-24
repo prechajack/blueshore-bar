@@ -78,7 +78,9 @@ export default async function handler(req, res) {
   const token = (env('BLUESHORE_LINE_TOKEN') || env('VELA_LINE_TOKEN'));
   // กลุ่มไลน์ Blue Shore (ได้จาก webhook ตอนเชิญบอทเข้ากลุ่ม)
   const GROUP = (env('BLUESHORE_LINE_GROUP') || env('VELA_LINE_GROUP')) || 'C765a85e6835dbd5785e18c85e099cada';
-  const to = [...new Set([...(env('BLUESHORE_LINE_TO') || env('VELA_LINE_TO')).split(','), GROUP].map(s => s.trim()).filter(Boolean))];
+  const owners = (env('BLUESHORE_LINE_TO') || env('VELA_LINE_TO')).split(',').map(s => s.trim()).filter(Boolean);
+  const teamText = ['🛥️ มีคำขอจองใหม่ (รอยืนยัน)', `วันที่: ${thDate}`, `รอบ: ${slot}`, `จำนวน: ${g} ท่าน`, `ลูกค้า: ${name} ${phone}`, stay ? `แขกธันย่า ห้อง ${stay.room}` : null, note ? `หมายเหตุ: ${note}` : null].filter(Boolean).join('\n');
+  const to = [...new Set([...owners, GROUP])];
   if (!token || !to.length) {
     console.error('Blue Shore: missing VELA_LINE_TOKEN or VELA_LINE_TO');
     return send(res, 503, { error: 'ระบบแจ้งเตือนยังไม่ได้ตั้งค่า' });
@@ -86,7 +88,7 @@ export default async function handler(req, res) {
   const results = await Promise.all(to.map(id => fetch('https://api.line.me/v2/bot/message/push', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-    body: JSON.stringify({ to: id, messages: [{ type: 'text', text }] }),
+    body: JSON.stringify({ to: id, messages: [{ type: 'text', text: id === GROUP && !owners.includes(id) ? teamText : text }] }),
   }).then(r => r.ok ? null : r.text().then(t => `${r.status} ${t}`)).catch(e => String(e))));
   const errs = results.filter(Boolean);
   if (errs.length === to.length) {

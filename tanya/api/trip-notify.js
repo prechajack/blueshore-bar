@@ -32,11 +32,13 @@ export default async function handler(req, res) {
 
   const token = (env('BLUESHORE_LINE_TOKEN') || env('VELA_LINE_TOKEN'));
   const GROUP = (env('BLUESHORE_LINE_GROUP') || env('VELA_LINE_GROUP')) || 'C765a85e6835dbd5785e18c85e099cada';
-  const to = [...new Set([...(env('BLUESHORE_LINE_TO') || env('VELA_LINE_TO')).split(','), GROUP].map(s => s.trim()).filter(Boolean))];
+  const owners = (env('BLUESHORE_LINE_TO') || env('VELA_LINE_TO')).split(',').map(s => s.trim()).filter(Boolean);
+  const to = [...new Set([...owners, GROUP])];
+  const teamText = ['✅ มีคิวใหม่ Blue Shore', `วันที่: ${thDate}`, `รอบ: ${SLOTS[t.slot] || t.slot}`, `จำนวน: ${t.guests} ท่าน`, `ลูกค้า: ${t.name} ${t.phone}`, partnerName ? `จาก: ${partnerName}` : '', t.note ? `หมายเหตุ: ${t.note}` : ''].filter(Boolean).join('\n');
   if (!token) return done(503, { error: 'no token' });
   await Promise.all(to.map(x => fetch('https://api.line.me/v2/bot/message/push', {
     method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-    body: JSON.stringify({ to: x, messages: [{ type: 'text', text }] }),
+    body: JSON.stringify({ to: x, messages: [{ type: 'text', text: x === GROUP && !owners.includes(x) ? teamText : text }] }),
   }).catch(() => null)));
   return done(200, { ok: true });
 }

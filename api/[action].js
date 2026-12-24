@@ -48,6 +48,8 @@ async function saveTrips(list) {
 
 // ---------- Blue Shore LINE OA (@770nmsyh) ----------
 const VGROUP = () => (env('BLUESHORE_LINE_GROUP') || env('VELA_LINE_GROUP')) || 'C765a85e6835dbd5785e18c85e099cada';
+const vOwnerOnly = () => (env('BLUESHORE_LINE_TO') || env('VELA_LINE_TO')).split(',').map(x => x.trim()).filter(x => x.startsWith('U'));
+const vTeam = () => [VGROUP()];
 const vOwners = () => [...new Set([...(env('BLUESHORE_LINE_TO') || env('VELA_LINE_TO')).split(','), VGROUP()].map(x => x.trim()).filter(Boolean))];
 async function vCall(path, body) {
   const token = (env('BLUESHORE_LINE_TOKEN') || env('VELA_LINE_TOKEN')); if (!token) return;
@@ -601,7 +603,7 @@ export default async function handler(req, res) {
             links.push({ uid, name, partner: cand.id, at: Date.now() });
             await setSetting('bs_line_links', links.slice(-50));
             await vReply(e.replyToken, `ส่งคำขอผูกไลน์กับ "${cand.name}" แล้ว ✅\nรอ Blue Shore อนุมัติ แล้วจะแจ้งกลับทางนี้ครับ`);
-            await vPush(vOwners(), `🔗 คำขอผูกไลน์พันธมิตร\n${cand.name} ← LINE: ${name || uid.slice(0, 8)}\nอนุมัติที่ https://blueshore-bar.vercel.app/trips (แท็บพันธมิตร)`);
+            await vPush(vOwnerOnly(), `🔗 คำขอผูกไลน์พันธมิตร\n${cand.name} ← LINE: ${name || uid.slice(0, 8)}\nอนุมัติที่ https://blueshore-bar.vercel.app/trips (แท็บพันธมิตร)`);
             continue;
           }
           if (!p) continue; // ลูกค้าทั่วไป ให้ข้อความตอบกลับอัตโนมัติของ OA ทำงานตามปกติ
@@ -670,7 +672,8 @@ export default async function handler(req, res) {
             await saveTrips([...trips, trip]);
             const money = `ยอดทริป ${baht(trip.total)} · ค่าคอมของคุณ ${baht(trip.commission)}\nรายละเอียดการชำระเงิน Blue Shore จะติดต่อกลับครับ`;
             await vReply(e.replyToken, `✅ จองและปิดคิวแล้ว\n${thShort(t.date)} · ${TRIP_SLOTS[t.slot]}\n${t.guests} ท่าน · ${t.name} ${t.phone}\n${money}\n🎁 โปรเปิดตัว: ฟรีเซ็ตอาหาร 1,000.-`, [QR.pick, QR.call]);
-            await vPush(vOwners(), `✅ ปิดคิวแล้ว Blue Shore\n🤝 จองโดยพันธมิตร (ทางไลน์): ${p.name}\nวันที่: ${thShort(t.date)}\nรอบ: ${TRIP_SLOTS[t.slot]}\nจำนวน: ${t.guests} ท่าน · ยอด ${baht(t.total)}\n💵 ค่าคอมพันธมิตร ${baht(trip.commission)}\nลูกค้า: ${t.name} ${t.phone}`);
+            await vPush(vOwnerOnly(), `✅ ปิดคิวแล้ว Blue Shore\n🤝 จองโดยพันธมิตร (ทางไลน์): ${p.name}\nวันที่: ${thShort(t.date)}\nรอบ: ${TRIP_SLOTS[t.slot]}\nจำนวน: ${t.guests} ท่าน · ยอด ${baht(t.total)}\n💵 ค่าคอมพันธมิตร ${baht(trip.commission)}\nลูกค้า: ${t.name} ${t.phone}`);
+            await vPush(vTeam(), `✅ มีคิวใหม่ Blue Shore\nวันที่: ${thShort(t.date)}\nรอบ: ${TRIP_SLOTS[t.slot]}\nจำนวน: ${t.guests} ท่าน\nลูกค้า: ${t.name} ${t.phone}\nจาก: ${p.name}`);
             await announceClosed(trip, uid);
             continue;
           }
@@ -969,7 +972,12 @@ export default async function handler(req, res) {
           '', fuelLine(fuelStatus(trips, fuel)),
           due.length ? `\n⏳ ค่าคอมรอเคลียร์ ${due.length} รายการ (${baht(due.reduce((a, t) => a + t.commission, 0))})\nhttps://blueshore-bar.vercel.app/trips` : '',
           next.length ? `\n📅 พรุ่งนี้: ${next.map(t => (t.slot === 'morning' ? 'เช้า' : 'บ่าย') + ' ' + t.name + ' ' + t.guests + ' ท่าน').join(' · ')}` : ''].filter(x => x !== '').join('\n');
-        await vPush(vOwners(), text);
+        await vPush(vOwnerOnly(), text);
+        const unrec = today.filter(t => !t.exp).length;
+        const team = [`🛥️ สรุปงานเรือ ${thShort(d)}`, ...today.map(t => `• ${TRIP_SLOTS[t.slot]} · ${t.name} · ${t.guests} ท่าน${t.exp ? ' ✅' : ''}`),
+          unrec ? `📝 ยังไม่ได้สรุป ${unrec} รอบ — พิมพ์ "สรุป" ได้เลย` : '', '', fuelLine(fuelStatus(trips, fuel)),
+          next.length ? `\n📅 พรุ่งนี้: ${next.map(t => (t.slot === 'morning' ? 'เช้า' : 'บ่าย') + ' ' + t.guests + ' ท่าน').join(' · ')}` : ''].filter(x => x !== '').join('\n');
+        await vPush(vTeam(), team);
         return send(res, 200, { ok: true });
       }
       case 'cron': {
