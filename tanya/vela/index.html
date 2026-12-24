@@ -19,6 +19,7 @@ h2{font-size:clamp(30px,6vw,40px);margin-bottom:20px}
 a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 html{scroll-padding-top:70px;scroll-behavior:smooth}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+.slot.full{opacity:.45;cursor:not-allowed;text-decoration:none}.slot.full b{text-decoration:line-through}
 </style>
 </head>
 <body>
@@ -215,7 +216,12 @@ function fillRooms(names){const cur=$('tRoom').value;$('tRoom').innerHTML='<opti
 fillRooms(FALLBACK_ROOMS);
 fetch('https://blueshore-bar.vercel.app/api/houses').then(r=>r.json()).then(j=>{const n=(j.houses||[]).filter(h=>h.status==='open').map(h=>h.th);if(n.length)fillRooms(n)}).catch(()=>{});
 $('tIn').min=new Date().toISOString().slice(0,10);$('tOut').min=$('tIn').min;
+let BUSY={};
+fetch('https://blueshore-bar.vercel.app/api/trip-avail').then(r=>r.json()).then(j=>{BUSY=j.busy||{};draw()}).catch(()=>{});
 function draw(){
+  const dv0=$('date').value;
+  document.querySelectorAll('.slot').forEach(b=>{const full=!!(dv0&&BUSY[dv0+'|'+b.dataset.s]);b.disabled=full;b.classList.toggle('full',full);const sp=b.querySelector('span');if(!sp.dataset.t)sp.dataset.t=sp.textContent;sp.textContent=full?'เต็มแล้ว · เลือกรอบหรือวันอื่น':sp.dataset.t});
+  if(dv0&&BUSY[dv0+'|'+st.slot]){const o=slots.find(x=>!BUSY[dv0+'|'+x[0]]);if(o)st.slot=o[0]}
   document.querySelectorAll('.slot').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===st.slot));
   $('g').textContent=st.g;
   const ex=Math.max(0,st.g-8);
@@ -243,6 +249,7 @@ $('f').addEventListener('submit',async e=>{
   const m=$('msg'),go=$('go');
   const say=(t,bad)=>{m.textContent=t;m.style.color=bad?'#FFB4A8':'#D9BE86'};
   if(!$('date').value)return say('กรุณาเลือกวันที่เดินทาง',1),$('date').focus();
+  if(BUSY[$('date').value+'|'+st.slot])return say('รอบนี้เต็มแล้ว กรุณาเลือกวันหรือรอบอื่น',1);
   if(!$('nm').value.trim())return say('กรุณากรอกชื่อผู้จอง',1),$('nm').focus();
   if($('ph').value.replace(/\D/g,'').length<9)return say('กรุณากรอกเบอร์โทรให้ครบ',1),$('ph').focus();
   if($('resort').checked){

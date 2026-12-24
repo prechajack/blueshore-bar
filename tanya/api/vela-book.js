@@ -45,7 +45,7 @@ export default async function handler(req, res) {
   const thDate = new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('th-TH', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
   const now = new Date().toLocaleString('th-TH', { timeZone: 'Asia/Bangkok', dateStyle: 'short', timeStyle: 'short' });
 
-  const text = [
+  let text = [
     '🛥️ คำขอจองใหม่ Blue Shore',
     `วันที่: ${thDate}`,
     `รอบ: ${slot}`,
@@ -65,6 +65,16 @@ export default async function handler(req, res) {
     `ส่งเมื่อ ${now}`,
   ].filter(x => x !== null).join('\n');
 
+  // บันทึกคิว (รอแอดมินยืนยัน) และเช็กว่ารอบเต็มหรือยัง
+  let ref = '';
+  try {
+    const q = await fetch('https://blueshore-bar.vercel.app/api/trip-request', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ date, slot: b.slot, guests: g, name, phone, lineId, note, stay }) });
+    const qj = await q.json().catch(() => ({}));
+    if (q.status === 409) return send(res, 409, { error: qj.error || 'รอบนี้เต็มแล้ว' });
+    if (q.ok) ref = qj.id || '';
+  } catch (e) { console.error('trip-request failed', e); }
+  if (ref) text += `\n\n⏳ รอยืนยัน: https://blueshore-bar.vercel.app/trips`;
   const token = env('VELA_LINE_TOKEN');
   // กลุ่มไลน์ Blue Shore (ได้จาก webhook ตอนเชิญบอทเข้ากลุ่ม)
   const GROUP = env('VELA_LINE_GROUP') || 'C765a85e6835dbd5785e18c85e099cada';

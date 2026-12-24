@@ -14,10 +14,41 @@ const send = (res, code, obj) => { res.statusCode = code; res.setHeader('Content
 const fail = (res, code, msg) => send(res, code, { error: msg });
 const isSeat = s => SEATS.includes(String(s || ''));
 
+
+// ---------- Blue Shore trip helpers ----------
+const TRIP_SLOTS = { morning: 'รอบเช้า 08:00–13:00', sunset: 'รอบบ่าย 13:30–18:30' };
+const todayBkk = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
+const newId = () => Date.now().toString(36) + crypto.randomBytes(5).toString('hex');
+function tripFrom(b) {
+  const S = (v, n) => String(v ?? '').replace(/[\u0000-\u0009\u000B-\u001F]/g, '').trim().slice(0, n);
+  const date = S(b.date, 10), slot = S(b.slot, 10), guests = Math.round(Number(b.guests));
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date < todayBkk()) return { error: 'เลือกวันที่ให้ถูกต้อง' };
+  if (!TRIP_SLOTS[slot]) return { error: 'เลือกรอบ' };
+  if (!(guests >= 1 && guests <= 12)) return { error: 'จำนวน 1–12 ท่าน' };
+  const name = S(b.name, 60), phone = S(b.phone, 20).replace(/[^\d+]/g, '');
+  if (!name || phone.length < 9) return { error: 'กรอกชื่อและเบอร์โทรลูกค้า' };
+  const total = 8900 + Math.max(0, guests - 8) * 899;
+  const st = b.stay && typeof b.stay === 'object' ? b.stay : null;
+  return { date, slot, guests, total, name, phone, lineId: S(b.lineId, 40), note: S(b.note, 300),
+    stay: st ? { room: S(st.room, 80), name: S(st.name, 60), checkin: S(st.checkin, 10), checkout: S(st.checkout, 10) } : null };
+}
+async function slotBusy(trips, date, slot, exceptId) {
+  if (trips.some(t => t.status === 'confirmed' && t.date === date && t.slot === slot && t.id !== exceptId)) return true;
+  const blocks = await getSetting('bs_blocks', {});
+  return !!blocks[date + '|' + slot];
+}
+async function saveTrips(list) {
+  const cut = new Date(Date.now() - 400 * 864e5).toISOString().slice(0, 10);
+  list = list.filter(t => t.date >= cut || !t.paid);
+  if (list.length > 3000) list = list.slice(-3000);
+  await setSetting('bs_trips', list);
+}
+
 let SEC = null;
 function need(req, res, role) {
   const s = readSession(req, SEC.session);
   if (!s) { fail(res, 401, 'กรุณาเข้าสู่ระบบ'); return null; }
+  if ((role === 'partner') !== (s.r === 'partner')) { fail(res, 403, role === 'partner' ? 'เฉพาะพันธมิตร' : 'ไม่มีสิทธิ์'); return null; }
   if (role === 'owner' && s.r !== 'owner') { fail(res, 403, 'เฉพาะเจ้าของ'); return null; }
   return s;
 }
@@ -229,6 +260,118 @@ export default async function handler(req, res) {
         }
         await setSetting('tanya_acts', out);
         return send(res, 200, { ok: true, acts: out });
+      }
+
+      // ---------- Blue Shore trips: queue, partners, commission ----------
+      case 'trip-avail': {
+        res.setHeader('Access-Control-Allow-Origin', '*');
+        res.setHeader('Cache-Control', 'public, s-maxage=15');
+        const [trips, blocks] = await Promise.all([getSetting('bs_trips', []), getSetting('bs_blocks', {})]);
+        const busy = {};
+        for (const t of trips) if (t.status === 'confirmed' && t.date >= todayBkk()) busy[t.date + '|' + t.slot] = 'full';
+        for (const k in blocks) if (k.slice(0, 10) >= todayBkk()) busy[k] = 'closed';
+        return send(res, 200, { busy });
+      }
+      case 'trip-request': {
+        res.setHeader('Access-Control-Allow-Origin', '*');
+        if (req.method !== 'POST') return send(res, 200, { ok: true });
+        const t = tripFrom(body); if (t.error) return fail(res, 400, t.error);
+        const trips = await getSetting('bs_trips', []);
+        if (await slotBusy(trips, t.date, t.slot)) return fail(res, 409, 'รอบนี้เต็มแล้ว กรุณาเลือกวันหรือรอบอื่น');
+        const trip = { ...t, id: newId(), source: 'web', partner: '', payer: 'us', commission: 0, status: 'pending', paid: false, at: Date.now() };
+        await saveTrips([...trips, trip]);
+        return send(res, 200, { ok: true, id: trip.id });
+      }
+      case 'trip-get': {
+        res.setHeader('Access-Control-Allow-Origin', '*');
+        const all = await getSetting('bs_trips', []);
+        const t = all.find(x => x.id === String(req.query.id || ''));
+        if (!t || Date.now() - (t.at || 0) > 10 * 60e3) return fail(res, 404, 'ไม่พบ');
+        const p = (await getSetting('bs_partners', [])).find(x => x.id === t.partner);
+        const out = { trip: { ...t }, partnerName: p ? p.name : '' };
+        if (req.query.mark && !t.notified) { t.notified = true; await saveTrips(all); }
+        return send(res, 200, out);
+      }
+      case 'trips': {
+        if (!need(req, res)) return;
+        const [trips, blocks, partners] = await Promise.all([getSetting('bs_trips', []), getSetting('bs_blocks', {}), getSetting('bs_partners', [])]);
+        return send(res, 200, { trips, blocks, partners: partners.map(({ pin_hash, ...p }) => p) });
+      }
+      case 'trip-save': {
+        const s = need(req, res); if (!s) return;
+        const trips = await getSetting('bs_trips', []);
+        const partners = await getSetting('bs_partners', []);
+        if (body.id) {
+          const t = trips.find(x => x.id === body.id); if (!t) return fail(res, 404, 'ไม่พบการจอง');
+          if (body.status && ['pending', 'confirmed', 'cancelled'].includes(body.status)) {
+            if (body.status === 'confirmed' && t.status !== 'confirmed' && await slotBusy(trips, t.date, t.slot, t.id)) return fail(res, 409, 'รอบนี้มีการจองที่ยืนยันแล้ว');
+            t.status = body.status;
+          }
+          if ('paid' in body) t.paid = !!body.paid;
+          if (body.payer === 'us' || body.payer === 'partner') t.payer = body.payer;
+          if ('partner' in body) { const p = partners.find(x => x.id === body.partner); t.partner = p ? p.id : ''; t.commission = p ? p.rate : 0; if (!p) t.payer = 'us'; }
+          if ('note' in body) t.note = String(body.note || '').slice(0, 300);
+          t.by = s.n; await saveTrips(trips); return send(res, 200, { ok: true, trip: t });
+        }
+        const t = tripFrom(body); if (t.error) return fail(res, 400, t.error);
+        if (await slotBusy(trips, t.date, t.slot)) return fail(res, 409, 'รอบนี้เต็มหรือปิดอยู่');
+        const p = partners.find(x => x.id === body.partner);
+        const trip = { ...t, id: newId(), source: 'admin', partner: p ? p.id : '', payer: p && body.payer === 'partner' ? 'partner' : 'us', commission: p ? p.rate : 0, status: 'confirmed', paid: false, at: Date.now(), by: s.n };
+        await saveTrips([...trips, trip]); return send(res, 200, { ok: true, trip });
+      }
+      case 'trip-block': {
+        if (!need(req, res)) return;
+        const date = String(body.date || ''), slot = String(body.slot || '');
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !TRIP_SLOTS[slot]) return fail(res, 400, 'ข้อมูลไม่ถูกต้อง');
+        const blocks = await getSetting('bs_blocks', {}), k = date + '|' + slot;
+        if (body.closed) blocks[k] = String(body.reason || 'ปิดรอบ').slice(0, 60); else delete blocks[k];
+        for (const x in blocks) if (x.slice(0, 10) < todayBkk()) delete blocks[x];
+        await setSetting('bs_blocks', blocks); return send(res, 200, { ok: true, blocks });
+      }
+      case 'partners-save': {
+        if (!need(req, res, 'owner')) return;
+        const old = await getSetting('bs_partners', []), src = Array.isArray(body.partners) ? body.partners : null;
+        if (!src || src.length > 100) return fail(res, 400, 'ข้อมูลไม่ถูกต้อง');
+        const out = [], phones = new Set();
+        for (const p of src) {
+          const name = String(p.name || '').trim().slice(0, 60), phone = String(p.phone || '').replace(/\D/g, '');
+          if (!name || phone.length < 9) return fail(res, 400, 'ใส่ชื่อและเบอร์พันธมิตรให้ครบ');
+          if (phones.has(phone)) return fail(res, 400, 'เบอร์พันธมิตรซ้ำ: ' + phone); phones.add(phone);
+          const id = /^[a-z0-9]{6,20}$/.test(p.id || '') ? p.id : newId();
+          const prev = old.find(x => x.id === id);
+          const pin = String(p.pin || '');
+          if (pin && !/^\d{4,8}$/.test(pin)) return fail(res, 400, 'PIN 4–8 หลัก');
+          const pin_hash = pin ? hashPin('P' + phone, pin, SEC.session) : prev && prev.phone === phone ? prev.pin_hash : '';
+          if (!pin_hash) return fail(res, 400, 'ตั้ง PIN ให้ ' + name);
+          out.push({ id, name, phone, pin_hash, rate: Math.max(0, Math.min(100000, Math.round(Number(p.rate) || 0))), active: p.active !== false });
+        }
+        await setSetting('bs_partners', out);
+        return send(res, 200, { ok: true, partners: out.map(({ pin_hash, ...p }) => p) });
+      }
+      case 'partner-login': {
+        const phone = String(body.phone || '').replace(/\D/g, ''), pin = String(body.pin || '');
+        const p = (await getSetting('bs_partners', [])).find(x => x.phone === phone && x.active);
+        if (!p || p.pin_hash !== hashPin('P' + phone, pin, SEC.session)) return fail(res, 401, 'เบอร์หรือรหัส PIN ไม่ถูกต้อง');
+        res.setHeader('Set-Cookie', makeCookie({ phone: p.id, role: 'partner', name: p.name }, SEC.session));
+        return send(res, 200, { ok: true, name: p.name });
+      }
+      case 'partner-me': {
+        const s = need(req, res, 'partner'); if (!s) return;
+        const p = (await getSetting('bs_partners', [])).find(x => x.id === s.p && x.active);
+        if (!p) return fail(res, 401, 'บัญชีพันธมิตรถูกปิด');
+        const trips = (await getSetting('bs_trips', [])).filter(t => t.partner === p.id);
+        return send(res, 200, { name: p.name, rate: p.rate, trips });
+      }
+      case 'partner-book': {
+        const s = need(req, res, 'partner'); if (!s) return;
+        const p = (await getSetting('bs_partners', [])).find(x => x.id === s.p && x.active);
+        if (!p) return fail(res, 401, 'บัญชีพันธมิตรถูกปิด');
+        const t = tripFrom(body); if (t.error) return fail(res, 400, t.error);
+        const trips = await getSetting('bs_trips', []);
+        if (await slotBusy(trips, t.date, t.slot)) return fail(res, 409, 'รอบนี้เต็มแล้ว กรุณาเลือกวันหรือรอบอื่น');
+        const trip = { ...t, id: newId(), source: 'partner', partner: p.id, payer: body.payer === 'partner' ? 'partner' : 'us', commission: p.rate, status: 'confirmed', paid: false, at: Date.now(), by: p.name };
+        await saveTrips([...trips, trip]);
+        return send(res, 200, { ok: true, trip });
       }
 
       // ---------- Tanya activity posts (public feed + admin) ----------

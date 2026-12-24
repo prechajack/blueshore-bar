@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Blue Shore · คิวเรือ</title>
+<link href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;500&family=Sarabun:wght@400;600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.6 Sarabun,system-ui,sans-serif;color:#17414B;background:#F2FAFB}
+h1,h2,h3{font-family:Mitr,sans-serif;font-weight:500;margin:0 0 .4em;line-height:1.3}
+.wrap{max-width:760px;margin:0 auto;padding:0 16px}
+header{background:#8AD9E6;padding:16px 0}
+header .wrap{display:flex;align-items:center;gap:10px}
+header h1{font-size:20px;margin:0;margin-right:auto}
+header a{color:#17414B;font-weight:600}
+.card{background:#fff;border:1px solid #D6EEF2;border-radius:18px;padding:18px;margin:16px 0}
+label{display:block;font-weight:600;margin:12px 0 4px}
+input,select,textarea{width:100%;font:inherit;border:1px solid #CBE6EB;border-radius:12px;padding:10px 12px;background:#FBFEFE;color:inherit}
+textarea{min-height:110px;resize:vertical}
+button{font:500 16px Mitr,sans-serif;border:0;border-radius:999px;padding:11px 20px;background:#1C8AA0;color:#fff;cursor:pointer;min-height:46px}
+button.ghost{background:#E8F6F8;color:#17414B}
+button.del{background:#FFE3DC;color:#A33A1F;min-height:38px;padding:6px 14px;font-size:14px}
+button:disabled{opacity:.5}
+.hint{font-size:14px;color:#5B7B82;margin:4px 0 0}
+.err{color:#B3361A;font-weight:600;min-height:1.4em}
+.ok{color:#1C7A3E;font-weight:600}
+.thumbs{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.thumbs div{position:relative;width:96px;height:96px;border-radius:12px;overflow:hidden;background:#E8F6F8}
+.thumbs img,.thumbs video{width:100%;height:100%;object-fit:cover}
+.thumbs button{position:absolute;top:4px;right:4px;min-height:0;padding:0;width:26px;height:26px;font-size:14px;background:rgba(0,0,0,.55)}
+.bar{height:6px;background:#E8F6F8;border-radius:3px;overflow:hidden;margin-top:8px;display:none}
+.bar i{display:block;height:100%;width:0;background:#1C8AA0;transition:width .2s}
+.post{display:flex;gap:12px;align-items:flex-start;border-top:1px dashed #CBE6EB;padding:12px 0}
+.post:first-child{border-top:0}
+.post .pm{width:84px;height:84px;flex:none;border-radius:12px;background:#E8F6F8 center/cover}
+.post .pb{flex:1;min-width:0}
+.post small{color:#5B7B82}
+.tag{display:inline-block;font-size:12px;background:#FFF4BF;border-radius:999px;padding:1px 9px;margin-right:6px}
+
+.slots{display:flex;gap:8px}.slots button{flex:1;background:#E8F6F8;color:#17414B;border-radius:14px;line-height:1.3;padding:10px}
+.slots button[aria-pressed=true]{background:#1C8AA0;color:#fff}.slots button:disabled{opacity:.4;text-decoration:line-through}
+.slots small{display:block;font:400 13px Sarabun}
+.trip{border-top:1px dashed #CBE6EB;padding:10px 0}.trip:first-child{border-top:0}
+.trip b{font-family:Mitr;font-weight:500}.trip small{color:#5B7B82;display:block}
+.pill{display:inline-block;font-size:12px;border-radius:99px;padding:1px 9px;margin-left:6px;background:#E8F6F8}
+.pill.confirmed{background:#DDF5E4;color:#1C7A3E}.pill.pending{background:#FFF4BF}.pill.cancelled{background:#eee;color:#888}
+.sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.sum div{background:#F2FAFB;border-radius:14px;padding:10px 12px}
+.sum b{display:block;font:500 20px Mitr}.sum span{font-size:13px;color:#5B7B82}
+.radio label{display:flex;gap:8px;align-items:flex-start;font-weight:400;margin:6px 0}.radio input{width:auto;margin-top:5px}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;border-top:1px solid #E3F1F4;text-align:left}th{color:#5B7B82;font-weight:600}
+.act button{min-height:34px;padding:4px 12px;font-size:13px}
+</style>
+</head>
+<body>
+<header><div class="wrap"><h1>Blue Shore · คิวเรือ</h1><a href="/tanya-admin">แอดมิน Tanya</a><button class="ghost" id="out" hidden>ออก</button></div></header>
+<main class="wrap">
+<section class="card" id="login" hidden>
+  <h2>เข้าสู่ระบบ</h2><p class="hint">เบอร์โทรและ PIN เดียวกับระบบพนักงาน Blue Shore</p>
+  <label for="ph">เบอร์โทร</label><input id="ph" inputmode="tel" autocomplete="username">
+  <label for="pin">รหัส PIN</label><input id="pin" type="password" inputmode="numeric" autocomplete="current-password">
+  <p class="err" id="lerr"></p><button id="lbtn">เข้าสู่ระบบ</button>
+</section>
+<div id="app" hidden>
+<div class="tabs"><button type="button" data-t="q" aria-pressed="true">คิว</button><button type="button" data-t="c" aria-pressed="false">ค่าคอม</button><button type="button" data-t="p" aria-pressed="false">พันธมิตร</button></div>
+
+<div id="pq">
+<section class="card"><h2>รอยืนยัน (จองจากหน้าเว็บ)</h2><p class="hint">กดยืนยันหลังได้รับมัดจำ คิวบนหน้าเว็บจะปิดทันที</p><div id="pend"></div></section>
+<section class="card"><h2>ปฏิทินคิว 60 วัน</h2><p class="hint">แตะ "ปิดรอบ" เพื่อปิดคิว เช่น เรือซ่อม/คลื่นแรง</p><div id="cal"></div></section>
+<section class="card"><h2>ลงคิวเอง</h2>
+  <div class="row"><div><label for="ad">วันที่</label><input type="date" id="ad"></div><div><label for="as">รอบ</label><select id="as"><option value="morning">รอบเช้า 08:00–13:00</option><option value="sunset">รอบบ่าย 13:30–18:30</option></select></div><div><label for="ag">จำนวน</label><select id="ag"></select></div></div>
+  <div class="row"><div><label for="an">ชื่อลูกค้า</label><input id="an"></div><div><label for="ap">เบอร์</label><input id="ap" inputmode="tel"></div></div>
+  <div class="row"><div><label for="apt">มาจากพันธมิตร</label><select id="apt"></select></div><div><label for="apy">ใครเก็บเงิน</label><select id="apy"><option value="us">ลูกค้าจ่าย Blue Shore</option><option value="partner">พันธมิตรเก็บเอง</option></select></div></div>
+  <label for="ant">หมายเหตุ</label><input id="ant">
+  <p class="err" id="aerr"></p><button id="abtn">บันทึก (ยืนยันคิว)</button>
+</section>
+</div>
+
+<div id="pc" hidden><section class="card"><h2>ค่าคอมพันธมิตร</h2>
+  <label for="cm">เดือนที่เดินทาง</label><select id="cm"></select>
+  <div id="ctab" style="margin-top:10px"></div>
+  <p class="hint">"เราค้างจ่าย" = ลูกค้าจ่ายเรา เราต้องจ่ายค่าคอมให้พันธมิตร · "พันธมิตรค้างโอน" = พันธมิตรเก็บเงินลูกค้า ต้องโอนยอดหลังหักค่าคอมให้เรา</p>
+</section></div>
+
+<div id="pp" hidden><section class="card"><h2>พันธมิตร</h2><p class="hint">เฉพาะเจ้าของแก้ไขได้ ใส่ PIN เฉพาะตอนเพิ่มใหม่หรือเปลี่ยนรหัส · ลิงก์ให้พันธมิตร: <b>blueshore-bar.vercel.app/partner</b></p>
+  <div id="plist"></div><button class="ghost" id="padd" style="margin-top:10px">+ เพิ่มพันธมิตร</button>
+  <p class="err" id="perr"></p><button id="psave">บันทึกพันธมิตร</button>
+</section></div>
+</div>
+</main>
+<script>
+var $=function(i){return document.getElementById(i)};
+var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
+var fmt=function(n){return Number(n||0).toLocaleString('en-US')+'.-'};
+var SL={morning:'เช้า 08:00',sunset:'บ่าย 13:30'};
+var ST={confirmed:'ยืนยันแล้ว',pending:'รอยืนยัน',cancelled:'ยกเลิก'};
+var SRC={web:'หน้าเว็บ',partner:'พันธมิตร',admin:'แอดมิน'};
+var D={trips:[],blocks:{},partners:[]};
+var t0=new Date(Date.now()+7*3600e3).toISOString().slice(0,10);
+function api(p,b){return fetch('/api/'+p,b?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b),credentials:'same-origin'}:{credentials:'same-origin',cache:'no-store'}).then(function(r){return r.json().catch(function(){return{}}).then(function(j){if(!r.ok)throw new Error(j.error||'เกิดข้อผิดพลาด');return j})})}
+function show(ok){$('login').hidden=ok;$('app').hidden=!ok;$('out').hidden=!ok;if(ok)load()}
+api('me').then(function(j){show(j.role==='owner'||j.role==='staff')}).catch(function(){show(false)});
+$('lbtn').onclick=function(){$('lerr').textContent='';api('login',{phone:$('ph').value,pin:$('pin').value}).then(function(){show(true)}).catch(function(e){$('lerr').textContent=e.message})};
+$('out').onclick=function(){api('logout',{}).then(function(){show(false)})};
+document.querySelectorAll('.tabs button').forEach(function(b){b.onclick=function(){document.querySelectorAll('.tabs button').forEach(function(x){x.setAttribute('aria-pressed',String(x===b))});['q','c','p'].forEach(function(k){$('p'+k).hidden=k!==b.dataset.t})}});
+for(var i=1;i<=12;i++)$('ag').insertAdjacentHTML('beforeend','<option'+(i===6?' selected':'')+'>'+i+'</option>');$('ad').min=t0;
+function pn(id){var p=D.partners.find(function(x){return x.id===id});return p?p.name:''}
+function load(){api('trips').then(function(j){D=j;render()}).catch(function(e){alert(e.message)})}
+function tripLine(t){return '<b>'+esc(t.date)+' · '+SL[t.slot]+'</b><span class="pill '+t.status+'">'+ST[t.status]+'</span><span class="pill">'+SRC[t.source]+(t.partner?': '+esc(pn(t.partner)):'')+'</span><small>'+esc(t.name)+' · '+esc(t.phone)+' · '+t.guests+' ท่าน · '+fmt(t.total)+(t.note?' · '+esc(t.note):'')+(t.stay&&t.stay.room?' · ห้อง '+esc(t.stay.room):'')+'</small>'}
+function render(){
+  var P=D.trips.filter(function(t){return t.status==='pending'&&t.date>=t0}).sort(function(a,b){return a.date<b.date?-1:1});
+  $('pend').innerHTML=P.length?P.map(function(t){return '<div class="trip">'+tripLine(t)+'<div class="act row" style="margin-top:6px"><button data-ok="'+t.id+'">ยืนยัน + ปิดคิว</button><button class="del" data-cx="'+t.id+'">ยกเลิก</button></div></div>'}).join(''):'<p class="hint">ไม่มีคำขอค้าง</p>';
+  var h='';for(var k=0;k<60;k++){var d=new Date(Date.parse(t0)+k*864e5).toISOString().slice(0,10);
+    var row=Object.keys(SL).map(function(s){var c=D.trips.find(function(t){return t.date===d&&t.slot===s&&t.status==='confirmed'}),pd=D.trips.filter(function(t){return t.date===d&&t.slot===s&&t.status==='pending'}).length,bl=D.blocks[d+'|'+s];
+      var txt=c?'🛥️ '+esc(c.name)+(c.partner?' ('+esc(pn(c.partner))+')':''):bl?'⛔ ปิด: '+esc(bl):'ว่าง'+(pd?' · รอยืนยัน '+pd:'');
+      return '<td style="width:42%">'+SL[s]+'<br><small>'+txt+'</small>'+(c?' <button class="del" data-cx="'+c.id+'" style="min-height:28px;padding:2px 8px;font-size:12px">ยกเลิก</button>':'<button class="ghost" data-bl="'+d+'|'+s+'" data-on="'+(bl?0:1)+'" style="min-height:28px;padding:2px 8px;font-size:12px;margin-left:4px">'+(bl?'เปิดรอบ':'ปิดรอบ')+'</button>')+'</td>'}).join('');
+    h+='<tr><th>'+new Date(d+'T00:00:00').toLocaleDateString('th-TH',{weekday:'short',day:'numeric',month:'short'})+'</th>'+row+'</tr>'}
+  $('cal').innerHTML='<table>'+h+'</table>';
+  $('apt').innerHTML='<option value="">— ไม่มี (ลูกค้าตรง) —</option>'+D.partners.filter(function(p){return p.active}).map(function(p){return '<option value="'+p.id+'">'+esc(p.name)+' (ค่าคอม '+fmt(p.rate)+')</option>'}).join('');
+  var ms={};D.trips.forEach(function(t){ms[t.date.slice(0,7)]=1});var keys=Object.keys(ms).sort().reverse();if(keys.indexOf(t0.slice(0,7))<0)keys.unshift(t0.slice(0,7));
+  var cur=$('cm').value||t0.slice(0,7);$('cm').innerHTML=keys.map(function(k){return '<option'+(k===cur?' selected':'')+'>'+k+'</option>'}).join('');comm();plist();
+}
+document.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;
+  if(b.dataset.ok)api('trip-save',{id:b.dataset.ok,status:'confirmed'}).then(load).catch(function(x){alert(x.message)});
+  if(b.dataset.cx&&confirm('ยกเลิกการจองนี้? คิวจะกลับมาว่าง'))api('trip-save',{id:b.dataset.cx,status:'cancelled'}).then(load).catch(function(x){alert(x.message)});
+  if(b.dataset.bl){var p=b.dataset.bl.split('|'),on=b.dataset.on==='1',r=on?prompt('เหตุผลที่ปิดรอบ','เรือซ่อม/สภาพอากาศ'):'';if(on&&r===null)return;api('trip-block',{date:p[0],slot:p[1],closed:on,reason:r}).then(load).catch(function(x){alert(x.message)})}
+  if(b.dataset.pay){var q=b.dataset.pay.split('|');var ids=D.trips.filter(function(t){return t.partner===q[0]&&t.date.slice(0,7)===q[1]&&t.status==='confirmed'&&!t.paid}).map(function(t){return t.id});if(!ids.length||!confirm('ทำเครื่องหมายเคลียร์ยอด '+ids.length+' ทริป?'))return;ids.reduce(function(pr,id){return pr.then(function(){return api('trip-save',{id:id,paid:true})})},Promise.resolve()).then(load)}
+  if(b.dataset.pdel!=null){P2.splice(+b.dataset.pdel,1);plist(true)}
+});
+$('abtn').onclick=function(){$('aerr').textContent='';api('trip-save',{date:$('ad').value,slot:$('as').value,guests:+$('ag').value,name:$('an').value,phone:$('ap').value,note:$('ant').value,partner:$('apt').value,payer:$('apy').value}).then(function(j){
+  if(j.trip.partner)fetch('https://tanyaseaview.vercel.app/api/trip-notify?id='+j.trip.id).catch(function(){});
+  $('an').value=$('ap').value=$('ant').value='';$('aerr').innerHTML='<span class="ok">บันทึกแล้ว ✓</span>';load()}).catch(function(x){$('aerr').textContent=x.message})};
+$('cm').onchange=comm;
+function comm(){var m=$('cm').value,rows='',T=[0,0,0,0];
+  D.partners.forEach(function(p){var ts=D.trips.filter(function(t){return t.partner===p.id&&t.status==='confirmed'&&t.date.slice(0,7)===m});if(!ts.length)return;
+    var c=0,we=0,they=0;ts.forEach(function(t){c+=t.commission;if(!t.paid){if(t.payer==='partner')they+=t.total-t.commission;else we+=t.commission}});
+    T[0]+=ts.length;T[1]+=c;T[2]+=we;T[3]+=they;
+    rows+='<tr><td>'+esc(p.name)+'</td><td>'+ts.length+'</td><td>'+fmt(c)+'</td><td>'+fmt(we)+'</td><td>'+fmt(they)+'</td><td>'+(we||they?'<button class="ghost act" data-pay="'+p.id+'|'+m+'" style="min-height:30px;padding:2px 10px;font-size:12px">เคลียร์แล้ว</button>':'✅')+'</td></tr>'});
+  $('ctab').innerHTML=rows?'<table><tr><th>พันธมิตร</th><th>ทริป</th><th>ค่าคอม</th><th>เราค้างจ่าย</th><th>พันธมิตรค้างโอน</th><th></th></tr>'+rows+'<tr><th>รวม</th><th>'+T[0]+'</th><th>'+fmt(T[1])+'</th><th>'+fmt(T[2])+'</th><th>'+fmt(T[3])+'</th><th></th></tr></table>':'<p class="hint">ยังไม่มีทริปจากพันธมิตรในเดือนนี้</p>'}
+var P2=null;
+function plist(keep){if(!keep)P2=D.partners.map(function(p){return Object.assign({},p,{pin:''})});
+  $('plist').innerHTML=P2.map(function(p,i){return '<div class="trip"><div class="row"><div><label>ชื่อ</label><input data-pi="'+i+'" data-k="name" value="'+esc(p.name)+'"></div><div><label>เบอร์ (ใช้ล็อกอิน)</label><input data-pi="'+i+'" data-k="phone" inputmode="tel" value="'+esc(p.phone)+'"></div></div><div class="row"><div><label>ค่าคอม/ทริป (บาท)</label><input data-pi="'+i+'" data-k="rate" inputmode="numeric" value="'+p.rate+'"></div><div><label>PIN '+(p.id?'(เว้นว่าง = ไม่เปลี่ยน)':'')+'</label><input data-pi="'+i+'" data-k="pin" inputmode="numeric" value="'+esc(p.pin)+'"></div></div><div class="row" style="align-items:center;margin-top:8px"><label style="font-weight:400;margin:0;display:flex;gap:6px;align-items:center"><input type="checkbox" style="width:auto" data-pi="'+i+'" data-k="active"'+(p.active?' checked':'')+'> ใช้งาน</label><button class="del" data-pdel="'+i+'" style="flex:0 0 auto">ลบ</button></div></div>'}).join('')||'<p class="hint">ยังไม่มีพันธมิตร</p>'}
+$('plist').oninput=$('plist').onchange=function(e){var x=e.target;if(x.dataset.pi==null)return;P2[+x.dataset.pi][x.dataset.k]=x.type==='checkbox'?x.checked:x.value};
+$('padd').onclick=function(){P2.push({id:'',name:'',phone:'',rate:500,active:true,pin:''});plist(true)};
+$('psave').onclick=function(){$('perr').textContent='';api('partners-save',{partners:P2}).then(function(j){D.partners=j.partners;plist();render();$('perr').innerHTML='<span class="ok">บันทึกแล้ว ✓</span>'}).catch(function(x){$('perr').textContent=x.message})};
+</script>
+</body>
+</html>

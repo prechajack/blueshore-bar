@@ -29,6 +29,14 @@
     {
       "source": "/tanya-admin",
       "destination": "/tanya-admin.html"
+    },
+    {
+      "source": "/partner",
+      "destination": "/partner.html"
+    },
+    {
+      "source": "/trips",
+      "destination": "/trips.html"
     }
   ],
   "headers": [

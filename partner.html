@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Blue Shore · พันธมิตร</title>
+<link href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;500&family=Sarabun:wght@400;600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.6 Sarabun,system-ui,sans-serif;color:#17414B;background:#F2FAFB}
+h1,h2,h3{font-family:Mitr,sans-serif;font-weight:500;margin:0 0 .4em;line-height:1.3}
+.wrap{max-width:760px;margin:0 auto;padding:0 16px}
+header{background:#8AD9E6;padding:16px 0}
+header .wrap{display:flex;align-items:center;gap:10px}
+header h1{font-size:20px;margin:0;margin-right:auto}
+header a{color:#17414B;font-weight:600}
+.card{background:#fff;border:1px solid #D6EEF2;border-radius:18px;padding:18px;margin:16px 0}
+label{display:block;font-weight:600;margin:12px 0 4px}
+input,select,textarea{width:100%;font:inherit;border:1px solid #CBE6EB;border-radius:12px;padding:10px 12px;background:#FBFEFE;color:inherit}
+textarea{min-height:110px;resize:vertical}
+button{font:500 16px Mitr,sans-serif;border:0;border-radius:999px;padding:11px 20px;background:#1C8AA0;color:#fff;cursor:pointer;min-height:46px}
+button.ghost{background:#E8F6F8;color:#17414B}
+button.del{background:#FFE3DC;color:#A33A1F;min-height:38px;padding:6px 14px;font-size:14px}
+button:disabled{opacity:.5}
+.hint{font-size:14px;color:#5B7B82;margin:4px 0 0}
+.err{color:#B3361A;font-weight:600;min-height:1.4em}
+.ok{color:#1C7A3E;font-weight:600}
+.thumbs{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.thumbs div{position:relative;width:96px;height:96px;border-radius:12px;overflow:hidden;background:#E8F6F8}
+.thumbs img,.thumbs video{width:100%;height:100%;object-fit:cover}
+.thumbs button{position:absolute;top:4px;right:4px;min-height:0;padding:0;width:26px;height:26px;font-size:14px;background:rgba(0,0,0,.55)}
+.bar{height:6px;background:#E8F6F8;border-radius:3px;overflow:hidden;margin-top:8px;display:none}
+.bar i{display:block;height:100%;width:0;background:#1C8AA0;transition:width .2s}
+.post{display:flex;gap:12px;align-items:flex-start;border-top:1px dashed #CBE6EB;padding:12px 0}
+.post:first-child{border-top:0}
+.post .pm{width:84px;height:84px;flex:none;border-radius:12px;background:#E8F6F8 center/cover}
+.post .pb{flex:1;min-width:0}
+.post small{color:#5B7B82}
+.tag{display:inline-block;font-size:12px;background:#FFF4BF;border-radius:999px;padding:1px 9px;margin-right:6px}
+
+.slots{display:flex;gap:8px}.slots button{flex:1;background:#E8F6F8;color:#17414B;border-radius:14px;line-height:1.3;padding:10px}
+.slots button[aria-pressed=true]{background:#1C8AA0;color:#fff}.slots button:disabled{opacity:.4;text-decoration:line-through}
+.slots small{display:block;font:400 13px Sarabun}
+.trip{border-top:1px dashed #CBE6EB;padding:10px 0}.trip:first-child{border-top:0}
+.trip b{font-family:Mitr;font-weight:500}.trip small{color:#5B7B82;display:block}
+.pill{display:inline-block;font-size:12px;border-radius:99px;padding:1px 9px;margin-left:6px;background:#E8F6F8}
+.pill.confirmed{background:#DDF5E4;color:#1C7A3E}.pill.pending{background:#FFF4BF}.pill.cancelled{background:#eee;color:#888}
+.sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.sum div{background:#F2FAFB;border-radius:14px;padding:10px 12px}
+.sum b{display:block;font:500 20px Mitr}.sum span{font-size:13px;color:#5B7B82}
+.radio label{display:flex;gap:8px;align-items:flex-start;font-weight:400;margin:6px 0}.radio input{width:auto;margin-top:5px}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;border-top:1px solid #E3F1F4;text-align:left}th{color:#5B7B82;font-weight:600}
+.act button{min-height:34px;padding:4px 12px;font-size:13px}
+</style>
+</head>
+<body>
+<header><div class="wrap"><h1>Blue Shore · พันธมิตร</h1><button class="ghost" id="out" hidden>ออก</button></div></header>
+<main class="wrap">
+<section class="card" id="login" hidden>
+  <h2>เข้าสู่ระบบพันธมิตร</h2>
+  <p class="hint">ใช้เบอร์โทรและ PIN ที่ Blue Shore ตั้งให้</p>
+  <label for="ph">เบอร์โทร</label><input id="ph" inputmode="tel" autocomplete="username">
+  <label for="pin">รหัส PIN</label><input id="pin" type="password" inputmode="numeric" autocomplete="current-password">
+  <p class="err" id="lerr"></p><button id="lbtn">เข้าสู่ระบบ</button>
+</section>
+<div id="app" hidden>
+<section class="card">
+  <h2>จองทริปให้ลูกค้า</h2>
+  <p class="hint" id="who"></p>
+  <label for="date">วันที่เดินทาง</label><input type="date" id="date">
+  <label>รอบ</label><div class="slots" id="slots"></div>
+  <div class="row">
+    <div><label for="g">จำนวนท่าน</label><select id="g"></select></div>
+    <div><label>ยอดทริป</label><p id="tot" style="font:500 22px Mitr;margin:6px 0"></p></div>
+  </div>
+  <div class="row">
+    <div><label for="nm">ชื่อลูกค้า</label><input id="nm"></div>
+    <div><label for="cph">เบอร์ลูกค้า</label><input id="cph" inputmode="tel"></div>
+  </div>
+  <label for="nt">หมายเหตุ (ห้องพัก จุดรับ ฯลฯ)</label><input id="nt" maxlength="300">
+  <label>ใครเก็บเงินลูกค้า</label>
+  <div class="radio">
+    <label><input type="radio" name="payer" value="us" checked> ลูกค้าจ่าย Blue Shore โดยตรง <span class="hint">· Blue Shore จ่ายค่าคอมให้คุณสิ้นเดือน</span></label>
+    <label><input type="radio" name="payer" value="partner"> เราเก็บเงินลูกค้าเอง <span class="hint">· หักค่าคอมแล้วโอนยอดสุทธิให้ Blue Shore</span></label>
+  </div>
+  <p class="hint" id="net"></p>
+  <p class="err" id="err"></p>
+  <button id="book">ยืนยันจอง (ปิดคิวทันที)</button>
+</section>
+<section class="card">
+  <h2>สรุปค่าคอม</h2>
+  <label for="mon">เดือนที่เดินทาง</label><select id="mon"></select>
+  <div class="sum" id="sum" style="margin-top:10px"></div>
+</section>
+<section class="card"><h2>การจองของฉัน</h2><div id="list"></div></section>
+</div>
+</main>
+<script>
+var $=function(i){return document.getElementById(i)};
+var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
+var fmt=function(n){return Number(n||0).toLocaleString('en-US')+' บาท'};
+var SL={morning:['รอบเช้า','08:00–13:00'],sunset:['รอบบ่าย','13:30–18:30']};
+var ST={confirmed:'ยืนยันแล้ว',pending:'รอยืนยัน',cancelled:'ยกเลิก'};
+var me=null,busy={},slot='morning';
+function api(p,b){return fetch('/api/'+p,b?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b),credentials:'same-origin'}:{credentials:'same-origin',cache:'no-store'}).then(function(r){return r.json().catch(function(){return{}}).then(function(j){if(!r.ok)throw new Error(j.error||'เกิดข้อผิดพลาด');return j})})}
+function show(ok){$('login').hidden=ok;$('app').hidden=!ok;$('out').hidden=!ok;if(ok)load()}
+api('me').then(function(j){show(j.role==='partner')}).catch(function(){show(false)});
+$('lbtn').onclick=function(){$('lerr').textContent='';api('partner-login',{phone:$('ph').value,pin:$('pin').value}).then(function(){show(true)}).catch(function(e){$('lerr').textContent=e.message})};
+$('out').onclick=function(){api('logout',{}).then(function(){show(false)})};
+for(var i=1;i<=12;i++)$('g').insertAdjacentHTML('beforeend','<option'+(i===6?' selected':'')+'>'+i+'</option>');
+var t0=new Date(Date.now()+7*3600e3).toISOString().slice(0,10);$('date').min=t0;
+function total(){var g=+$('g').value;return 8900+Math.max(0,g-8)*899}
+function payer(){return document.querySelector('input[name=payer]:checked').value}
+function draw(){
+  var d=$('date').value;
+  $('slots').innerHTML=Object.keys(SL).map(function(k){var b=d&&busy[d+'|'+k];return '<button type="button" data-s="'+k+'" aria-pressed="'+(slot===k)+'"'+(b?' disabled':'')+'>'+SL[k][0]+'<small>'+(b?'เต็มแล้ว':SL[k][1])+'</small></button>'}).join('');
+  $('tot').textContent=fmt(total());
+  if(me){var c=me.rate;$('net').textContent=payer()==='partner'?'คุณเก็บลูกค้า '+fmt(total())+' → โอนให้ Blue Shore '+fmt(total()-c)+' (ค่าคอมคุณ '+fmt(c)+')':'ค่าคอมของคุณ '+fmt(c)+' ต่อทริป'}
+}
+$('slots').onclick=function(e){var b=e.target.closest('button');if(b&&!b.disabled){slot=b.dataset.s;draw()}};
+['date','g'].forEach(function(i){$(i).onchange=draw});document.querySelectorAll('input[name=payer]').forEach(function(r){r.onchange=draw});
+function loadAvail(){return fetch('/api/trip-avail?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){busy=j.busy||{};draw()}).catch(function(){})}
+function load(){
+  loadAvail();
+  api('partner-me').then(function(j){me=j;$('who').textContent=j.name+' · ค่าคอม '+fmt(j.rate)+' ต่อทริป';list();draw()}).catch(function(e){if(/เข้าสู่ระบบ|ปิด/.test(e.message))show(false)});
+}
+function list(){
+  var ts=me.trips.slice().sort(function(a,b){return a.date<b.date?1:-1});
+  $('list').innerHTML=ts.length?ts.map(function(t){return '<div class="trip"><b>'+esc(t.date)+' · '+SL[t.slot][0]+'</b><span class="pill '+t.status+'">'+ST[t.status]+'</span><small>'+esc(t.name)+' · '+t.guests+' ท่าน · '+fmt(t.total)+'</small><small>'+(t.payer==='partner'?'เราเก็บเงินเอง → โอนให้ Blue Shore '+fmt(t.total-t.commission):'ลูกค้าจ่าย Blue Shore')+' · ค่าคอม '+fmt(t.commission)+(t.paid?' · ✅ เคลียร์ยอดแล้ว':'')+'</small></div>'}).join(''):'<p class="hint">ยังไม่มีการจอง</p>';
+  var ms={};me.trips.forEach(function(t){ms[t.date.slice(0,7)]=1});var keys=Object.keys(ms).sort().reverse();var cm=t0.slice(0,7);if(keys.indexOf(cm)<0)keys.unshift(cm);
+  var cur=$('mon').value||cm;$('mon').innerHTML=keys.map(function(k){return '<option'+(k===cur?' selected':'')+'>'+k+'</option>'}).join('');summ();
+}
+$('mon').onchange=function(){summ()};
+function summ(){
+  var m=$('mon').value,ts=me.trips.filter(function(t){return t.status==='confirmed'&&t.date.slice(0,7)===m});
+  var com=0,owe=0,get=0;ts.forEach(function(t){com+=t.commission;if(!t.paid){if(t.payer==='partner')owe+=t.total-t.commission;else get+=t.commission}});
+  $('sum').innerHTML='<div><b>'+ts.length+'</b><span>ทริปที่ยืนยัน</span></div><div><b>'+fmt(com)+'</b><span>ค่าคอมรวม</span></div><div><b>'+fmt(get)+'</b><span>Blue Shore ค้างจ่ายคุณ</span></div><div><b>'+fmt(owe)+'</b><span>คุณค้างโอนให้ Blue Shore</span></div>';
+}
+$('book').onclick=function(){
+  var e=$('err');e.textContent='';var d=$('date').value;
+  if(!d)return e.textContent='เลือกวันที่';
+  if(busy[d+'|'+slot])return e.textContent='รอบนี้เต็มแล้ว';
+  var body={date:d,slot:slot,guests:+$('g').value,name:$('nm').value,phone:$('cph').value,note:$('nt').value,payer:payer()};
+  if(!confirm('ยืนยันจอง '+d+' '+SL[slot][0]+' '+body.guests+' ท่าน ('+fmt(total())+')?\nคิวจะถูกปิดทันที'))return;
+  $('book').disabled=true;
+  api('partner-book',body).then(function(j){
+    fetch('https://tanyaseaview.vercel.app/api/trip-notify?id='+j.trip.id).catch(function(){});
+    me.trips.push(j.trip);busy[d+'|'+slot]='full';$('nm').value=$('cph').value=$('nt').value='';list();draw();
+    e.innerHTML='<span class="ok">จองสำเร็จ ✓ ปิดคิวแล้ว และแจ้ง Blue Shore ทางไลน์แล้ว</span>';
+  }).catch(function(x){e.textContent=x.message;loadAvail()}).then(function(){$('book').disabled=false});
+};
+</script>
+</body>
+</html>
