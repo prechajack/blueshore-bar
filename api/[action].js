@@ -52,7 +52,9 @@ async function vCall(path, body) {
   const token = (env('BLUESHORE_LINE_TOKEN') || env('VELA_LINE_TOKEN')); if (!token) return;
   await fetch('https://api.line.me/v2/bot/message/' + path, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: JSON.stringify(body) }).catch(() => null);
 }
-const vReply = (replyToken, text) => replyToken && vCall('reply', { replyToken, messages: [{ type: 'text', text: text.slice(0, 4900) }] });
+const vReply = (replyToken, text, quick) => replyToken && vCall('reply', { replyToken, messages: [{ type: 'text', text: text.slice(0, 4900), ...(quick && quick.length ? { quickReply: { items: quick.slice(0, 13) } } : {}) }] });
+const qrPost = (label, data, displayText) => ({ type: 'action', action: { type: 'postback', label: label.slice(0, 20), data, displayText } });
+const qrPick = label => { const t = todayBkk(); const max = new Date(Date.parse(t) + 365 * 864e5).toISOString().slice(0, 10); return { type: 'action', action: { type: 'datetimepicker', label: label.slice(0, 20), data: 'pick', mode: 'date', initial: t, min: t, max } }; };
 async function vPush(to, text) { for (const x of to) await vCall('push', { to: x, messages: [{ type: 'text', text: text.slice(0, 4900) }] }); }
 const thShort = d => { const [y, m, dd] = d.split('-').map(Number); return new Date(Date.UTC(y, m - 1, dd)).toLocaleDateString('th-TH', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short' }); };
 function parseThDate(s) {
@@ -419,9 +421,11 @@ export default async function handler(req, res) {
         for (const e of evs) {
           const gid = e.source?.groupId || e.source?.roomId;
           if (e.type === 'join' && gid) { await vReply(e.replyToken, 'Blue Shore เข้ากลุ่มแล้ว ✅\nGroup ID: ' + gid); continue; }
-          if (e.type !== 'message' || e.message?.type !== 'text' || gid) continue;
-          const uid = e.source?.userId, txt = String(e.message.text || '').trim();
-          if (!uid) continue;
+          const uid = e.source?.userId;
+          if (!uid || gid) continue;
+          const isText = e.type === 'message' && e.message?.type === 'text';
+          if (!isText && e.type !== 'postback') continue;
+          const txt = isText ? String(e.message.text || '').trim() : '';
           const partners = await getSetting('bs_partners', []);
           const p = partners.find(x => x.active && (x.line || []).includes(uid));
           const m = txt.match(/^ผูกบัญชี(?:พันธมิตร)?\s*([\d\s-]{9,})$/);
@@ -438,39 +442,76 @@ export default async function handler(req, res) {
             continue;
           }
           if (!p) continue; // ลูกค้าทั่วไป ให้ข้อความตอบกลับอัตโนมัติของ OA ทำงานตามปกติ
-          if (/^(จองเรือ|จอง|ปิดคิว)$/.test(txt)) {
-            await vReply(e.replyToken, 'คัดลอกข้อความด้านล่าง แก้ข้อมูล แล้วส่งกลับมาได้เลยครับ 👇');
-            await vPush([uid], `จองเรือ\nวันที่: ${thShort(todayBkk())}\nรอบ: บ่าย\nจำนวน: 6\nชื่อลูกค้า: \nเบอร์ลูกค้า: \nเก็บเงิน: Blue Shore\nหมายเหตุ: `);
+
+          // ---- partner conversation (buttons) ----
+          const states = await getSetting('bs_line_state', {});
+          for (const k in states) if (Date.now() - (states[k].at || 0) > 60 * 60e3) delete states[k];
+          const st = states[uid] || null;
+          const saveSt = async v => { if (v) states[uid] = { ...v, at: Date.now() }; else delete states[uid]; await setSetting('bs_line_state', states); };
+          let pb = e.type === 'postback' ? String(e.postback?.data || '') : '';
+          let pickDate = e.postback?.params?.date || '';
+          const tq = txt.match(/^(?:คิวว่าง|เช็คคิว|เช็กคิว|คิว)\s*(.+)$/);
+          if (tq && parseThDate(tq[1])) { pb = 'pick'; pickDate = parseThDate(tq[1]); }
+          const QR = {
+            pick: qrPick('📅 เช็กคิว / จอง'),
+            call: qrPost('📞 ให้โทรกลับ', 'call', 'ขอให้ Blue Shore โทรกลับ'),
+          };
+          const menu = () => vReply(e.replyToken, `สวัสดีครับ ${p.name} 🙏\nกดปุ่มด้านล่างได้เลย\n📅 เลือกวันที่ลูกค้าต้องการ → ระบบบอกว่าว่างไหม แล้วกดจองได้ทันที\n📞 ให้ Blue Shore โทรกลับ`, [QR.pick, QR.call]);
+
+          if (pb === 'call' || /^(โทรกลับ|ให้โทรกลับ|โทร)$/.test(txt)) {
+            const ctx = st && st.date ? `\nกำลังดูวันที่: ${thShort(st.date)}${st.slot ? ' ' + TRIP_SLOTS[st.slot] : ''}` : '';
+            await vPush(vOwners(), `📞 พันธมิตรขอให้โทรกลับ\n${p.name} · โทร ${p.phone}${ctx}`);
+            await vReply(e.replyToken, `รับเรื่องแล้วครับ 📞\nBlue Shore จะโทรกลับที่เบอร์ ${p.phone} โดยเร็วที่สุด`, [QR.pick]);
             continue;
           }
-          const qm = txt.match(/^(?:คิวว่าง|เช็คคิว|เช็กคิว|คิว)\s*(.*)$/);
-          if (qm) {
-            const d = parseThDate(qm[1]);
-            if (!d || d < todayBkk()) { await vReply(e.replyToken, 'พิมพ์ "เช็กคิว" ตามด้วยวันที่ที่ลูกค้าต้องการ เช่น\nเช็กคิว 15/1\nเช็กคิว 15/01/2027'); continue; }
+          if (pb === 'pick' && pickDate) {
+            const d = pickDate;
+            if (d < todayBkk()) { await vReply(e.replyToken, 'เลือกวันที่ตั้งแต่วันนี้เป็นต้นไปครับ', [QR.pick]); continue; }
             const trips = await getSetting('bs_trips', []), blocks = await getSetting('bs_blocks', {});
-            const f = sl => trips.some(t => t.status === 'confirmed' && t.date === d && t.slot === sl) || blocks[d + '|' + sl] ? '❌ ไม่ว่าง' : '✅ ว่าง';
-            await vReply(e.replyToken, `คิวเรือ ${thShort(d)}\n• ${TRIP_SLOTS.morning}: ${f('morning')}\n• ${TRIP_SLOTS.sunset}: ${f('sunset')}\n\nพิมพ์ "จองเรือ" เพื่อจองครับ`);
+            const free = sl => !(trips.some(t => t.status === 'confirmed' && t.date === d && t.slot === sl) || blocks[d + '|' + sl]);
+            const opts = Object.keys(TRIP_SLOTS).filter(free);
+            await saveSt({ date: d });
+            if (!opts.length) { await vReply(e.replyToken, `คิวเรือ ${thShort(d)}\n❌ ไม่ว่างทั้ง 2 รอบ\nเลือกวันอื่น หรือให้ Blue Shore โทรกลับครับ`, [QR.pick, QR.call]); continue; }
+            await vReply(e.replyToken, `คิวเรือ ${thShort(d)}\n• ${TRIP_SLOTS.morning}: ${free('morning') ? '✅ ว่าง' : '❌ ไม่ว่าง'}\n• ${TRIP_SLOTS.sunset}: ${free('sunset') ? '✅ ว่าง' : '❌ ไม่ว่าง'}\n\nกดรอบที่ต้องการจองได้เลยครับ`,
+              [...opts.map(sl => qrPost('จอง' + TRIP_SLOTS[sl].slice(0, 7), 'slot|' + d + '|' + sl, 'จอง' + TRIP_SLOTS[sl])), QR.pick, QR.call]);
             continue;
           }
-          if (/^(?:จองเรือ|ปิดคิว)\s*\n/.test(txt)) {
-            const f = k => (txt.match(new RegExp('^\\s*' + k + '\\s*[:：]\\s*(.*)$', 'm')) || [])[1]?.trim() || '';
-            const date = parseThDate(f('วันที่'));
-            const sr = f('รอบ'), slot = /เช้า|08|8:00|morning/i.test(sr) ? 'morning' : /บ่าย|13|sunset|afternoon/i.test(sr) ? 'sunset' : '';
-            const pay = f('เก็บเงิน');
-            const t = tripFrom({ date, slot, guests: parseInt(f('จำนวน'), 10), name: f('ชื่อลูกค้า') || f('ชื่อ'), phone: f('เบอร์ลูกค้า') || f('เบอร์'), note: f('หมายเหตุ') });
-            if (t.error) { await vReply(e.replyToken, '⚠️ ' + t.error + '\nตรวจรูปแบบแล้วส่งใหม่ หรือพิมพ์ "จองเรือ" เพื่อรับแบบฟอร์ม'); continue; }
+          if (pb.startsWith('slot|')) {
+            const [, d, sl] = pb.split('|');
+            if (!TRIP_SLOTS[sl]) continue;
+            await saveSt({ date: d, slot: sl, step: 'info' });
+            await vReply(e.replyToken, `${thShort(d)} · ${TRIP_SLOTS[sl]}\nพิมพ์ข้อมูลลูกค้าในข้อความเดียว: จำนวนคน ชื่อ เบอร์\nเช่น  6 สมชาย 0812345678`, [qrPost('ยกเลิก', 'cancel', 'ยกเลิก')]);
+            continue;
+          }
+          if (pb === 'cancel' || /^ยกเลิก$/.test(txt)) { await saveSt(null); await menu(); continue; }
+          if (st && st.step === 'info' && txt) {
+            const phone = (txt.match(/(?:\+?66|0)[\d\s-]{8,11}/) || [''])[0].replace(/[^\d]/g, '').replace(/^66/, '0');
+            const rest = txt.replace(/(?:\+?66|0)[\d\s-]{8,11}/, ' ');
+            const g = parseInt((rest.match(/\d{1,2}/) || [''])[0], 10);
+            const name = rest.replace(/\d{1,2}\s*(?:คน|ท่าน)?/, ' ').replace(/\s+/g, ' ').trim();
+            const t = tripFrom({ date: st.date, slot: st.slot, guests: g, name, phone });
+            if (t.error) { await vReply(e.replyToken, '⚠️ ' + t.error + '\nพิมพ์ใหม่แบบนี้ครับ: 6 สมชาย 0812345678', [qrPost('ยกเลิก', 'cancel', 'ยกเลิก')]); continue; }
+            await saveSt({ ...st, step: 'pay', g: t.guests, name: t.name, phone: t.phone });
+            await vReply(e.replyToken, `ตรวจข้อมูลครับ\n${thShort(t.date)} · ${TRIP_SLOTS[t.slot]}\n${t.guests} ท่าน · ${t.name} ${t.phone}\nยอดทริป ${baht(t.total)}\n\nใครเก็บเงินลูกค้า?`,
+              [qrPost('ลูกค้าจ่าย Blue Shore', 'pay|us', 'ลูกค้าจ่าย Blue Shore'), qrPost('เราเก็บเงินเอง', 'pay|partner', 'เราเก็บเงินลูกค้าเอง'), qrPost('ยกเลิก', 'cancel', 'ยกเลิก')]);
+            continue;
+          }
+          if (pb.startsWith('pay|') && st && st.step === 'pay') {
+            const payer = pb === 'pay|partner' ? 'partner' : 'us';
+            const t = tripFrom({ date: st.date, slot: st.slot, guests: st.g, name: st.name, phone: st.phone });
+            await saveSt(null);
+            if (t.error) { await vReply(e.replyToken, '⚠️ ' + t.error, [QR.pick]); continue; }
             const trips = await getSetting('bs_trips', []);
-            if (await slotBusy(trips, t.date, t.slot)) { await vReply(e.replyToken, `❌ ${thShort(t.date)} ${TRIP_SLOTS[t.slot]} ไม่ว่างแล้ว\nพิมพ์ "เช็กคิว วันที่" เพื่อเช็กวันอื่นครับ`); continue; }
-            const payer = /รีสอร์ท|พันธมิตร|เก็บเอง|เรา(?:เก็บ)?$/.test(pay) && !/blue\s*shore/i.test(pay) ? 'partner' : 'us';
+            if (await slotBusy(trips, t.date, t.slot)) { await vReply(e.replyToken, `❌ เสียใจครับ ${thShort(t.date)} ${TRIP_SLOTS[t.slot]} เพิ่งไม่ว่าง\nเลือกวันอื่น หรือให้ Blue Shore โทรกลับครับ`, [QR.pick, QR.call]); continue; }
             const trip = { ...t, id: newId(), source: 'partner', partner: p.id, payer, commission: p.rate, status: 'confirmed', paid: false, at: Date.now(), by: p.name + ' (LINE)', notified: true };
             await saveTrips([...trips, trip]);
             const money = payer === 'partner' ? `คุณเก็บเงินลูกค้า ${baht(trip.total)} → โอนให้ Blue Shore ${baht(trip.total - trip.commission)}` : `ลูกค้าชำระ Blue Shore ${baht(trip.total)} · ค่าคอมคุณ ${baht(trip.commission)}`;
-            await vReply(e.replyToken, `✅ ปิดคิวแล้ว\n${thShort(t.date)} · ${TRIP_SLOTS[t.slot]}\n${t.guests} ท่าน · ลูกค้า ${t.name} ${t.phone}\n${money}\n🎁 โปรเปิดตัว: ฟรีเซ็ตอาหาร 1,000.-`);
-            await vPush(vOwners(), `✅ ปิดคิวแล้ว Blue Shore\n🤝 จองโดยพันธมิตร (ทางไลน์): ${p.name}\nวันที่: ${thShort(t.date)}\nรอบ: ${TRIP_SLOTS[t.slot]}\nจำนวน: ${t.guests} ท่าน · ยอด ${baht(t.total)}\n💵 ${payer === 'partner' ? 'พันธมิตรเก็บเงิน → โอนให้เรา ' + baht(t.total - t.commission) : 'ลูกค้าจ่าย Blue Shore · ค่าคอม ' + baht(t.commission)}\nลูกค้า: ${t.name} ${t.phone}${t.note ? '\nหมายเหตุ: ' + t.note : ''}`);
+            await vReply(e.replyToken, `✅ จองและปิดคิวแล้ว\n${thShort(t.date)} · ${TRIP_SLOTS[t.slot]}\n${t.guests} ท่าน · ${t.name} ${t.phone}\n${money}\n🎁 โปรเปิดตัว: ฟรีเซ็ตอาหาร 1,000.-`, [QR.pick, QR.call]);
+            await vPush(vOwners(), `✅ ปิดคิวแล้ว Blue Shore\n🤝 จองโดยพันธมิตร (ทางไลน์): ${p.name}\nวันที่: ${thShort(t.date)}\nรอบ: ${TRIP_SLOTS[t.slot]}\nจำนวน: ${t.guests} ท่าน · ยอด ${baht(t.total)}\n💵 ${payer === 'partner' ? 'พันธมิตรเก็บเงิน → โอนให้เรา ' + baht(t.total - t.commission) : 'ลูกค้าจ่าย Blue Shore · ค่าคอม ' + baht(t.commission)}\nลูกค้า: ${t.name} ${t.phone}`);
             await announceClosed(trip, uid);
             continue;
           }
-          await vReply(e.replyToken, 'เมนูพันธมิตร Blue Shore\n• พิมพ์ "เช็กคิว 15/1" เช็กคิววันที่ต้องการ\n• พิมพ์ "จองเรือ" รับแบบฟอร์มจอง');
+          if (isText) await menu();
         }
         return send(res, 200, { ok: true });
       }
@@ -485,7 +526,7 @@ export default async function handler(req, res) {
           partners.forEach(x => { x.line = (x.line || []).filter(u => u !== l.uid); });
           p.line = [...(p.line || []), l.uid].slice(-5);
           await setSetting('bs_partners', partners);
-          await vPush([l.uid], `✅ ผูกไลน์กับ "${p.name}" เรียบร้อย\n• พิมพ์ "เช็กคิว 15/1" เช็กคิววันที่ต้องการ\n• พิมพ์ "จองเรือ" เพื่อจองและปิดคิวทันที\nเมื่อคิวไหนเต็ม Blue Shore จะแจ้งทางไลน์นี้ครับ`);
+          await vPush([l.uid], `✅ ผูกไลน์กับ "${p.name}" เรียบร้อย\nพิมพ์อะไรก็ได้ (เช่น "จอง") เพื่อเปิดเมนู\n📅 เลือกวัน → เช็กคิวและกดจองได้ทันที\n📞 ให้ Blue Shore โทรกลับ`);
         }
         await setSetting('bs_line_links', links.filter(x => x.uid !== body.uid));
         return send(res, 200, { ok: true });
