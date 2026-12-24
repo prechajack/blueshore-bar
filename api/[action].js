@@ -137,10 +137,10 @@ const expTotal = (e, price) => e ? (e.food || 0) + Math.round(((e.fuel1 || 0) + 
 // ---------- staff: summary & fuel by LINE chat ----------
 async function staffCmd(e, key, txt, pb) {
   let by = 'LINE';
-  try {
+  const who = async () => { try {
     const g = e.source?.groupId, u = e.source?.userId, tok = env('BLUESHORE_LINE_TOKEN') || env('VELA_LINE_TOKEN');
     if (u && tok) { const r = await fetch(g ? `https://api.line.me/v2/bot/group/${g}/member/${u}` : `https://api.line.me/v2/bot/profile/${u}`, { headers: { Authorization: 'Bearer ' + tok } }); if (r.ok) by = ((await r.json()).displayName || 'LINE') + ' (LINE)'; }
-  } catch {}
+  } catch {} };
   const trips = await getSetting('bs_trips', []);
   const states = await getSetting('bs_staff_state', {});
   for (const k in states) if (Date.now() - (states[k].at || 0) > 3 * 3600e3) delete states[k];
@@ -156,7 +156,7 @@ async function staffCmd(e, key, txt, pb) {
     return { fuel1: nums[0], fuel2: nums[1], other, food };
   };
   const save = async (t, inp) => {
-    const r = await recordExp(t.id, inp, by); await setSt(null);
+    await who(); const r = await recordExp(t.id, inp, by); await setSt(null);
     const x = r.trip.exp, oth = (x.other || []).map(o => `${o.n} ${o.a}`).join(', ');
     await vReply(e.replyToken, `✅ บันทึก${t.slot === 'morning' ? 'รอบเช้า' : 'รอบบ่าย'} ${thShort(t.date)}\nน้ำมัน ${x.fuel1 === x.fuel2 ? x.fuel1 + ' ล./เครื่อง' : x.fuel1 + ' + ' + x.fuel2 + ' ล.'}${oth ? ' · ' + oth : ''}\nสรุปรวมแจ้งเวลา 19:00 ครับ`);
     return true;
