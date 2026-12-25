@@ -246,11 +246,18 @@ details.near p{margin-top:8px}
 .mom .lk{margin-top:auto;align-self:flex-start;background:var(--sun);color:var(--sunInk);font:500 14px 'Mitr';text-decoration:none;border-radius:12px;padding:9px 15px}
 .mom small{color:var(--mut);font-size:13px}
 #momMore{margin:26px auto 0;display:block}
+.mcats{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+.mcats button{font:500 14px 'Mitr',sans-serif;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:999px;padding:8px 15px;cursor:pointer;min-height:40px}
+.mcats button.on{background:var(--seaD);border-color:var(--seaD);color:#fff}
+.exp .pl{margin-top:auto;align-self:flex-start;border:0;cursor:pointer;background:none;color:var(--seaD);padding:2px 0;font:500 14px 'Mitr',sans-serif;text-decoration:underline;text-underline-offset:3px}
+.exp.feat .pl{color:var(--sun)}
+.exp .eb a+.pl{margin-top:8px}
 </style>
 <section class="sec home-only" id="moments" hidden><div class="w">
 <span class="kick"><span class="th">บรรยากาศล่าสุด</span><span class="en">Latest moments</span></span>
 <h2><span class="th">เรื่องสนุก ๆ จากริมทะเลแสมสาร</span><span class="en">Fun stories from the Samaesarn shore</span></h2>
 <p class="lead"><span class="th">ภาพ คลิป และเรื่องเล่าจากกิจกรรมจริงของแขกที่มาพักกับเรา อัปเดตโดยทีมงานธันย่า</span><span class="en">Photos, clips and stories from real guest activities, posted by the Tanya team.</span></p>
+<div class="mcats" id="momCats" role="group" aria-label="กิจกรรม"></div>
 <div class="moms" id="momList"></div>
 <p class="swipe"><span class="th">ปัดซ้าย-ขวาเพื่อดูเพิ่ม →</span><span class="en">Swipe for more →</span></p>
 <button type="button" class="btn" id="momMore" hidden><span class="th">ดูเพิ่ม</span><span class="en">Show more</span></button>
@@ -433,35 +440,44 @@ function render(){
   if(cur)sel.value=cur;
   $('actList').innerHTML=ACTS.filter(a=>a.status!=='hidden').map(a=>{const ph=a.photos||[],alt=esc(T(a.th,a.en||a.th)),pos=esc(a.pos||'center');
     const media=!ph.length?`<div class="ei ic" aria-hidden="true">${esc(a.icon||'🌊')}</div>`:ph.length===1?`<div class="ei ef" style="--bg:url('${esc(ph[0])}')"><img src="${esc(ph[0])}" alt="${alt}" loading="lazy"></div>`:`<div class="eg">${ph.map((u,i)=>`<div class="ei ef" style="--bg:url('${esc(u)}')"><img src="${esc(u)}" alt="${alt} ${i+1}" loading="lazy"></div>`).join('')}</div><div class="dots">${ph.map((u,i)=>`<i class="${i?'':'on'}"></i>`).join('')}</div>`;
-    return `<article class="exp${a.feat?' feat':''}"><div class="em">${media}</div><div class="eb">${a.tag?`<span class="tag">${esc(a.tag)}</span>`:''}<h3>${esc(T(a.th,a.en||a.th))}</h3><p>${esc(T(a.dth,a.den||a.dth))}</p>${a.link?`<a href="${esc(a.link)}">${esc(T(a.lth||'ดูรายละเอียด',a.len||a.lth||'Details'))} →</a>`:''}</div></article>`}).join('');
+    return `<article class="exp${a.feat?' feat':''}"><div class="em">${media}</div><div class="eb">${a.tag?`<span class="tag">${esc(a.tag)}</span>`:''}<h3>${esc(T(a.th,a.en||a.th))}</h3><p>${esc(T(a.dth,a.den||a.dth))}</p>${a.link?`<a href="${esc(a.link)}">${esc(T(a.lth||'ดูรายละเอียด',a.len||a.lth||'Details'))} →</a>`:''}${catOf(a)&&momCount(catOf(a))?`<button type="button" class="pl" data-pl="${esc(catOf(a))}">${T('ดูโพสต์','See posts')} (${momCount(catOf(a))})</button>`:''}</div></article>`}).join('');
   $('actList').querySelectorAll('.eg').forEach(g=>{g.addEventListener('scroll',()=>{const i=Math.round(g.scrollLeft/g.clientWidth);g.nextElementSibling.querySelectorAll('i').forEach((d,k)=>d.classList.toggle('on',k===i))},{passive:true});g.addEventListener('click',()=>{const n=g.children.length,i=Math.round(g.scrollLeft/g.clientWidth);g.scrollTo({left:((i+1)%n)*g.clientWidth,behavior:'smooth'})})});
   drawGroups();drawFilter();
   drawMoments();
   update();
 }
 const MOMCAT={sailing:['เรือใบ','Sailing'],vela:['เรือ Blue Shore','Blue Shore'],snorkel:['ดำน้ำ','Snorkelling'],windsurf:['วินด์เซิร์ฟ','Windsurf'],paddle:['พายบอร์ด','Paddle board'],fishing:['ตกปลา','Fishing'],bbq:['ปิ้งย่าง','BBQ'],bar:['Blue Shore Bar','Blue Shore Bar'],resort:['รีสอร์ท','Resort']};
-let MOMS=[],momN=6;
+let MOMS=[],momN=6,momCat='all';
+const ACTCAT={a1:'sailing',a2:'vela',a3:'snorkel',a4:'windsurf',a5:'paddle',a6:'fishing',a7:'bbq',a8:'bar'};
+const catOf=a=>a.cat||ACTCAT[a.id]||'';
+const momCount=c=>MOMS.filter(p=>p.cat===c).length;
 function ytId(u){const m=String(u||'').match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|shorts\/|embed\/))([\w-]{11})/);return m?m[1]:''}
 function momMedia(m){return m.kind==='video'?`<video src="${esc(m.url)}" controls playsinline preload="metadata"></video>`:`<img src="${esc(m.url)}" alt="" loading="lazy">`}
 function drawMoments(){
   const box=$('momList');if(!box||!MOMS.length)return;
   $('moments').hidden=false;
-  box.innerHTML=MOMS.slice(0,momN).map((p,i)=>{
+  const cats=Object.keys(MOMCAT).filter(c=>momCount(c));
+  if(momCat!=='all'&&!cats.includes(momCat))momCat='all';
+  $('momCats').innerHTML=cats.length>1?[['all',T('ทั้งหมด','All')],...cats.map(c=>[c,T(MOMCAT[c][0],MOMCAT[c][1])])].map(([c,l])=>`<button type="button" data-mc="${c}" class="${c===momCat?'on':''}" aria-pressed="${c===momCat}">${esc(l)}</button>`).join(''):'';
+  const LIST=momCat==='all'?MOMS:MOMS.filter(p=>p.cat===momCat);
+  box.innerHTML=LIST.slice(0,momN).map((p,i)=>{
     const c=MOMCAT[p.cat]||MOMCAT.resort,yt=ytId(p.link);
     let main=p.media[0]?momMedia(p.media[0]):(yt?`<iframe src="https://www.youtube.com/embed/${yt}" title="video" loading="lazy" allowfullscreen></iframe>`:'');
     const strip=p.media.length>1?`<div class="strip">${p.media.map((m,j)=>m.kind==='image'?`<img src="${esc(m.url)}" data-p="${i}" data-j="${j}" class="${j?'':'on'}" alt="" loading="lazy">`:`<img src="" data-p="${i}" data-j="${j}" alt="▶" style="background:#0C3441">`).join('')}</div>`:'';
     const lk=p.link&&!(yt&&!p.media.length)?`<a class="lk" href="${esc(p.link)}" target="_blank" rel="noopener">${T('▶ ดูวิดีโอ','▶ Watch video')}</a>`:'';
     return `<article class="mom">${main?`<div class="mm" id="mm${i}">${main}</div>`:''}${strip}<div class="bd"><span class="tag">${esc(T(c[0],c[1]))}</span>${p.title?`<h3>${esc(p.title)}</h3>`:''}${p.text?`<p>${esc(p.text)}</p>`:''}<small>${esc(new Date(p.at).toLocaleDateString(L==='en'?'en-GB':'th-TH',{day:'numeric',month:'short',year:'numeric'}))}</small>${lk}</div></article>`;
   }).join('');
-  $('momMore').hidden=MOMS.length<=momN;
+  $('momMore').hidden=LIST.length<=momN;
 }
 document.addEventListener('click',e=>{
   const t=e.target;if(t.id==='momMore'||t.closest&&t.closest('#momMore')){momN+=6;drawMoments();return}
-  if(t.dataset&&t.dataset.p!=null&&t.dataset.j!=null){const p=MOMS[+t.dataset.p];$('mm'+t.dataset.p).innerHTML=momMedia(p.media[+t.dataset.j]);t.parentNode.querySelectorAll('img').forEach(x=>x.classList.toggle('on',x===t))}
+  const mc=t.closest&&t.closest('[data-mc]');if(mc){momCat=mc.dataset.mc;momN=6;drawMoments();return}
+  const pl=t.closest&&t.closest('[data-pl]');if(pl){momCat=pl.dataset.pl;momN=6;drawMoments();$('moments').scrollIntoView({behavior:'smooth'});return}
+  if(t.dataset&&t.dataset.p!=null&&t.dataset.j!=null){const p=(momCat==='all'?MOMS:MOMS.filter(x=>x.cat===momCat))[+t.dataset.p];$('mm'+t.dataset.p).innerHTML=momMedia(p.media[+t.dataset.j]);t.parentNode.querySelectorAll('img').forEach(x=>x.classList.toggle('on',x===t))}
 });
 fetch('https://blueshore-bar.vercel.app/api/acts').then(r=>r.json()).then(j=>{if(j.acts&&j.acts.length){ACTS=j.acts;render()}}).catch(()=>{});
 fetch('https://blueshore-bar.vercel.app/api/houses').then(r=>r.json()).then(j=>{if(j.houses&&j.houses.length){HOUSES=j.houses;render()}}).catch(()=>{});
-fetch('https://blueshore-bar.vercel.app/api/posts').then(r=>r.json()).then(j=>{MOMS=j.posts||[];drawMoments()}).catch(()=>{});
+fetch('https://blueshore-bar.vercel.app/api/posts').then(r=>r.json()).then(j=>{MOMS=j.posts||[];render()}).catch(()=>{});
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const fmtD=s=>new Date(s+'T00:00:00').toLocaleDateString(L==='en'?'en-GB':'th-TH',{day:'numeric',month:'long',year:'numeric'});
 const today=new Date();
