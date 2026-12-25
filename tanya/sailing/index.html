@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>เรียนเรือใบแสมสาร กับ SSA · ธันย่า ซีวิว | Sailing at Tanya Sea View</title>
+<meta name="description" content="เรียนเรือใบและวินด์เซิร์ฟกับสำนักแล่นใบแสมสาร (SSA) ที่หน้าหาดธันย่า ซีวิว แสมสาร เรือ Optimist, Laser ครูฝึกดูแล อายุ 8 ปีขึ้นไป">
+<meta property="og:title" content="เรียนเรือใบแสมสาร กับ SSA · ธันย่า ซีวิว">
+<meta property="og:image" content="/sailing/img/hero-1.jpg">
+<link rel="icon" href="/logo.webp">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;500&family=Sarabun:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F2FAFB;--ink:#0C3441;--mut:#4A6F7B;--line:#D3EAEE;--sea:#8AD9E6;--seaD:#1C8AA0;--deep:#0C3441;--sun:#FFD83A;--sunInk:#3B2F00}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.7 'Sarabun',system-ui,sans-serif;overflow-x:hidden}
+h1,h2,h3{font-family:'Mitr','Sarabun',system-ui,sans-serif;font-weight:500;line-height:1.3;margin:0}
+h2{font-size:clamp(26px,5vw,36px);margin-bottom:12px}
+p{margin:0}
+a{color:inherit}
+.w{max-width:1120px;margin:0 auto;padding:0 20px}
+.sec{padding:64px 0}
+.kick{font:500 13px 'Mitr';letter-spacing:.06em;color:var(--seaD);margin-bottom:10px;display:inline-block;background:#fff;border:1px solid var(--line);border-radius:99px;padding:4px 14px}
+.lead{color:var(--mut);max-width:62ch}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:50px;padding:0 24px;border-radius:14px;background:var(--sun);color:var(--sunInk);font:500 16px 'Mitr',sans-serif;text-decoration:none;border:0;cursor:pointer}
+.btn.ghost{background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.5)}
+.btn.line{background:#fff;color:var(--ink);border:1px solid var(--line)}
+a:focus-visible,button:focus-visible{outline:2px solid var(--sun);outline-offset:3px}
+html[lang=en] .th,html[lang=th] .en{display:none!important}
+header{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.96);border-bottom:1px solid var(--line)}
+header .w{display:flex;align-items:center;gap:14px;height:64px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;margin-right:auto;font:500 18px 'Mitr'}
+.brand img{width:40px;height:40px;border-radius:50%}
+header nav{display:flex;gap:4px}
+header nav a{text-decoration:none;font:400 15px 'Mitr';padding:8px 10px;border-radius:10px;color:var(--mut)}
+header nav a:hover{background:var(--bg);color:var(--ink)}
+.lang{display:flex;border:1px solid var(--line);border-radius:99px;overflow:hidden}
+.lang button{border:0;background:#fff;font:500 13px 'Mitr';padding:6px 11px;cursor:pointer;color:var(--ink);min-height:36px}
+.lang button[aria-pressed=true]{background:var(--sea)}
+@media(max-width:760px){header nav{display:none}}
+.hero{position:relative;color:#fff;background:var(--deep);overflow:hidden}
+.hero .bg{position:absolute;inset:0;background:url('/sailing/img/hero-1.jpg') center/cover}
+.hero .bg::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(8,40,52,.88) 0%,rgba(8,40,52,.6) 55%,rgba(8,40,52,.2) 100%)}
+.hero .w{position:relative;padding-top:84px;padding-bottom:84px}
+.hero h1{font-size:clamp(34px,7vw,58px);color:#fff;max-width:14ch}
+.hero p{max-width:52ch;margin-top:14px;color:#E3F3F6;font-size:18px}
+.hero .cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:26px}
+.facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:34px;max-width:720px}
+.facts div{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);border-radius:14px;padding:10px 14px}
+.facts b{display:block;font:500 20px 'Mitr';color:var(--sun)}
+.facts span{font-size:14px;color:#E3F3F6}
+@media(max-width:640px){.facts{grid-template-columns:repeat(2,minmax(0,1fr))}.hero .w{padding-top:56px;padding-bottom:56px}}
+.prices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px;margin-top:28px}
+.pc{background:#fff;border:1px solid var(--line);border-radius:20px;padding:22px 22px 24px;display:flex;flex-direction:column;gap:10px}
+.pc .tag{font:500 12px 'Mitr';letter-spacing:.08em;text-transform:uppercase;color:var(--seaD)}
+.pc h3{font-size:22px}
+.pc table{width:100%;border-collapse:collapse;font-size:16px}
+.pc td{padding:8px 0;border-top:1px solid var(--line)}
+.pc td:last-child{text-align:right;font-weight:600;white-space:nowrap}
+.pc tr.hl td{color:var(--seaD)}
+.note{margin-top:18px;color:var(--mut);font-size:15px}
+.info{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:14px;margin-top:22px}
+.info div{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px 18px}
+.info h3{font-size:17px;margin-bottom:4px}
+.info p{color:var(--mut);font-size:15px}
+.lv{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px;margin-top:26px}
+.lv article{background:#fff;border:1px solid var(--line);border-radius:20px;padding:22px}
+.lv .badge{display:inline-block;font:500 13px 'Mitr';background:var(--sea);border-radius:99px;padding:3px 12px;margin-bottom:10px}
+.lv .badge.soon{background:var(--sun)}
+.lv h3{font-size:21px;margin-bottom:8px}
+.lv ul{margin:10px 0 0;padding-left:20px;color:var(--mut)}
+.posts{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:18px;margin-top:28px}
+.post{background:#fff;border:1px solid var(--line);border-radius:20px;overflow:hidden;display:flex;flex-direction:column}
+.post .main{position:relative;aspect-ratio:4/3;overflow:hidden;background:#0C3441}
+.post .main::before{content:"";position:absolute;inset:-24px;background:var(--bg-img) center/cover;filter:blur(18px) brightness(.85)}
+.post .main img,.post .main video{position:relative;width:100%;height:100%;object-fit:contain;display:block}
+.post .strip{display:flex;gap:6px;padding:8px;overflow-x:auto;scrollbar-width:none}
+.post .strip button{flex:none;width:62px;height:62px;padding:0;border:0;border-radius:8px;overflow:hidden;cursor:pointer;opacity:.7;background:none}
+.post .strip button.on{opacity:1;outline:2px solid var(--seaD)}
+.post .strip img{width:100%;height:100%;object-fit:cover;display:block}
+.post .bd{padding:14px 18px 20px;display:flex;flex-direction:column;gap:6px}
+.post h3{font-size:19px}
+.post p{color:var(--mut);font-size:15px;white-space:pre-line}
+.post .more{align-self:flex-start;border:0;background:none;color:var(--seaD);font:500 14px 'Mitr';padding:4px 0;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.post p.clip{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.fb{display:grid;justify-items:center;gap:12px;margin-top:24px}
+.fb iframe{width:100%;max-width:500px;height:720px;border:0;border-radius:18px;background:#fff}
+.stay{background:var(--deep);color:#fff;border-radius:24px;padding:32px;display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:24px;align-items:center}
+.stay h2{color:#fff}
+.stay p{color:#CFE7EC}
+.stay .cta{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end}
+@media(max-width:760px){.stay{grid-template-columns:minmax(0,1fr)}.stay .cta{justify-content:flex-start}}
+footer{padding:40px 0 60px;color:var(--mut);font-size:14px;text-align:center}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header><div class="w">
+<a class="brand" href="/"><img src="/logo.webp" alt=""><span>Tanya Sea View</span></a>
+<nav aria-label="เมนู"><a href="#courses"><span class="th">คอร์สและราคา</span><span class="en">Courses</span></a><a href="#levels"><span class="th">หลักสูตรเยาวชน</span><span class="en">Youth levels</span></a><a href="#posts"><span class="th">กิจกรรม</span><span class="en">Activities</span></a><a href="/"><span class="th">หน้ารีสอร์ท</span><span class="en">Resort</span></a></nav>
+<div class="lang" role="group" aria-label="ภาษา"><button type="button" data-l="th" aria-pressed="true">TH</button><button type="button" data-l="en" aria-pressed="false">EN</button></div>
+</div></header>
+
+<section class="hero"><div class="bg" role="img" aria-label="เรือใบแล่นในอ่าวแสมสาร"></div><div class="w">
+<span class="kick">Sameasan Sailing Academy · SSA</span>
+<h1><span class="th">เรียนเรือใบ ที่หน้าหาดธันย่า</span><span class="en">Learn to sail on Tanya beach</span></h1>
+<p><span class="th">สำนักแล่นใบแสมสาร (SSA) สอนเรือใบและวินด์เซิร์ฟหน้ารีสอร์ท ครูฝึกดูแลใกล้ชิด อุปกรณ์ความปลอดภัยครบ มือใหม่เริ่มได้ ไม่เคยเล่นมาก่อนก็สนุก</span><span class="en">Samaesarn Sailing Academy teaches sailing and windsurfing right in front of the resort, with instructors, full safety gear and beginners welcome.</span></p>
+<div class="cta"><a class="btn" href="#courses"><span class="th">ดูคอร์สและราคา</span><span class="en">Courses &amp; prices</span></a><a class="btn ghost" href="tel:038431336"><span class="th">โทรจอง 038 431 336</span><span class="en">Call 038 431 336</span></a></div>
+<div class="facts">
+<div><b>8+</b><span class="th">อายุ (ปี)</span><span class="en">years and up</span></div>
+<div><b>3 ชม.</b><span class="th">ต่อครั้ง</span><span class="en">per session</span></div>
+<div><b>10–17</b><span class="th">เปิดทุกวัน</span><span class="en">open daily</span></div>
+<div><b>3</b><span class="th">แบบเรือ</span><span class="en">boat types</span></div>
+</div>
+</div></section>
+
+<section class="sec" id="courses"><div class="w">
+<span class="kick"><span class="th">คอร์สและราคา</span><span class="en">Courses &amp; prices</span></span>
+<h2><span class="th">เช่าเรือ หรือเรียนกับครูฝึก</span><span class="en">Rent a boat or learn with a coach</span></h2>
+<p class="lead"><span class="th">ราคาต่อ 3 ชั่วโมง รวมเสื้อชูชีพและนกหวีด จองล่วงหน้าอย่างน้อย 1 วัน</span><span class="en">Per 3-hour session, life jacket and whistle included. Book at least 1 day ahead.</span></p>
+<div class="prices">
+<div class="pc"><span class="tag">Optimist</span><h3><span class="th">เรือใบ Optimist</span><span class="en">Optimist dinghy</span></h3><p class="note" style="margin:0"><span class="th">เรือลำเล็กสำหรับเด็กและมือใหม่</span><span class="en">Small boat for kids and beginners</span></p>
+<table><tr><td><span class="th">ค่าเช่าเรือ</span><span class="en">Boat rental</span></td><td>500 ฿</td></tr><tr><td><span class="th">ค่าครูฝึก</span><span class="en">Instructor</span></td><td>500 ฿</td></tr><tr class="hl"><td><span class="th">เช่าพร้อมครูฝึก</span><span class="en">Boat + instructor</span></td><td>1,000 ฿</td></tr></table></div>
+<div class="pc"><span class="tag">Laser / ILCA</span><h3><span class="th">เรือใบ Laser</span><span class="en">Laser dinghy</span></h3><p class="note" style="margin:0"><span class="th">เรือเร็วขึ้น สำหรับวัยรุ่นและผู้ใหญ่</span><span class="en">Faster boat for teens and adults</span></p>
+<table><tr><td><span class="th">ค่าเช่าเรือ</span><span class="en">Boat rental</span></td><td>800 ฿</td></tr><tr><td><span class="th">ค่าครูฝึก</span><span class="en">Instructor</span></td><td>500 ฿</td></tr><tr class="hl"><td><span class="th">เช่าพร้อมครูฝึก</span><span class="en">Boat + instructor</span></td><td>1,300 ฿</td></tr></table></div>
+<div class="pc"><span class="tag">Windsurf</span><h3><span class="th">วินด์เซิร์ฟ</span><span class="en">Windsurfing</span></h3><p class="note" style="margin:0"><span class="th">ยืนบนบอร์ด เล่นกับลมทะเลแสมสาร</span><span class="en">Stand up and ride the Samaesarn breeze</span></p>
+<table><tr><td><span class="th">ค่าเช่าบอร์ด</span><span class="en">Board rental</span></td><td>600 ฿</td></tr><tr><td><span class="th">ค่าครูฝึก</span><span class="en">Instructor</span></td><td>500 ฿</td></tr><tr class="hl"><td><span class="th">เช่าพร้อมครูฝึก</span><span class="en">Board + instructor</span></td><td>1,100 ฿</td></tr></table></div>
+</div>
+<div class="info">
+<div><h3><span class="th">เปิดทุกวัน</span><span class="en">Open daily</span></h3><p><span class="th">จันทร์–อาทิตย์ 10:00–17:00</span><span class="en">Monday–Sunday, 10:00–17:00</span></p></div>
+<div><h3><span class="th">จองล่วงหน้า</span><span class="en">Booking</span></h3><p><span class="th">อย่างน้อย 1 วัน โทร 038 431 336 หรือ 066-109 6097 (ครูยิ้ม)</span><span class="en">At least 1 day ahead: 038 431 336 or 066-109 6097 (Coach Yim)</span></p></div>
+<div><h3><span class="th">เตรียมตัวมา</span><span class="en">Bring</span></h3><p><span class="th">หมวก แว่นกันแดด ถุงมือ ครีมกันแดด และน้ำดื่ม</span><span class="en">Hat, sunglasses, gloves, sunscreen and water</span></p></div>
+<div><h3><span class="th">ที่ตั้ง</span><span class="en">Where</span></h3><p><span class="th">หน้าหาดธันย่า ซีวิว แสมสาร สัตหีบ</span><span class="en">On the beach at Tanya Sea View, Samaesarn</span></p></div>
+</div>
+</div></section>
+
+<section class="sec" id="levels" style="background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line)"><div class="w">
+<span class="kick"><span class="th">หลักสูตรเยาวชน</span><span class="en">Youth programme</span></span>
+<h2><span class="th">จากก้าวแรก สู่สนามแข่ง</span><span class="en">From first sail to the start line</span></h2>
+<p class="lead"><span class="th">SSA เชื่อว่าการสร้างนักกีฬาเริ่มจากความมั่นใจ วินัย และความกล้าเผชิญธรรมชาติ เรือใบสอนให้เด็กกล้าคิด กล้าตัดสินใจ มีสมาธิ และแก้ปัญหาเฉพาะหน้าได้</span><span class="en">SSA builds confidence, discipline and courage on the water — sailing teaches kids to decide, focus and solve problems.</span></p>
+<div class="lv">
+<article><span class="badge">Level 1</span><h3><span class="th">แล่นใบเบื้องต้นเยาวชน</span><span class="en">Basic youth sailing</span></h3><p class="lead"><span class="th">คอร์สเข้มข้น 5 วันบนเรือ Optimist เรียนทั้งทฤษฎีและฝึกจริงในทะเล จบแล้วได้วุฒิบัตร จัดมาแล้ว 3 รุ่น รุ่นล่าสุดเต็ม 14 คน</span><span class="en">A 5-day Optimist course, theory and real sea practice, with a certificate. Three classes so far; the latest filled all 14 places.</span></p></article>
+<article><span class="badge soon"><span class="th">เริ่ม ม.ค. 2570</span><span class="en">From Jan 2027</span></span><h3>Optimist Level 2</h3><p class="lead"><span class="th">สำหรับน้อง ๆ ที่ผ่าน Level 1 รุ่น 1–4</span><span class="en">For graduates of Level 1, classes 1–4</span></p>
+<ul><li><span class="th">ฝึกวันเสาร์–อาทิตย์</span><span class="en">Weekend training</span></li><li><span class="th">ทฤษฎีและปฏิบัติจริงในทะเล</span><span class="en">Theory and practice at sea</span></li><li><span class="th">พื้นฐานการแข่งขัน พร้อมลงสนามฝึก</span><span class="en">Racing basics on a practice course</span></li><li><span class="th">เตรียมพร้อมสู่ Level 3</span><span class="en">Prepares for Level 3</span></li></ul>
+<p class="note"><span class="th">รายละเอียดและกำหนดการ SSA จะแจ้งอีกครั้งทางเพจ</span><span class="en">SSA will confirm details and dates on its page.</span></p></article>
+</div>
+</div></section>
+
+<section class="sec" id="posts"><div class="w">
+<span class="kick"><span class="th">กิจกรรมล่าสุด</span><span class="en">Latest activities</span></span>
+<h2><span class="th">บนผืนน้ำแสมสาร</span><span class="en">On the Samaesarn water</span></h2>
+<p class="lead"><span class="th">ภาพและเรื่องเล่าจากการฝึก การแข่งขัน และกิจกรรมเก็บขยะริมหาดของเด็ก ๆ SSA</span><span class="en">Training, racing and beach clean-ups with the SSA kids.</span></p>
+<div class="posts" id="postList"><p class="lead"><span class="th">กำลังโหลด…</span><span class="en">Loading…</span></p></div>
+</div></section>
+
+<section class="sec" style="padding-top:0"><div class="w">
+<h2><span class="th">ติดตามกิจกรรมจากครูหม่อน</span><span class="en">Follow Kru Mon's activities</span></h2>
+<div class="fb">
+<iframe title="Sameasan Sailing Academy on Facebook" loading="lazy" allow="encrypted-media" src="https://www.facebook.com/plugins/page.php?href=https%3A%2F%2Fwww.facebook.com%2Fprofile.php%3Fid%3D61574117877528&amp;tabs=timeline&amp;width=500&amp;height=720&amp;small_header=true&amp;adapt_container_width=true&amp;hide_cover=false&amp;show_facepile=false"></iframe>
+<a href="https://www.facebook.com/profile.php?id=61574117877528" target="_blank" rel="noopener" style="color:var(--seaD);font-weight:500"><span class="th">เปิดเพจใน Facebook →</span><span class="en">Open on Facebook →</span></a>
+</div>
+</div></section>
+
+<section class="sec" style="padding-top:0"><div class="w">
+<div class="stay">
+<div><h2><span class="th">พักติดทะเล แล้วออกเรือหน้าบ้าน</span><span class="en">Stay on the beach, sail from your door</span></h2><p><span class="th">แพ็กเกจบ้านพัก 2 ท่าน + คอร์สเรือใบ 2,500 บาท/คืน</span><span class="en">Stay for two + sailing course from 2,500 THB per night</span></p></div>
+<div class="cta"><a class="btn" href="/rooms"><span class="th">ดูห้องพัก</span><span class="en">See rooms</span></a><a class="btn line" href="https://line.me/ti/p/8CNxXW754_"><span class="th">ทัก LINE</span><span class="en">LINE us</span></a></div>
+</div>
+</div></section>
+
+<footer><div class="w"><span class="th">ธันย่า ซีวิว แสมสาร × สำนักแล่นใบแสมสาร (SSA)</span><span class="en">Tanya Sea View Samaesarn × Sameasan Sailing Academy</span> · <a href="/">tanyasamaesarn.com</a></div></footer>
+
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let L=(()=>{try{return localStorage.getItem('lang')||'th'}catch(e){return 'th'}})();
+function setL(l){L=l;document.documentElement.lang=l;document.querySelectorAll('.lang button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===l));try{localStorage.setItem('lang',l)}catch(e){}draw()}
+document.querySelectorAll('.lang button').forEach(b=>b.addEventListener('click',()=>setL(b.dataset.l)));
+let POSTS=[];
+const media=m=>m.kind==='video'?`<video src="${esc(m.url)}" controls playsinline preload="metadata"></video>`:`<img src="${esc(m.url)}" alt="" loading="lazy">`;
+function draw(){
+  const box=$('postList');
+  if(!POSTS.length){box.innerHTML=`<p class="lead">${L==='en'?'New posts coming soon.':'โพสต์ใหม่เร็ว ๆ นี้'}</p>`;return}
+  box.innerHTML=POSTS.map((p,i)=>{const m=p.media||[],first=m[0];
+    const main=first?`<div class="main" id="pm${i}" style="--bg-img:url('${esc(first.url)}')">${media(first)}</div>`:'';
+    const strip=m.length>1?`<div class="strip">${m.map((x,j)=>`<button type="button" class="${j?'':'on'}" data-p="${i}" data-j="${j}" aria-label="${L==='en'?'Photo':'รูป'} ${j+1}">${x.kind==='image'?`<img src="${esc(x.url)}" alt="" loading="lazy">`:'▶'}</button>`).join('')}</div>`:'';
+    const long=(p.text||'').length>160;
+    const d=new Date(p.at).toLocaleDateString(L==='en'?'en-GB':'th-TH',{day:'numeric',month:'short',year:'numeric'});
+    return `<article class="post">${main}${strip}<div class="bd">${p.title?`<h3>${esc(p.title)}</h3>`:''}${p.text?`<p class="${long?'clip':''}" id="pt${i}">${esc(p.text)}</p>`:''}${long?`<button type="button" class="more" data-t="${i}">${L==='en'?'Read more':'อ่านต่อ'}</button>`:''}<small style="color:var(--mut)">${esc(d)}</small></div></article>`}).join('');
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-p]');if(b){const p=POSTS[+b.dataset.p],m=p.media[+b.dataset.j],el=$('pm'+b.dataset.p);el.style.setProperty('--bg-img',`url('${m.url}')`);el.innerHTML=media(m);b.parentNode.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));return}
+  const t=e.target.closest('[data-t]');if(t){const el=$('pt'+t.dataset.t);const open=el.classList.toggle('clip');t.textContent=open?(L==='en'?'Read more':'อ่านต่อ'):(L==='en'?'Show less':'ย่อ')}
+});
+fetch('https://blueshore-bar.vercel.app/api/posts').then(r=>r.json()).then(j=>{POSTS=(j.posts||[]).filter(p=>p.cat==='sailing');draw()}).catch(()=>{POSTS=[];draw()});
+setL(L);
+</script>
+</body>
+</html>
