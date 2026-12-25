@@ -100,7 +100,7 @@ html{scroll-padding-top:118px}}
 
 <div><b>80</b><span class="th">รองรับได้ประมาณ (คน)</span><span class="en">guests in total</span></div>
 <div><b>20′</b><span class="th">จากสนามบินอู่ตะเภา</span><span class="en">from U-Tapao airport</span></div>
-<div><b>5</b><span class="th">กิจกรรมทางทะเล</span><span class="en">sea experiences</span></div>
+<div><b>4</b><span class="th">กิจกรรมทางทะเล</span><span class="en">sea experiences</span></div>
 </div>
 </div>
 <figure><img src="/logo.webp" alt="Tanya Sea View Samaesarn"></figure>
@@ -267,11 +267,6 @@ details.near p{margin-top:8px}
 <div class="moms" id="momList"></div>
 <p class="swipe"><span class="th">ปัดซ้าย-ขวาเพื่อดูเพิ่ม →</span><span class="en">Swipe for more →</span></p>
 <button type="button" class="btn" id="momMore" hidden><span class="th">ดูเพิ่ม</span><span class="en">Show more</span></button>
-<div class="fbfeed">
-<h3><span class="th">ติดตามกิจกรรมจากครูหม่อน</span><span class="en">Follow Kru Mon's activities</span></h3>
-<iframe title="Sameasan Sailing Academy on Facebook" loading="lazy" allow="encrypted-media" src="https://www.facebook.com/plugins/page.php?href=https%3A%2F%2Fwww.facebook.com%2Fprofile.php%3Fid%3D61574117877528&amp;tabs=timeline&amp;width=500&amp;height=720&amp;small_header=true&amp;adapt_container_width=true&amp;hide_cover=false&amp;show_facepile=false"></iframe>
-<a href="https://www.facebook.com/profile.php?id=61574117877528" target="_blank" rel="noopener"><span class="th">เปิดเพจใน Facebook →</span><span class="en">Open the page on Facebook →</span></a>
-</div>
 </div></section>
 
 <style>
@@ -488,7 +483,7 @@ document.addEventListener('click',e=>{
 });
 fetch('https://blueshore-bar.vercel.app/api/acts').then(r=>r.json()).then(j=>{if(j.acts&&j.acts.length){ACTS=j.acts;render()}}).catch(()=>{});
 fetch('https://blueshore-bar.vercel.app/api/houses').then(r=>r.json()).then(j=>{if(j.houses&&j.houses.length){HOUSES=j.houses;render()}}).catch(()=>{});
-fetch('https://blueshore-bar.vercel.app/api/posts').then(r=>r.json()).then(j=>{MOMS=j.posts||[];render()}).catch(()=>{});
+fetch('https://blueshore-bar.vercel.app/api/posts').then(r=>r.json()).then(j=>{MOMS=(j.posts||[]).filter(p=>p.cat!=='sailing');render()}).catch(()=>{});
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const fmtD=s=>new Date(s+'T00:00:00').toLocaleDateString(L==='en'?'en-GB':'th-TH',{day:'numeric',month:'long',year:'numeric'});
 const today=new Date();
