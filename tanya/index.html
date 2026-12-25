@@ -112,6 +112,7 @@ html{scroll-padding-top:118px}}
 .house .ph{position:relative;overflow:hidden;aspect-ratio:4/3;display:flex;align-items:flex-end;padding:14px 16px;font:500 13px 'Mitr';letter-spacing:.08em;color:var(--ink);background:var(--sea)}
 .house:nth-child(4n+2) .ph{background:var(--lilac)}.house:nth-child(4n+3) .ph{background:var(--lime)}.house:nth-child(4n) .ph{background:var(--peach)}
 .house .ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.house .ph[style*="--bg"]{background:#0C3441}.house .ph[style*="--bg"]::before{content:"";position:absolute;inset:-24px;background:var(--bg) center/cover;filter:blur(18px) brightness(.85)}.house .ph img{object-fit:contain}
 .house .ph span{position:relative;background:rgba(255,255,255,.88);padding:4px 10px;border-radius:999px}
 .house .bd{padding:18px;display:flex;flex-direction:column;gap:6px;flex:1}
 .house h3{font-size:19px}
@@ -441,7 +442,7 @@ function render(){
     const ph=h.photos||[],soon=h.status==='soon';
     const label=`<span>${esc((h.en||h.th).split(' (')[0].split(',')[0].toUpperCase())}</span>`;
     const desc=T(h.dth,h.den||h.dth);
-    return head+`<article class="house${soon?' soon':''}"><div class="ph${ph.length>1?' more':''}" data-h="${esc(h.id)}" data-i="0">${ph[0]?`<img src="${esc(ph[0])}" style="object-position:${esc(h.pos||'center')}" alt="${esc(T(h.th,h.en||h.th))}" loading="lazy" onerror="this.remove()">`:''}${ph.length>1?`<b class="cnt">1/${ph.length}</b>`:''}${label}</div><div class="bd"><h3>${esc(T(h.th,h.en||h.th))}</h3>${h.rate&&!soon?`<div class="price">${h.rate.toLocaleString('en-US')} <small>${T('บาท / คืน','THB / night')}</small></div>`:''}<p class="meta">${T('พักได้ '+h.cap+' ท่าน · รวมอาหารเช้า','Sleeps '+h.cap+' · breakfast included')}</p>${desc?`<p class="desc">${esc(desc)}</p>`:''}${soon?`<span class="soonb">${T('เร็ว ๆ นี้','Coming soon')}</span>`:`<button type="button" data-id="${esc(h.id)}">${T('เลือกห้องนี้','Choose this room')}</button>`}</div></article>`}).join('');
+    return head+`<article class="house${soon?' soon':''}"><div class="ph${ph.length>1?' more':''}" data-h="${esc(h.id)}" data-i="0"${ph[0]?` style="--bg:url('${esc(ph[0])}')"`:''}>${ph[0]?`<img src="${esc(ph[0])}" alt="${esc(T(h.th,h.en||h.th))}" loading="lazy" onerror="this.remove()">`:''}${ph.length>1?`<b class="cnt">1/${ph.length}</b>`:''}${label}</div><div class="bd"><h3>${esc(T(h.th,h.en||h.th))}</h3>${h.rate&&!soon?`<div class="price">${h.rate.toLocaleString('en-US')} <small>${T('บาท / คืน','THB / night')}</small></div>`:''}<p class="meta">${T('พักได้ '+h.cap+' ท่าน · รวมอาหารเช้า','Sleeps '+h.cap+' · breakfast included')}</p>${desc?`<p class="desc">${esc(desc)}</p>`:''}${soon?`<span class="soonb">${T('เร็ว ๆ นี้','Coming soon')}</span>`:`<button type="button" data-id="${esc(h.id)}">${T('เลือกห้องนี้','Choose this room')}</button>`}</div></article>`}).join('');
   sel.innerHTML=HOUSES.filter(h=>h.status==='open').map(h=>`<option value="${esc(h.id)}">${esc(T(h.th,h.en||h.th))} · ${h.rate.toLocaleString('en-US')}</option>`).join('');
   if(cur)sel.value=cur;
   $('actList').innerHTML=ACTS.filter(a=>a.status!=='hidden').map(a=>{const ph=a.photos||[],alt=esc(T(a.th,a.en||a.th)),pos=esc(a.pos||'center');
@@ -508,7 +509,7 @@ function update(){
 $('f').addEventListener('input',update);$('f').addEventListener('change',update);
 $('f').addEventListener('submit',e=>e.preventDefault());
 $('cin').addEventListener('change',()=>{const v=$('cin').value;if(!v)return;const d=new Date(new Date(v+'T00:00:00').getTime()+864e5);$('cout').min=iso(d);if($('cout').value<=v)$('cout').value=iso(d);update()});
-$('houseList').addEventListener('click',e=>{const p=e.target.closest('.ph.more');if(p){const h=HOUSES.find(x=>x.id===p.dataset.h);if(h){const i=(+p.dataset.i+1)%h.photos.length;p.dataset.i=i;const im=p.querySelector('img');if(im)im.src=h.photos[i];else p.insertAdjacentHTML('afterbegin',`<img src="${esc(h.photos[i])}" alt="">`);p.querySelector('.cnt').textContent=(i+1)+'/'+h.photos.length}return}const b=e.target.closest('button[data-id]');if(!b)return;sel.value=b.getAttribute('data-id');update();$('book').scrollIntoView()});
+$('houseList').addEventListener('click',e=>{const p=e.target.closest('.ph.more');if(p){const h=HOUSES.find(x=>x.id===p.dataset.h);if(h){const i=(+p.dataset.i+1)%h.photos.length;p.dataset.i=i;p.style.setProperty('--bg',`url('${h.photos[i]}')`);const im=p.querySelector('img');if(im)im.src=h.photos[i];else p.insertAdjacentHTML('afterbegin',`<img src="${esc(h.photos[i])}" alt="">`);p.querySelector('.cnt').textContent=(i+1)+'/'+h.photos.length}return}const b=e.target.closest('button[data-id]');if(!b)return;sel.value=b.getAttribute('data-id');update();$('book').scrollIntoView()});
 $('copy').addEventListener('click',()=>{
   update();if(!state.ok)return;const out=$('out'),m=$('msg');out.textContent=state.text;out.style.display='block';
   const ok=()=>{m.className='msg ok';m.textContent=T('คัดลอกแล้ว กดปุ่ม LINE แล้ววางข้อความส่งให้เจ้าหน้าที่','Copied. Tap LINE and paste the message to us.')};
