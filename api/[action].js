@@ -941,12 +941,23 @@ export default async function handler(req, res) {
         const ev = (JSON.parse(raw || '{}').events) || [];
         for (const e of ev) {
           const uid = e.source?.userId; if (!uid) continue;
-          if (e.type === 'follow' || (e.type === 'message' && /แจ้งเตือน|notify/i.test(e.message?.text || ''))) {
+          if (e.type === 'message' && /^\s*(แจ้งเตือน|notify)\s*$/i.test(e.message?.text || '')) {
             let name = '';
             try { const p = await fetch(`https://api.line.me/v2/bot/profile/${uid}`, { headers: { Authorization: `Bearer ${env('LINE_CHANNEL_TOKEN')}` } }); name = (await p.json()).displayName || ''; } catch {}
             const { data: ex } = await db.from('line_targets').select('user_id,enabled').eq('user_id', uid).maybeSingle();
             if (!ex) await db.from('line_targets').insert({ user_id: uid, name, enabled: false });
             await lineReply(e.replyToken, ex?.enabled ? 'คุณรับแจ้งเตือนอยู่แล้ว' : 'ส่งคำขอรับแจ้งเตือนแล้ว รอเจ้าของร้านกดอนุมัติในหน้าเจ้าของ');
+          }
+          else if (e.type === 'message' && e.message?.type === 'text') {
+            const { data: tg } = await db.from('line_targets').select('enabled').eq('user_id', uid).maybeSingle();
+            if (tg?.enabled) continue; // staff/owner chatting with the bot
+            const text = String(e.message.text || '').slice(0, 1500);
+            let name = '';
+            try { const p = await fetch(`https://api.line.me/v2/bot/profile/${uid}`, { headers: { Authorization: `Bearer ${env('LINE_CHANNEL_TOKEN')}` } }); name = (await p.json()).displayName || ''; } catch {}
+            const head = /^ติดต่อพนักงาน$/.test(text.trim()) ? '🙋 ลูกค้าขอคุยกับพนักงาน'
+              : /^จอง(โต๊ะ(ดินเนอร์)?)?$/.test(text.trim()) ? '🍽️ ลูกค้ากดจองโต๊ะ (รอรายละเอียด)'
+              : /วันที่|เวลา|จำนวน|จอง|โต๊ะ|คน/.test(text) ? '🍽️ ขอจองโต๊ะดินเนอร์' : '💬 ลูกค้าทัก LINE Blue Shore Bar';
+            await lineNotify(`${head}\nจาก: ${name || 'ลูกค้า'}\n${text}\n\nตอบลูกค้าในแอป LINE OA หรือ chat.line.biz`);
           }
         }
         return send(res, 200, { ok: true });
