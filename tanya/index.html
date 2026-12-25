@@ -190,6 +190,9 @@ html{scroll-padding-top:118px}}
 .exps{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:16px;margin-top:28px}
 .exp{background:var(--card);border-radius:18px;overflow:hidden;display:flex;flex-direction:column;border:1px solid var(--line)}
 .exp .ei{display:block;width:100%;aspect-ratio:3/2;object-fit:cover;background:#E3F6F9}
+.exp .ef{position:relative;overflow:hidden}
+.exp .ef::before{content:"";position:absolute;inset:-24px;background:var(--bg) center/cover;filter:blur(18px) brightness(.9)}
+.exp .ef img{position:relative;display:block;width:100%;height:100%;object-fit:contain}
 .exp .em{position:relative}
 .exp .eg{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;cursor:pointer}
 .exp .eg::-webkit-scrollbar{display:none}
@@ -429,7 +432,7 @@ function render(){
   sel.innerHTML=HOUSES.filter(h=>h.status==='open').map(h=>`<option value="${esc(h.id)}">${esc(T(h.th,h.en||h.th))} · ${h.rate.toLocaleString('en-US')}</option>`).join('');
   if(cur)sel.value=cur;
   $('actList').innerHTML=ACTS.filter(a=>a.status!=='hidden').map(a=>{const ph=a.photos||[],alt=esc(T(a.th,a.en||a.th)),pos=esc(a.pos||'center');
-    const media=!ph.length?`<div class="ei ic" aria-hidden="true">${esc(a.icon||'🌊')}</div>`:ph.length===1?`<img class="ei" src="${esc(ph[0])}" style="object-position:${pos}" alt="${alt}" loading="lazy">`:`<div class="eg">${ph.map((u,i)=>`<img class="ei" src="${esc(u)}" style="object-position:${pos}" alt="${alt} ${i+1}" loading="lazy">`).join('')}</div><div class="dots">${ph.map((u,i)=>`<i class="${i?'':'on'}"></i>`).join('')}</div>`;
+    const media=!ph.length?`<div class="ei ic" aria-hidden="true">${esc(a.icon||'🌊')}</div>`:ph.length===1?`<div class="ei ef" style="--bg:url('${esc(ph[0])}')"><img src="${esc(ph[0])}" alt="${alt}" loading="lazy"></div>`:`<div class="eg">${ph.map((u,i)=>`<div class="ei ef" style="--bg:url('${esc(u)}')"><img src="${esc(u)}" alt="${alt} ${i+1}" loading="lazy"></div>`).join('')}</div><div class="dots">${ph.map((u,i)=>`<i class="${i?'':'on'}"></i>`).join('')}</div>`;
     return `<article class="exp${a.feat?' feat':''}"><div class="em">${media}</div><div class="eb">${a.tag?`<span class="tag">${esc(a.tag)}</span>`:''}<h3>${esc(T(a.th,a.en||a.th))}</h3><p>${esc(T(a.dth,a.den||a.dth))}</p>${a.link?`<a href="${esc(a.link)}">${esc(T(a.lth||'ดูรายละเอียด',a.len||a.lth||'Details'))} →</a>`:''}</div></article>`}).join('');
   $('actList').querySelectorAll('.eg').forEach(g=>{g.addEventListener('scroll',()=>{const i=Math.round(g.scrollLeft/g.clientWidth);g.nextElementSibling.querySelectorAll('i').forEach((d,k)=>d.classList.toggle('on',k===i))},{passive:true});g.addEventListener('click',()=>{const n=g.children.length,i=Math.round(g.scrollLeft/g.clientWidth);g.scrollTo({left:((i+1)%n)*g.clientWidth,behavior:'smooth'})})});
   drawGroups();drawFilter();
