@@ -24,6 +24,11 @@
       "source": "/bar",
       "destination": "https://blueshore-bar.vercel.app/",
       "permanent": false
+    },
+    {
+      "source": "/vela/:path*",
+      "destination": "/boat/:path*",
+      "permanent": true
     }
   ],
   "rewrites": [
