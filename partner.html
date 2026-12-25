@@ -97,7 +97,8 @@ var fmt=function(n){return Number(n||0).toLocaleString('en-US')+' บาท'};
 var SL={morning:['รอบเช้า','08:00–13:00'],sunset:['รอบบ่าย','13:30–18:30']};
 var PM={cash:'เงินสด',transfer:'โอน',deducted:'หักไว้แล้ว',offline:'ตกลงกันแล้ว',other:'อื่น ๆ'};var ST={confirmed:'ยืนยันแล้ว',pending:'รอยืนยัน',cancelled:'ยกเลิก'};
 var me=null,busy={},slot='morning';
-function api(p,b){return fetch('/api/'+p,b?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b),credentials:'same-origin'}:{credentials:'same-origin',cache:'no-store'}).then(function(r){return r.json().catch(function(){return{}}).then(function(j){if(!r.ok)throw new Error(j.error||'เกิดข้อผิดพลาด');return j})})}
+var API=location.pathname.indexOf('/boat/')===0?'/boat/api/':'/api/';
+function api(p,b){return fetch(API+p,b?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b),credentials:'same-origin'}:{credentials:'same-origin',cache:'no-store'}).then(function(r){return r.json().catch(function(){return{}}).then(function(j){if(!r.ok)throw new Error(j.error||'เกิดข้อผิดพลาด');return j})})}
 function show(ok){$('login').hidden=ok;$('app').hidden=!ok;$('out').hidden=!ok;if(ok)load()}
 api('me').then(function(j){show(j.role==='partner')}).catch(function(){show(false)});
 $('lbtn').onclick=function(){$('lerr').textContent='';api('partner-login',{phone:$('ph').value,pin:$('pin').value}).then(function(){show(true)}).catch(function(e){$('lerr').textContent=e.message})};
@@ -114,7 +115,7 @@ function draw(){
 }
 $('slots').onclick=function(e){var b=e.target.closest('button');if(b&&!b.disabled){slot=b.dataset.s;draw()}};
 ['date','g'].forEach(function(i){$(i).onchange=draw});
-function loadAvail(){return fetch('/api/trip-avail?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){busy=j.busy||{};draw()}).catch(function(){})}
+function loadAvail(){return fetch(API+'trip-avail?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){busy=j.busy||{};draw()}).catch(function(){})}
 function load(){
   loadAvail();
   api('partner-me').then(function(j){me=j;$('who').textContent=j.name+' · ค่าคอม '+fmt(j.rate)+' ต่อทริป + 100 บาท ต่อท่านที่ 9–12';list();draw()}).catch(function(e){if(/เข้าสู่ระบบ|ปิด/.test(e.message))show(false)});

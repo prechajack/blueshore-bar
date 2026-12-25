@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Blue Shore · คิวเรือ</title>
+<title>Blue Shore Boat · ทีมงาน</title>
 <link href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;500&family=Sarabun:wght@400;600&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box}
@@ -55,16 +55,16 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;b
 </style>
 </head>
 <body>
-<header><div class="wrap"><h1>Blue Shore · คิวเรือ</h1><a href="/tanya-admin">แอดมิน Tanya</a><button class="ghost" id="out" hidden>ออก</button></div></header>
+<header><div class="wrap"><h1>Blue Shore Boat · ทีมงาน</h1><button class="ghost" id="out" hidden>ออก</button></div></header>
 <main class="wrap">
 <section class="card" id="login" hidden>
-  <h2>เข้าสู่ระบบ</h2><p class="hint">เบอร์โทรและ PIN เดียวกับระบบพนักงาน Blue Shore</p>
+  <h2>เข้าสู่ระบบ</h2><p class="hint">ใช้เบอร์โทรและ PIN ของทีมเรือ Blue Shore (เจ้าของใช้ PIN เจ้าของได้)</p>
   <label for="ph">เบอร์โทร</label><input id="ph" inputmode="tel" autocomplete="username">
   <label for="pin">รหัส PIN</label><input id="pin" type="password" inputmode="numeric" autocomplete="current-password">
   <p class="err" id="lerr"></p><button id="lbtn">เข้าสู่ระบบ</button>
 </section>
 <div id="app" hidden>
-<div class="tabs"><button type="button" data-t="q" aria-pressed="true">คิว</button><button type="button" data-t="c" aria-pressed="false">สรุปยอด</button><button type="button" data-t="e" aria-pressed="false">ค่าใช้จ่าย</button><button type="button" data-t="p" aria-pressed="false">พันธมิตร</button></div>
+<div class="tabs"><button type="button" data-t="q" aria-pressed="true">คิว</button><button type="button" data-t="c" aria-pressed="false">สรุปยอด</button><button type="button" data-t="e" aria-pressed="false">ค่าใช้จ่าย</button><button type="button" data-t="p" aria-pressed="false">พันธมิตร</button><button type="button" data-t="t" aria-pressed="false">ทีมงาน</button></div>
 
 <div id="pq">
 <section class="card"><h2>รอยืนยัน (จองจากหน้าเว็บ)</h2><p class="hint">กดยืนยันหลังได้รับมัดจำ คิวบนหน้าเว็บจะปิดทันที</p><div id="pend"></div></section>
@@ -96,6 +96,11 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;b
 </section>
 <section class="card"><h2>บันทึกค่าใช้จ่ายรายรอบ</h2><p class="hint">พนักงานหรือกัปตันพิมพ์ในกลุ่มไลน์ได้เลย เช่น <b>สรุปเช้า 10</b> (น้ำมัน 10 ลิตร/เครื่อง · เซ็ตอาหารใส่ให้อัตโนมัติ) ระบบสรุปรวมแจ้งเวลา 19:00 หรือกรอกที่นี่ก็ได้</p><div id="explist"></div></section>
 </div>
+
+<div id="pt" hidden><section class="card"><h2>ทีมงานเรือ Blue Shore</h2><p class="hint">แยกจากพนักงาน Blue Shore Bar · <b>กัปตัน</b> เห็นคิวและบันทึกค่าใช้จ่าย (ไม่เห็นยอดเงิน) · <b>แอดมิน</b> เห็นสรุปยอดและเคลียร์ค่าคอมได้ · ลิงก์หน้าทีมงาน: <b>tanyaseaview.vercel.app/boat/staff</b></p>
+  <div id="clist"></div><button class="ghost" id="cadd" style="margin-top:10px">+ เพิ่มทีมงาน</button>
+  <p class="err" id="cerr"></p><button id="csave">บันทึกทีมงาน</button>
+</section></div>
 <div id="pp" hidden><section class="card"><h2>พันธมิตร</h2><p class="hint">เฉพาะเจ้าของแก้ไขได้ ใส่ PIN เฉพาะตอนเพิ่มใหม่หรือเปลี่ยนรหัส · ลิงก์ให้พันธมิตร: <b>blueshore-bar.vercel.app/partner</b> · หรือให้พันธมิตรแอดไลน์ @770nmsyh แล้วพิมพ์ <b>ผูกบัญชี เบอร์โทร</b> จากนั้นกดอนุมัติที่นี่</p>
   <div id="links"></div><div id="plist"></div><button class="ghost" id="padd" style="margin-top:10px">+ เพิ่มพันธมิตร</button>
   <p class="err" id="perr"></p><button id="psave">บันทึกพันธมิตร</button>
@@ -111,16 +116,17 @@ var ST={confirmed:'ยืนยันแล้ว',pending:'รอยืนย�
 var SRC={web:'หน้าเว็บ',partner:'พันธมิตร',admin:'แอดมิน'};
 var D={trips:[],blocks:{},partners:[]};
 var t0=new Date(Date.now()+7*3600e3).toISOString().slice(0,10);
-function api(p,b){return fetch('/api/'+p,b?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b),credentials:'same-origin'}:{credentials:'same-origin',cache:'no-store'}).then(function(r){return r.json().catch(function(){return{}}).then(function(j){if(!r.ok)throw new Error(j.error||'เกิดข้อผิดพลาด');return j})})}
+var API=location.pathname.indexOf('/boat/')===0?'/boat/api/':'/api/';
+function api(p,b){return fetch(API+p,b?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b),credentials:'same-origin'}:{credentials:'same-origin',cache:'no-store'}).then(function(r){return r.json().catch(function(){return{}}).then(function(j){if(!r.ok)throw new Error(j.error||'เกิดข้อผิดพลาด');return j})})}
 function show(ok){$('login').hidden=ok;$('app').hidden=!ok;$('out').hidden=!ok;if(ok)load()}
-api('me').then(function(j){show(j.role==='owner'||j.role==='staff')}).catch(function(){show(false)});
-$('lbtn').onclick=function(){$('lerr').textContent='';api('login',{phone:$('ph').value,pin:$('pin').value}).then(function(){show(true)}).catch(function(e){$('lerr').textContent=e.message})};
+api('me').then(function(j){show(j.role==='owner'||j.role==='boat')}).catch(function(){show(false)});
+$('lbtn').onclick=function(){$('lerr').textContent='';api('crew-login',{phone:$('ph').value,pin:$('pin').value}).then(function(){show(true)}).catch(function(e){$('lerr').textContent=e.message})};
 $('out').onclick=function(){api('logout',{}).then(function(){show(false)})};
-document.querySelectorAll('.tabs button').forEach(function(b){b.onclick=function(){document.querySelectorAll('.tabs button').forEach(function(x){x.setAttribute('aria-pressed',String(x===b))});['q','c','e','p'].forEach(function(k){$('p'+k).hidden=k!==b.dataset.t})}});
+document.querySelectorAll('.tabs button').forEach(function(b){b.onclick=function(){document.querySelectorAll('.tabs button').forEach(function(x){x.setAttribute('aria-pressed',String(x===b))});['q','c','e','p','t'].forEach(function(k){$('p'+k).hidden=k!==b.dataset.t})}});
 for(var i=1;i<=12;i++)$('ag').insertAdjacentHTML('beforeend','<option'+(i===6?' selected':'')+'>'+i+'</option>');$('ad').min=t0;
 function pn(id){var p=D.partners.find(function(x){return x.id===id});return p?p.name:''}
-function load(){api('trips').then(function(j){D=j;render();loadFuel()}).catch(function(e){alert(e.message)})}
-function tripLine(t){return '<b>'+esc(t.date)+' · '+SL[t.slot]+'</b><span class="pill '+t.status+'">'+ST[t.status]+'</span><span class="pill">'+SRC[t.source]+(t.partner?': '+esc(pn(t.partner)):'')+'</span><small>'+esc(t.name)+' · '+esc(t.phone)+' · '+t.guests+' ท่าน · '+fmt(t.total)+(t.note?' · '+esc(t.note):'')+(t.stay&&t.stay.room?' · ห้อง '+esc(t.stay.room):'')+'</small>'}
+function load(){api('trips').then(function(j){D=j;render();roleTabs();loadFuel()}).catch(function(e){alert(e.message)})}
+function tripLine(t){return '<b>'+esc(t.date)+' · '+SL[t.slot]+'</b><span class="pill '+t.status+'">'+ST[t.status]+'</span><span class="pill">'+SRC[t.source]+(t.partner?': '+esc(pn(t.partner)):'')+'</span><small>'+esc(t.name)+' · '+esc(t.phone)+' · '+t.guests+' ท่าน'+(t.total!=null?' · '+fmt(t.total):'')+(t.note?' · '+esc(t.note):'')+(t.stay&&t.stay.room?' · ห้อง '+esc(t.stay.room):'')+'</small>'}
 function render(){
   var P=D.trips.filter(function(t){return t.status==='pending'&&t.date>=t0}).sort(function(a,b){return a.date<b.date?-1:1});
   $('pend').innerHTML=P.length?P.map(function(t){return '<div class="trip">'+tripLine(t)+'<div class="act row" style="margin-top:6px"><button data-ok="'+t.id+'">ยืนยัน + ปิดคิว</button><button class="del" data-cx="'+t.id+'">ยกเลิก</button></div></div>'}).join(''):'<p class="hint">ไม่มีคำขอค้าง</p>';
@@ -184,14 +190,24 @@ function drawExp(){
   var ts=D.trips.filter(function(t){return t.status==='confirmed'&&t.date>=from&&t.date<=to}).sort(function(a,b){return a.date+a.slot<b.date+b.slot?1:-1});
   $('explist').innerHTML=ts.length?ts.map(function(t){var e=t.exp||{},o=e.other||[];
     var price=e.fuelPrice||(F&&F.price)||0,fuel=Math.round(((e.fuel1||0)+(e.fuel2||0))*price),oth=o.reduce(function(a,x){return a+x.a},0),cost=(e.food||0)+fuel+oth;
-    return '<div class="trip" data-ex="'+t.id+'"><b>'+esc(t.date.slice(5))+' · '+SL[t.slot]+'</b>'+(t.exp?'<span class="pill confirmed">บันทึกแล้ว</span>':'<span class="pill pending">ยังไม่บันทึก</span>')+'<small>'+esc(t.name)+' · '+t.guests+' ท่าน · ยอด '+fmt(t.total)+(t.commission?' · ค่าคอม '+fmt(t.commission):'')+'</small>'+
+    return '<div class="trip" data-ex="'+t.id+'"><b>'+esc(t.date.slice(5))+' · '+SL[t.slot]+'</b>'+(t.exp?'<span class="pill confirmed">บันทึกแล้ว</span>':'<span class="pill pending">ยังไม่บันทึก</span>')+'<small>'+esc(t.name)+' · '+t.guests+' ท่าน'+(t.total!=null?' · ยอด '+fmt(t.total)+(t.commission?' · ค่าคอม '+fmt(t.commission):''):'')+'</small>'+
     '<div class="row"><div><label>น้ำมันที่ใช้ (ลิตร/เครื่อง)</label><input data-k="fuel1" inputmode="decimal" value="'+(e.fuel1||'')+'"></div><div><label>เซ็ตอาหาร (บาท)</label><input data-k="food" inputmode="numeric" value="'+(t.exp?e.food:(F?F.food:699))+'"></div></div>'+
     '<div class="row"><div><label>ค่าใช้จ่ายอื่น (ชื่อ)</label><input data-k="on" value="'+esc(o[0]?o[0].n:'')+'" placeholder="เช่น น้ำแข็ง"></div><div><label>จำนวนเงิน</label><input data-k="oa" inputmode="numeric" value="'+(o[0]?o[0].a:'')+'"></div></div>'+
     '<label>หมายเหตุ</label><input data-k="note" value="'+esc(e.note||'')+'">'+
-    (t.exp?'<p class="hint">น้ำมัน '+((e.fuel1||0)+(e.fuel2||0))+' ลิตร × '+price+' = '+fmt(fuel)+' · ค่าใช้จ่ายรวม '+fmt(cost)+' · <b>กำไรรอบนี้ '+fmt(t.total-(t.commission||0)-cost)+'</b>'+(e.by?' · บันทึกโดย '+esc(e.by):'')+'</p>':'')+
+    (t.exp?'<p class="hint">น้ำมัน '+((e.fuel1||0)+(e.fuel2||0))+' ลิตร × '+price+' = '+fmt(fuel)+' · ค่าใช้จ่ายรวม '+fmt(cost)+(t.total!=null?' · <b>กำไรรอบนี้ '+fmt(t.total-(t.commission||0)-cost)+'</b>':'')+(e.by?' · บันทึกโดย '+esc(e.by):'')+'</p>':'')+
     '<button data-exs="'+t.id+'" style="margin-top:8px">บันทึก</button></div>'}).join(''):'<p class="hint">ไม่มีทริปช่วง 7 วันที่ผ่านมา</p>'}
 document.addEventListener('click',function(e){var b=e.target.closest('button');if(!b||!b.dataset.exs)return;var box=b.closest('[data-ex]'),v=function(k){return box.querySelector('[data-k='+k+']').value};
   b.disabled=true;api('trip-exp',{id:b.dataset.exs,fuel1:v('fuel1'),fuel2:v('fuel1'),food:v('food'),other:v('on')&&v('oa')?[{n:v('on'),a:v('oa')}]:[],note:v('note')}).then(function(j){var t=D.trips.find(function(x){return x.id===j.trip.id});Object.assign(t,j.trip);loadFuel()}).catch(function(x){alert(x.message);b.disabled=false})});
+
+var C2=null;
+function clist(keep){if(!keep)C2=(D.crew||[]).map(function(c){return Object.assign({},c,{pin:''})});
+  $('clist').innerHTML=C2.map(function(c,i){return '<div class="trip"><div class="row"><div><label>ชื่อ</label><input data-ci="'+i+'" data-k="name" value="'+esc(c.name)+'"></div><div><label>เบอร์ (ใช้ล็อกอิน)</label><input data-ci="'+i+'" data-k="phone" inputmode="tel" value="'+esc(c.phone)+'"></div></div><div class="row"><div><label>ตำแหน่ง</label><select data-ci="'+i+'" data-k="role"><option value="captain"'+(c.role!=='admin'?' selected':'')+'>กัปตัน / ลูกเรือ</option><option value="admin"'+(c.role==='admin'?' selected':'')+'>แอดมิน</option></select></div><div><label>PIN '+(c.id?'(เว้นว่าง = ไม่เปลี่ยน)':'')+'</label><input data-ci="'+i+'" data-k="pin" inputmode="numeric" value="'+esc(c.pin)+'"></div></div><div class="row" style="align-items:center;margin-top:8px"><label style="font-weight:400;margin:0;display:flex;gap:6px;align-items:center"><input type="checkbox" style="width:auto" data-ci="'+i+'" data-k="active"'+(c.active!==false?' checked':'')+'> ใช้งาน</label><button class="del" data-cdel="'+i+'" style="flex:0 0 auto">ลบ</button></div></div>'}).join('')||'<p class="hint">ยังไม่มีทีมงาน</p>'}
+$('clist').oninput=$('clist').onchange=function(e){var x=e.target;if(x.dataset.ci==null)return;C2[+x.dataset.ci][x.dataset.k]=x.type==='checkbox'?x.checked:x.value};
+$('cadd').onclick=function(){C2.push({id:'',name:'',phone:'',role:'captain',active:true,pin:''});clist(true)};
+$('csave').onclick=function(){$('cerr').textContent='';api('crew-save',{crew:C2}).then(function(j){D.crew=j.crew;clist();$('cerr').innerHTML='<span class="ok">บันทึกแล้ว ✓</span>'}).catch(function(x){$('cerr').textContent=x.message})};
+document.addEventListener('click',function(e){var b=e.target.closest('button');if(b&&b.dataset.cdel!=null){C2.splice(+b.dataset.cdel,1);clist(true)}});
+function roleTabs(){var r=D.role||'owner',vis={q:1,e:1,c:r!=='captain',p:r==='owner',t:r==='owner'};document.querySelectorAll('.tabs button').forEach(function(b){b.hidden=!vis[b.dataset.t]});if(r==='owner')clist();
+  var cap=r==='captain';var f=document.getElementById('abtn');if(f)f.closest('section').hidden=cap;$('due').closest('section').hidden=cap;$('pend').closest('section').hidden=cap}
 var P2=null;
 function links(){var L=D.links||[];$('links').innerHTML=L.length?'<div class="card" style="background:#FFF9E0;margin:0 0 10px"><b>คำขอผูกไลน์</b>'+L.map(function(l){return '<div class="trip">'+(l.type==='staff'?'👷 พนักงาน '+esc(l.staff):'🤝 '+esc(pn(l.partner)))+' ← LINE: '+esc(l.name||l.uid.slice(0,8))+'<div class="act row" style="margin-top:6px"><button data-lk="'+l.uid+'" data-ap="1">อนุมัติ</button><button class="del" data-lk="'+l.uid+'" data-ap="0">ปฏิเสธ</button></div></div>'}).join('')+'</div>':''}
 function staffLine(){var S=D.staffLine||[];return '<div class="card" style="margin:0 0 10px"><b>👷 พนักงานที่ผูกไลน์ (สรุปในแชทส่วนตัวกับบอท)</b><p class="hint">ให้พนักงาน/กัปตันแอดไลน์ @770nmsyh แล้วพิมพ์ <b>ผูกพนักงาน เบอร์โทร</b> (เบอร์เดียวกับระบบพนักงาน) แล้วกดอนุมัติ</p>'+(S.length?S.map(function(x){return '<div class="trip">'+esc(x.staff)+' · LINE: '+esc(x.name||'')+' <button class="del" data-sul="'+x.uid+'" style="min-height:28px;padding:2px 8px;font-size:12px">ยกเลิกผูก</button></div>'}).join(''):'<p class="hint">ยังไม่มี</p>')+'</div>'}

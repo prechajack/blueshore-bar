@@ -9,9 +9,36 @@
       "source": "/tanya-admin",
       "destination": "https://blueshore-bar.vercel.app/tanya-admin",
       "permanent": false
+    },
+    {
+      "source": "/vela",
+      "destination": "/boat/",
+      "permanent": true
+    },
+    {
+      "source": "/vela/",
+      "destination": "/boat/",
+      "permanent": true
+    },
+    {
+      "source": "/bar",
+      "destination": "https://blueshore-bar.vercel.app/",
+      "permanent": false
     }
   ],
   "rewrites": [
+    {
+      "source": "/boat/api/:path*",
+      "destination": "https://blueshore-bar.vercel.app/api/:path*"
+    },
+    {
+      "source": "/boat/staff",
+      "destination": "https://blueshore-bar.vercel.app/trips.html"
+    },
+    {
+      "source": "/boat/partner",
+      "destination": "https://blueshore-bar.vercel.app/partner.html"
+    },
     {
       "source": "/rooms",
       "destination": "/index.html"

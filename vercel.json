@@ -33,14 +33,6 @@
     {
       "source": "/tanya-admin",
       "destination": "/tanya-admin.html"
-    },
-    {
-      "source": "/partner",
-      "destination": "/partner.html"
-    },
-    {
-      "source": "/trips",
-      "destination": "/trips.html"
     }
   ],
   "headers": [
@@ -52,6 +44,18 @@
           "value": "no-store"
         }
       ]
+    }
+  ],
+  "redirects": [
+    {
+      "source": "/trips",
+      "destination": "https://tanyaseaview.vercel.app/boat/staff",
+      "permanent": false
+    },
+    {
+      "source": "/partner",
+      "destination": "https://tanyaseaview.vercel.app/boat/partner",
+      "permanent": false
     }
   ]
 }
