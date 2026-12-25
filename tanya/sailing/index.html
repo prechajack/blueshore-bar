@@ -174,8 +174,8 @@ footer{padding:40px 0 60px;color:var(--mut);font-size:14px;text-align:center}
 <script>
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let L=(()=>{try{return localStorage.getItem('lang')||'th'}catch(e){return 'th'}})();
-function setL(l){L=l;document.documentElement.lang=l;document.querySelectorAll('.lang button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===l));try{localStorage.setItem('lang',l)}catch(e){}draw()}
+let L=(()=>{try{return localStorage.getItem('tanya-lang')||'th'}catch(e){return 'th'}})();
+function setL(l){L=l;document.documentElement.lang=l;document.querySelectorAll('.lang button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===l));try{localStorage.setItem('tanya-lang',l)}catch(e){}draw()}
 document.querySelectorAll('.lang button').forEach(b=>b.addEventListener('click',()=>setL(b.dataset.l)));
 let POSTS=[];
 const media=m=>m.kind==='video'?`<video src="${esc(m.url)}" controls playsinline preload="metadata"></video>`:`<img src="${esc(m.url)}" alt="" loading="lazy">`;
