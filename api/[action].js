@@ -646,7 +646,7 @@ export default async function handler(req, res) {
             links.push({ uid, name, type: 'staff', staff: u.name, phone, at: Date.now() });
             await setSetting('bs_line_links', links.slice(-50));
             await vReply(e.replyToken, `ส่งคำขอผูกไลน์พนักงาน "${u.name}" แล้ว ✅\nรอเจ้าของอนุมัติ แล้วจะแจ้งกลับทางนี้ครับ`);
-            await vPush(vOwnerOnly(), `🔗 คำขอผูกไลน์พนักงาน\n${u.name} (${phone}) ← LINE: ${name || uid.slice(0, 8)}\nอนุมัติที่ https://tanyaseaview.vercel.app/boat/staff (แท็บพันธมิตร)`);
+            await vPush(vOwnerOnly(), `🔗 คำขอผูกไลน์พนักงาน\n${u.name} (${phone}) ← LINE: ${name || uid.slice(0, 8)}\nอนุมัติที่ https://www.tanyasamaesarn.com/boat/staff (แท็บพันธมิตร)`);
             continue;
           }
           const m = txt.match(/^ผูกบัญชี(?:พันธมิตร)?\s*([\d\s-]{9,})$/);
@@ -659,7 +659,7 @@ export default async function handler(req, res) {
             links.push({ uid, name, partner: cand.id, at: Date.now() });
             await setSetting('bs_line_links', links.slice(-50));
             await vReply(e.replyToken, `ส่งคำขอผูกไลน์กับ "${cand.name}" แล้ว ✅\nรอ Blue Shore อนุมัติ แล้วจะแจ้งกลับทางนี้ครับ`);
-            await vPush(vOwnerOnly(), `🔗 คำขอผูกไลน์พันธมิตร\n${cand.name} ← LINE: ${name || uid.slice(0, 8)}\nอนุมัติที่ https://tanyaseaview.vercel.app/boat/staff (แท็บพันธมิตร)`);
+            await vPush(vOwnerOnly(), `🔗 คำขอผูกไลน์พันธมิตร\n${cand.name} ← LINE: ${name || uid.slice(0, 8)}\nอนุมัติที่ https://www.tanyasamaesarn.com/boat/staff (แท็บพันธมิตร)`);
             continue;
           }
           if (!p) continue; // ลูกค้าทั่วไป ให้ข้อความตอบกลับอัตโนมัติของ OA ทำงานตามปกติ
@@ -1032,7 +1032,7 @@ export default async function handler(req, res) {
           ...(() => { const ex = today.filter(t => t.exp); if (!ex.length) return ['⚠️ ยังไม่ได้บันทึกค่าใช้จ่ายวันนี้']; const food = ex.reduce((a, t) => a + (t.exp.food || 0), 0), lit = ex.reduce((a, t) => a + (t.exp.fuel1 || 0) + (t.exp.fuel2 || 0), 0), fuelB = ex.reduce((a, t) => a + Math.round(((t.exp.fuel1 || 0) + (t.exp.fuel2 || 0)) * (t.exp.fuelPrice || fuel.price)), 0), oth = ex.reduce((a, t) => a + (t.exp.other || []).reduce((x, o) => x + o.a, 0), 0), cost = food + fuelB + oth;
             return ['', '💸 ค่าใช้จ่าย' + (ex.length < today.length ? ` (บันทึกแล้ว ${ex.length}/${today.length} รอบ)` : ''), food ? `• เซ็ตอาหาร ${baht(food)}` : '', `• น้ำมัน ${lit} ลิตร ${baht(fuelB)}`, oth ? `• อื่น ๆ ${baht(oth)}` : '', `รวมค่าใช้จ่าย ${baht(cost)}`, '', `💰 กำไรสุทธิ ${baht(tot - com - cost)}`].filter(Boolean); })(),
           '', fuelLine(fuelStatus(trips, fuel)),
-          due.length ? `\n⏳ ค่าคอมรอเคลียร์ ${due.length} รายการ (${baht(due.reduce((a, t) => a + t.commission, 0))})\nhttps://tanyaseaview.vercel.app/boat/staff` : '',
+          due.length ? `\n⏳ ค่าคอมรอเคลียร์ ${due.length} รายการ (${baht(due.reduce((a, t) => a + t.commission, 0))})\nhttps://www.tanyasamaesarn.com/boat/staff` : '',
           next.length ? `\n📅 พรุ่งนี้: ${next.map(t => (t.slot === 'morning' ? 'เช้า' : 'บ่าย') + ' ' + t.name + ' ' + t.guests + ' ท่าน').join(' · ')}` : ''].filter(x => x !== '').join('\n');
         await vPush(vOwnerOnly(), text);
         const unrec = today.filter(t => !t.exp).length;

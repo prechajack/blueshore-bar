@@ -1,6 +1,17 @@
 {
   "redirects": [
     {
+      "source": "/:path((?!api/).*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "tanyaseaview.vercel.app"
+        }
+      ],
+      "destination": "https://www.tanyasamaesarn.com/:path",
+      "permanent": false
+    },
+    {
       "source": "/admin",
       "destination": "https://blueshore-bar.vercel.app/tanya-admin",
       "permanent": false

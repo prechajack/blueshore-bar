@@ -140,7 +140,7 @@ $('book').onclick=function(){
   if(!confirm('ยืนยันจอง '+d+' '+SL[slot][0]+' '+body.guests+' ท่าน ('+fmt(total())+')?\nคิวจะถูกปิดทันที'))return;
   $('book').disabled=true;
   api('partner-book',body).then(function(j){
-    fetch('https://tanyaseaview.vercel.app/api/trip-notify?id='+j.trip.id).catch(function(){});
+    fetch('/api/trip-notify?id='+j.trip.id).catch(function(){});
     me.trips.push(j.trip);busy[d+'|'+slot]='full';$('nm').value=$('cph').value=$('nt').value='';list();draw();
     e.innerHTML='<span class="ok">จองสำเร็จ ✓ ปิดคิวแล้ว และแจ้ง Blue Shore ทางไลน์แล้ว</span>';
   }).catch(function(x){e.textContent=x.message;loadAvail()}).then(function(){$('book').disabled=false});

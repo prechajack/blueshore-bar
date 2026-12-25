@@ -97,11 +97,11 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;b
 <section class="card"><h2>บันทึกค่าใช้จ่ายรายรอบ</h2><p class="hint">พนักงานหรือกัปตันพิมพ์ในกลุ่มไลน์ได้เลย เช่น <b>สรุปเช้า 10</b> (น้ำมัน 10 ลิตร/เครื่อง · เซ็ตอาหารใส่ให้อัตโนมัติ) ระบบสรุปรวมแจ้งเวลา 19:00 หรือกรอกที่นี่ก็ได้</p><div id="explist"></div></section>
 </div>
 
-<div id="pt" hidden><section class="card"><h2>ทีมงานเรือ Blue Shore</h2><p class="hint">แยกจากพนักงาน Blue Shore Bar · <b>กัปตัน</b> เห็นคิวและบันทึกค่าใช้จ่าย (ไม่เห็นยอดเงิน) · <b>แอดมิน</b> เห็นสรุปยอดและเคลียร์ค่าคอมได้ · ลิงก์หน้าทีมงาน: <b>tanyaseaview.vercel.app/boat/staff</b></p>
+<div id="pt" hidden><section class="card"><h2>ทีมงานเรือ Blue Shore</h2><p class="hint">แยกจากพนักงาน Blue Shore Bar · <b>กัปตัน</b> เห็นคิวและบันทึกค่าใช้จ่าย (ไม่เห็นยอดเงิน) · <b>แอดมิน</b> เห็นสรุปยอดและเคลียร์ค่าคอมได้ · ลิงก์หน้าทีมงาน: <b>tanyasamaesarn.com/boat/staff</b></p>
   <div id="clist"></div><button class="ghost" id="cadd" style="margin-top:10px">+ เพิ่มทีมงาน</button>
   <p class="err" id="cerr"></p><button id="csave">บันทึกทีมงาน</button>
 </section></div>
-<div id="pp" hidden><section class="card"><h2>พันธมิตร</h2><p class="hint">เฉพาะเจ้าของแก้ไขได้ ใส่ PIN เฉพาะตอนเพิ่มใหม่หรือเปลี่ยนรหัส · ลิงก์ให้พันธมิตร: <b>blueshore-bar.vercel.app/partner</b> · หรือให้พันธมิตรแอดไลน์ @770nmsyh แล้วพิมพ์ <b>ผูกบัญชี เบอร์โทร</b> จากนั้นกดอนุมัติที่นี่</p>
+<div id="pp" hidden><section class="card"><h2>พันธมิตร</h2><p class="hint">เฉพาะเจ้าของแก้ไขได้ ใส่ PIN เฉพาะตอนเพิ่มใหม่หรือเปลี่ยนรหัส · ลิงก์ให้พันธมิตร: <b>tanyasamaesarn.com/boat/partner</b> · หรือให้พันธมิตรแอดไลน์ @770nmsyh แล้วพิมพ์ <b>ผูกบัญชี เบอร์โทร</b> จากนั้นกดอนุมัติที่นี่</p>
   <div id="links"></div><div id="plist"></div><button class="ghost" id="padd" style="margin-top:10px">+ เพิ่มพันธมิตร</button>
   <p class="err" id="perr"></p><button id="psave">บันทึกพันธมิตร</button>
 </section></div>
@@ -155,7 +155,7 @@ document.addEventListener('click',function(e){var b=e.target.closest('button');i
   if(b.dataset.pdel!=null){P2.splice(+b.dataset.pdel,1);plist(true)}
 });
 $('abtn').onclick=function(){$('aerr').textContent='';api('trip-save',{date:$('ad').value,slot:$('as').value,guests:+$('ag').value,name:$('an').value,phone:$('ap').value,note:$('ant').value,partner:$('apt').value,payer:'us'}).then(function(j){
-  if(j.trip.partner)fetch('https://tanyaseaview.vercel.app/api/trip-notify?id='+j.trip.id).catch(function(){});
+  if(j.trip.partner)fetch('/api/trip-notify?id='+j.trip.id).catch(function(){});
   $('an').value=$('ap').value=$('ant').value='';$('aerr').innerHTML='<span class="ok">บันทึกแล้ว ✓</span>';load()}).catch(function(x){$('aerr').textContent=x.message})};
 $('cm').onchange=comm;
 document.addEventListener('change',function(e){var x=e.target;if(!x.dataset||!x.dataset.ps)return;var v=x.value,id=x.dataset.ps;

@@ -49,12 +49,12 @@
   "redirects": [
     {
       "source": "/trips",
-      "destination": "https://tanyaseaview.vercel.app/boat/staff",
+      "destination": "https://www.tanyasamaesarn.com/boat/staff",
       "permanent": false
     },
     {
       "source": "/partner",
-      "destination": "https://tanyaseaview.vercel.app/boat/partner",
+      "destination": "https://www.tanyasamaesarn.com/boat/partner",
       "permanent": false
     }
   ]
