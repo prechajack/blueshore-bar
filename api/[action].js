@@ -940,15 +940,22 @@ export default async function handler(req, res) {
         if (!lineSignatureOk(raw, req.headers['x-line-signature'])) return fail(res, 401, 'bad signature');
         const ev = (JSON.parse(raw || '{}').events) || [];
         for (const e of ev) {
-          const uid = e.source?.userId; if (!uid) continue;
+          const gid = e.source?.groupId || e.source?.roomId;
+          if (e.type === 'join' && gid) { await lineReply(e.replyToken, 'Blue Shore Bar เข้ากลุ่มแล้ว ✅\nพิมพ์ แจ้งเตือน ในกลุ่มนี้ เพื่อขอรับแจ้งเตือนออเดอร์'); continue; }
+          const uid = gid || e.source?.userId; if (!uid) continue;
           if (e.type === 'message' && /^\s*(แจ้งเตือน|notify)\s*$/i.test(e.message?.text || '')) {
             let name = '';
-            try { const p = await fetch(`https://api.line.me/v2/bot/profile/${uid}`, { headers: { Authorization: `Bearer ${env('LINE_CHANNEL_TOKEN')}` } }); name = (await p.json()).displayName || ''; } catch {}
+            const H = { headers: { Authorization: `Bearer ${env('LINE_CHANNEL_TOKEN')}` } };
+            try {
+              if (e.source?.groupId) name = '👥 กลุ่ม ' + ((await (await fetch(`https://api.line.me/v2/bot/group/${gid}/summary`, H)).json()).groupName || '');
+              else if (gid) name = '👥 ห้องแชท';
+              else name = (await (await fetch(`https://api.line.me/v2/bot/profile/${uid}`, H)).json()).displayName || '';
+            } catch {}
             const { data: ex } = await db.from('line_targets').select('user_id,enabled').eq('user_id', uid).maybeSingle();
             if (!ex) await db.from('line_targets').insert({ user_id: uid, name, enabled: false });
             await lineReply(e.replyToken, ex?.enabled ? 'คุณรับแจ้งเตือนอยู่แล้ว' : 'ส่งคำขอรับแจ้งเตือนแล้ว รอเจ้าของร้านกดอนุมัติในหน้าเจ้าของ');
           }
-          else if (e.type === 'message' && e.message?.type === 'text') {
+          else if (!gid && e.type === 'message' && e.message?.type === 'text') {
             const { data: tg } = await db.from('line_targets').select('enabled').eq('user_id', uid).maybeSingle();
             if (tg?.enabled) continue; // staff/owner chatting with the bot
             const text = String(e.message.text || '').slice(0, 1500);
