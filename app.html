@@ -141,6 +141,8 @@ function renderLogin(msg=''){
 }
 
 // ---------- sound ----------
+// browsers need one tap after every page load before sound can play: any tap on the page turns it on
+document.addEventListener('pointerdown',async()=>{if(sound)return;try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();await actx.resume();sound=true;if(route()==='staff'&&ST)renderStaff()}catch(x){}},true);
 function beep(){if(!sound||!actx)return;const t=actx.currentTime;[880,1175,880,1175].forEach((f,i)=>{const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=f;o.connect(g);g.connect(actx.destination);g.gain.setValueAtTime(.0001,t+i*.2);g.gain.exponentialRampToValueAtTime(.4,t+i*.2+.02);g.gain.exponentialRampToValueAtTime(.0001,t+i*.2+.18);o.start(t+i*.2);o.stop(t+i*.2+.19)})}
 
 // ---------- staff ----------
@@ -161,7 +163,7 @@ function renderStaff(){
  const callSet=new Set(ST.calls.map(c=>c.seat));
  view.innerHTML=`<header class="vhead"><div class="wrap"><div><h1>ออเดอร์เข้า</h1><p>สวัสดี ${esc(ME.name||'')} · ระบบดึงออเดอร์ใหม่ทุก 4 วินาที</p></div></div></header>
  <div class="wrap cols"><section>
- ${sound?'':`<div class="alarm"><span>กดเปิดเสียงก่อนเริ่มงาน จะได้ยินเสียงเตือนเวลามีออเดอร์ใหม่</span><button id="snd" style="background:#fff;color:var(--sun)">เปิดเสียงแจ้งเตือน</button></div>`}
+ ${sound?'':`<div class="alarm"><span>แตะตรงไหนก็ได้บนหน้าจอ 1 ครั้ง เพื่อเปิดเสียงเตือนออเดอร์ (ต้องแตะใหม่ทุกครั้งที่รีเฟรชหรือเปิดแอปใหม่)</span><button id="snd" style="background:#fff;color:var(--sun)">เปิดเสียงแจ้งเตือน</button></div>`}
  <div class="fresh"><b>ของสดวันนี้ (ซาชิมิ)</b>${[['squid','หมึก'],['fish','ปลา']].map(([k,n])=>`<button data-fr="${k}" aria-pressed="${!!f[k]}">${n}: ${f[k]?'มี':'ไม่มี'}</button>`).join('')}</div>
  ${(ST.reservations||[]).length?`<div class="panel" style="margin-bottom:14px"><h2 style="font-size:20px;margin:0 0 8px">จองโต๊ะจากห้องพัก</h2>${ST.reservations.map(r=>`<div class="ol" style="${r.done?'opacity:.5':''}"><span class="nm">${esc(r.date.slice(8)+'/'+r.date.slice(5,7))} ${esc(r.time)} · ${r.people} ท่าน · ${esc(roomName(r.room))}<small>${esc(r.name)} · ${esc(r.phone)}${r.note?' · '+esc(r.note):''}</small></span><button data-rv="${esc(r.id)}" data-done="${r.done?0:1}">${r.done?'ยกเลิกเครื่องหมาย':'มาแล้ว'}</button></div>`).join('')}</div>`:''}
  <div class="filt">${[['open','ยังไม่เสิร์ฟ'],['all','ทั้งหมด']].map(([k,n])=>`<button data-f="${k}" aria-pressed="${k===staffFilter}">${n}</button>`).join('')}</div>
