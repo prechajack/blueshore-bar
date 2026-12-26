@@ -334,7 +334,7 @@ export default async function handler(req, res) {
         if (error) throw error;
         const total = items.reduce((a, i) => a + i.price * i.qty, 0);
         const lows = Object.keys(need).filter(k => before[k] > MENU.ING[k][3] && stock[k] <= MENU.ING[k][3]);
-        await lineNotify(`${isRoom(seat) ? '🛎️ ส่งเครื่องดื่มขึ้นห้อง' : '🔔 ออเดอร์ใหม่'} #${o.id} · ${isRoom(seat) ? ROOMS.get(seat) + ' (' + seat + ')' : 'ที่นั่ง ' + seat}\n${itemsText(items)}${note ? '\nหมายเหตุ: ' + note : ''}\nรวม ${baht(total)}`);
+        await lineNotify(`${isRoom(seat) ? '🛎️ ส่งเครื่องดื่มขึ้นห้อง' : '🔔 ออเดอร์ใหม่'} #${o.id} · ${isRoom(seat) ? ROOMS.get(seat) + ' (' + seat + ')' : 'ที่นั่ง ' + seat}\n${itemsText(items)}${note ? '\nหมายเหตุ: ' + note : ''}\nยอดออเดอร์นี้ ${baht(total)} (ยังไม่ต้องเก็บเงิน · รวมบิลตอนลูกค้าขอเช็คบิล)`);
         if (lows.length) await lineNotify(`⚠️ ของใกล้หมด: ${lows.map(k => `${MENU.ING[k][0]} เหลือ ${stock[k]} ${MENU.ING[k][1]}`).join(', ')}`);
         return send(res, 200, { ok: true, id: o.id });
       }
