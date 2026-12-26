@@ -332,7 +332,7 @@ async function render(){
  let r=route();if(r==='owner'&&ME.role!=='owner'){history.replaceState(null,'','/staff');r='staff'}
  document.querySelectorAll('nav.top a').forEach(a=>a.dataset.v===r?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
  if(!timer){await loadStaff();timer=setInterval(loadStaff,4000)}
- if(r==='staff')renderStaff();else if(r==='manual')renderManual();else if(r==='stock'){renderStock();loadStock()}else if(r==='tables')renderTables()else{renderOwner();loadOwner()}
+ if(r==='staff')renderStaff();else if(r==='manual')renderManual();else if(r==='stock'){renderStock();loadStock()}else if(r==='tables'){renderTables()}else{renderOwner();loadOwner()}
 }
 render().catch(e=>{view.innerHTML='<p class="wrap" style="padding:30px 16px">โหลดไม่สำเร็จ ลองรีเฟรชอีกครั้ง</p>'});
 }
