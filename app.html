@@ -109,6 +109,7 @@ body.billmode #view,body.billmode nav.top,body.billmode .toast{display:none!impo
 <b>Blue Shore Bar</b>
 <a href="/staff" data-v="staff">ออเดอร์<span class="badge" id="badge"></span></a>
 <a href="/stock" data-v="stock">สต็อก</a>
+<a href="/tables" data-v="tables">โต๊ะ</a>
 <a href="/manual" data-v="manual">คู่มือ</a>
 <a href="/owner" data-v="owner" id="ownerLink" hidden>เจ้าของ</a>
 <button id="logout">ออก</button>
@@ -122,7 +123,7 @@ body.billmode #view,body.billmode nav.top,body.billmode .toast{display:none!impo
 {
 let prevCalls=null,ME={role:null},MENU=null,BY={},ST=null,OW=null,staffFilter='open',seen=null,sound=false,actx=null,timer=null,mtab='drinks',mq='';
 const view=document.getElementById('view');
-const route=()=>{const p=location.pathname.replace(/^\/|\.html$/g,'');return ['staff','owner','manual','stock'].includes(p)?p:'staff'};
+const route=()=>{const p=location.pathname.replace(/^\/|\.html$/g,'');return ['staff','owner','manual','stock','tables'].includes(p)?p:'staff'};
 function go(p){history.pushState(null,'','/'+p);render()}
 document.getElementById('nav').onclick=e=>{const a=e.target.closest('a[data-v]');if(a){e.preventDefault();go(a.dataset.v)}};
 addEventListener('popstate',render);
@@ -300,6 +301,27 @@ function renderManual(){
 view.addEventListener('click',e=>{const t=e.target.closest('[data-mt]');if(t){mtab=t.dataset.mt;renderManual();scrollTo(0,0)}const r=e.target.closest('[data-reset]');if(r){for(const k in ck)if(k[0]===r.dataset.reset||(r.dataset.reset==='o'&&k[0]==='m'))delete ck[k];try{localStorage.setItem('bs-ck',JSON.stringify(ck))}catch(x){}renderManual()}});
 view.addEventListener('change',e=>{const c=e.target.dataset.ck;if(c){ck[c]=e.target.checked;try{localStorage.setItem('bs-ck',JSON.stringify(ck))}catch(x){}}});
 
+// ---------- tables ----------
+let ZD=null;
+function renderTables(){
+ if(!ZD)ZD=MENU.ZONES.map(z=>[...z]);
+ view.innerHTML=`<header class="vhead"><div class="wrap"><div><h1>จัดการโต๊ะ</h1><p>เพิ่ม ลบ หรือเปลี่ยนชื่อโซนและจำนวนโต๊ะ · พนักงานและเจ้าของแก้ได้</p></div></div></header>
+ <div class="wrap" style="max-width:720px"><div class="panel">
+ <table><thead><tr><th style="width:70px">รหัส</th><th>ชื่อโซน</th><th style="width:90px">จำนวนโต๊ะ</th><th></th></tr></thead><tbody>
+ ${ZD.map((z,i)=>`<tr><td><input data-zi="${i}" data-zk="0" value="${esc(z[0])}" maxlength="2" style="width:56px;text-transform:uppercase"></td><td><input data-zi="${i}" data-zk="1" value="${esc(z[1])}" maxlength="30" style="width:100%"></td><td><input data-zi="${i}" data-zk="2" type="number" min="1" max="60" value="${z[2]}" style="width:72px"></td><td style="text-align:right"><button data-zdel="${i}">ลบ</button></td></tr><tr><td></td><td colspan="3"><small class="muted">โต๊ะ ${esc(z[0])}1 – ${esc(z[0])}${z[2]}</small></td></tr>`).join('')}
+ </tbody></table>
+ <div class="rs" style="margin-top:12px"><button id="zAdd">+ เพิ่มโซน</button><button class="pri" id="zSave">บันทึก</button></div>
+ <p class="muted" style="font-size:14px">บันทึกแล้วลูกค้าเลือกโต๊ะใหม่ได้ทันที ถ้าเพิ่มโต๊ะ ให้ไปหน้าเจ้าของ กด "สร้าง QR" แล้วปริ้น QR ของโต๊ะใหม่ไปวาง · บิลที่เปิดค้างอยู่ไม่หายถึงจะลบโซน</p>
+ </div></div>`;
+}
+view.addEventListener('input',e=>{const i=e.target.dataset.zi;if(i==null||!ZD)return;const k=+e.target.dataset.zk;ZD[i][k]=k===2?parseInt(e.target.value||'0',10):k===0?e.target.value.toUpperCase():e.target.value});
+view.addEventListener('click',async e=>{
+ if(route()!=='tables')return;
+ const d=e.target.closest('[data-zdel]');if(d){if(ZD.length<=1)return toast('ต้องมีอย่างน้อย 1 โซน','');ZD.splice(+d.dataset.zdel,1);renderTables();return}
+ if(e.target.id==='zAdd'){const L='ABCDEFGHIJKMNOPQRTUVWXYZ'.split('').find(c=>!ZD.some(z=>z[0]===c))||'Z';ZD.push([L,'โซนใหม่',4]);renderTables();return}
+ if(e.target.id==='zSave'){try{const r=await api('zones-save',{zones:ZD});MENU.ZONES=r.ZONES;MENU.SEATS=r.SEATS;ZD=null;renderTables();toast('บันทึกแล้ว','ลูกค้าเห็นโต๊ะใหม่ทันที')}catch(x){toast('บันทึกไม่สำเร็จ',x.message)}}
+});
+
 // ---------- router ----------
 async function render(){
  if(!MENU){MENU=await api('menu');BY=Object.fromEntries(MENU.M.map(m=>[m.id,m]))}
@@ -310,7 +332,7 @@ async function render(){
  let r=route();if(r==='owner'&&ME.role!=='owner'){history.replaceState(null,'','/staff');r='staff'}
  document.querySelectorAll('nav.top a').forEach(a=>a.dataset.v===r?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
  if(!timer){await loadStaff();timer=setInterval(loadStaff,4000)}
- if(r==='staff')renderStaff();else if(r==='manual')renderManual();else if(r==='stock'){renderStock();loadStock()}else{renderOwner();loadOwner()}
+ if(r==='staff')renderStaff();else if(r==='manual')renderManual();else if(r==='stock'){renderStock();loadStock()}else if(r==='tables')renderTables()else{renderOwner();loadOwner()}
 }
 render().catch(e=>{view.innerHTML='<p class="wrap" style="padding:30px 16px">โหลดไม่สำเร็จ ลองรีเฟรชอีกครั้ง</p>'});
 }

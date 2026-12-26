@@ -23,6 +23,10 @@
       "destination": "/app.html"
     },
     {
+      "source": "/tables",
+      "destination": "/app.html"
+    },
+    {
       "source": "/stock",
       "destination": "/app.html"
     },

@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import {
   MENU, BY, SEATS, db, getSetting, setSetting, getStock, getMarkup, getFresh, defaultStock,
-  sell, cost, available, secrets, ROOMS, isRoom, TABLES, hashPin, makeCookie, readSession, lineNotify, lineReply, lineSignatureOk,
+  sell, cost, available, secrets, ROOMS, isRoom, TABLES, hashPin, makeCookie, getZones, seatsOf, readSession, lineNotify, lineReply, lineSignatureOk,
   bkkDayStart, baht, itemsText
 } from '../lib/core.js';
 
@@ -12,7 +12,7 @@ const env = k => process.env[k] || '';
 const readRaw = req => new Promise((res, rej) => { let d = ''; req.on('data', c => d += c); req.on('end', () => res(d)); req.on('error', rej); });
 const send = (res, code, obj) => { res.statusCode = code; res.setHeader('Content-Type', 'application/json; charset=utf-8'); res.setHeader('Cache-Control', 'no-store'); res.end(JSON.stringify(obj)); };
 const fail = (res, code, msg) => send(res, code, { error: msg });
-const isSeat = s => SEATS.includes(String(s || ''));
+const isSeat = async s => seatsOf(await getZones()).includes(String(s || ''));
 
 
 // ---------- Blue Shore trip helpers ----------
@@ -248,7 +248,7 @@ async function publicState(seat) {
   const [stock, fresh, markup] = await Promise.all([getStock(), getFresh(), getMarkup()]);
   const menu = MENU.M.map(m => ({ id: m.id, price: sell(m, markup), ok: available(m, stock, fresh) }));
   let mine = [], called = false;
-  if (isSeat(seat)) {
+  if (await isSeat(seat)) {
     const { data } = await db.from('orders').select('items').eq('seat', seat).order('id');
     mine = (data || []).flatMap(o => o.items.map(i => ({ id: i.id, qty: i.qty, price: i.price, status: i.status })));
     const { data: c } = await db.from('calls').select('seat').eq('seat', seat).maybeSingle();
@@ -311,12 +311,29 @@ export default async function handler(req, res) {
 
     switch (action) {
       // ---------- public ----------
-      case 'menu': return send(res, 200, { ...MENU, SEATS });
+      case 'menu': { const z = await getZones(); return send(res, 200, { ...MENU, ZONES: z, SEATS: seatsOf(z) }); }
+      case 'zones-save': {
+        if (!need(req, res, 'staff')) return;
+        const zs = Array.isArray(body.zones) ? body.zones : [];
+        if (!zs.length || zs.length > 12) return fail(res, 400, 'ต้องมี 1–12 โซน');
+        const out = [], used = new Set();
+        for (const z of zs) {
+          const p = String(z?.[0] || '').trim().toUpperCase(), n = String(z?.[1] || '').trim().slice(0, 30), c = Number(z?.[2]);
+          if (!/^[A-Z]{1,2}$/.test(p)) return fail(res, 400, `รหัสโซน "${p || '-'}" ต้องเป็นตัวอักษรอังกฤษ 1–2 ตัว`);
+          if (used.has(p)) return fail(res, 400, `รหัสโซน ${p} ซ้ำกัน`);
+          if (!n) return fail(res, 400, `โซน ${p} ยังไม่มีชื่อ`);
+          if (!Number.isInteger(c) || c < 1 || c > 60) return fail(res, 400, `จำนวนโต๊ะโซน ${p} ต้องเป็น 1–60`);
+          used.add(p); out.push([p, n, c]);
+        }
+        const seats = seatsOf(out); if (new Set(seats).size !== seats.length) return fail(res, 400, 'รหัสโต๊ะซ้ำกับรหัสบ้านพัก ลองเปลี่ยนรหัสโซน');
+        await setSetting('zones', out);
+        return send(res, 200, { ok: true, ZONES: out, SEATS: seats });
+      }
       case 'state': return send(res, 200, await publicState(req.query.seat));
 
       case 'order': {
         if (req.method !== 'POST') return fail(res, 405, 'POST only');
-        const seat = body.seat; if (!isSeat(seat)) return fail(res, 400, 'ไม่พบที่นั่ง');
+        const seat = body.seat; if (!(await isSeat(seat))) return fail(res, 400, 'ไม่พบที่นั่ง');
         const lines = (Array.isArray(body.items) ? body.items : []).filter(x => BY[x.id] && Number.isInteger(x.qty) && x.qty > 0 && x.qty <= 30);
         if (!lines.length || lines.length > 40) return fail(res, 400, 'ไม่มีรายการ');
         const [stock, fresh, markup] = await Promise.all([getStock(), getFresh(), getMarkup()]);
@@ -365,7 +382,7 @@ export default async function handler(req, res) {
       }
 
       case 'call': {
-        const seat = body.seat; if (!isSeat(seat)) return fail(res, 400, 'ไม่พบที่นั่ง');
+        const seat = body.seat; if (!(await isSeat(seat))) return fail(res, 400, 'ไม่พบที่นั่ง');
         const { data: ex } = await db.from('calls').select('seat').eq('seat', seat).maybeSingle();
         if (!ex) { await db.from('calls').upsert({ seat }); await lineNotify(`🧾 ที่นั่ง ${seat} เรียกเช็กบิล`); }
         return send(res, 200, { ok: true });
@@ -841,7 +858,7 @@ export default async function handler(req, res) {
       case 'pay': {
         if (!need(req, res)) return;
         const seat = body.seat, method = ['เงินสด', 'โอน', 'บัตร'].includes(body.method) ? body.method : null;
-        if (!isSeat(seat) || !method) return fail(res, 400, 'ข้อมูลไม่ครบ');
+        if (!(await isSeat(seat)) || !method) return fail(res, 400, 'ข้อมูลไม่ครบ');
         const { data: os } = await db.from('orders').select('*').eq('seat', seat);
         if (!os?.length) return fail(res, 400, 'ไม่มีบิลค้าง');
         const items = os.flatMap(o => o.items);
