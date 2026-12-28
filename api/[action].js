@@ -596,7 +596,7 @@ export default async function handler(req, res) {
           const pin = String(p.pin || '');
           if (pin && !/^\d{4,8}$/.test(pin)) return fail(res, 400, 'PIN 4–8 หลัก');
           const pin_hash = pin ? hashPin('P' + phone, pin, SEC.session) : prev && prev.phone === phone ? prev.pin_hash : '';
-          if (!pin_hash) return fail(res, 400, 'ตั้ง PIN ให้ ' + name);
+          // no PIN = link only, cannot log in to the partner page
           out.push({ id, name, phone, pin_hash, line: prev?.line || [], rate: Math.max(0, Math.min(100000, Math.round(Number(p.rate) || 0))), active: p.active !== false });
         }
         await setSetting('bs_partners', out);
@@ -605,7 +605,7 @@ export default async function handler(req, res) {
       case 'partner-login': {
         const phone = String(body.phone || '').replace(/\D/g, ''), pin = String(body.pin || '');
         const p = (await getSetting('bs_partners', [])).find(x => x.phone === phone && x.active);
-        if (!p || p.pin_hash !== hashPin('P' + phone, pin, SEC.session)) return fail(res, 401, 'เบอร์หรือรหัส PIN ไม่ถูกต้อง');
+        if (!p || !p.pin_hash || !pin || p.pin_hash !== hashPin('P' + phone, pin, SEC.session)) return fail(res, 401, 'เบอร์หรือรหัส PIN ไม่ถูกต้อง');
         res.setHeader('Set-Cookie', makeCookie({ phone: p.id, role: 'partner', name: p.name }, SEC.session));
         return send(res, 200, { ok: true, name: p.name });
       }
@@ -700,8 +700,21 @@ export default async function handler(req, res) {
             pick: qrPick('📅 เช็กคิว / จอง'),
             call: qrPost('📞 ให้โทรกลับ', 'call', 'ขอให้ Blue Shore โทรกลับ'),
           };
-          const menu = () => vReply(e.replyToken, `สวัสดีครับ ${p.name} 🙏\nกดปุ่มด้านล่างได้เลย\n📅 เลือกวันที่ลูกค้าต้องการ → ระบบบอกว่าว่างไหม แล้วกดจองได้ทันที\n📞 ให้ Blue Shore โทรกลับ`, [QR.pick, QR.call]);
+          const menu = () => vReply(e.replyToken, `สวัสดีครับ ${p.name} 🙏\nกดปุ่มด้านล่างได้เลย\n📅 เลือกวันที่ลูกค้าต้องการ → ระบบบอกว่าว่างไหม แล้วกดจองได้ทันที\n📞 ให้ Blue Shore โทรกลับ`, [QR.pick, qrPost('💰 ค่าคอม', 'com', 'ค่าคอม'), qrPost('🔗 ลิงก์ของฉัน', 'aff', 'ลิงก์'), QR.call]);
 
+          if (pb === 'com' || /^(ค่าคอม|เช็คค่าคอม|เช็กค่าคอม|ยอดค่าคอม)$/.test(txt)) {
+            const mon = todayBkk().slice(0, 7), mine = (await getSetting('bs_trips', [])).filter(t => t.partner === p.id);
+            const ok = mine.filter(t => t.status === 'confirmed'), mt = ok.filter(t => t.date.slice(0, 7) === mon);
+            const sum = l => l.reduce((x, t) => x + (t.commission || 0), 0), due = ok.filter(t => !t.paid && t.date <= todayBkk());
+            const next = ok.filter(t => t.date > todayBkk()).sort((x, y) => x.date < y.date ? -1 : 1).slice(0, 5), wait = mine.filter(t => t.status === 'pending' && t.date >= todayBkk());
+            await vReply(e.replyToken, [`💰 ค่าคอมของ ${p.name}`, `ทริปเดือนนี้ ${mt.length} รอบ · ค่าคอม ${baht(sum(mt))}`, `ถึงวันเดินทางแล้ว รอเคลียร์ ${baht(sum(due))} (${due.length} รอบ)`,
+              wait.length ? `รอทีมงานยืนยัน ${wait.length} รอบ` : '', next.length ? '\nรอบที่กำลังจะถึง\n' + next.map(t => `• ${thShort(t.date)} ${TRIP_SLOTS[t.slot]} · ${t.guests} ท่าน · ${baht(t.commission)}`).join('\n') : ''].filter(Boolean).join('\n'), [qrPost('🔗 ลิงก์ของฉัน', 'aff', 'ลิงก์'), QR.pick]);
+            continue;
+          }
+          if (pb === 'aff' || /^(ลิงก์|ลิ้งค์|ลิ้งก์|ลิงค์|ลิ้ง|ลิงก์ของฉัน)$/.test(txt)) {
+            await vReply(e.replyToken, `🔗 ลิงก์แนะนำของคุณ ส่งต่อให้ลูกค้าได้เลย\nhttps://www.tanyasamaesarn.com/boat/?ref=${p.id}\n\nค่าคอม ${baht(p.rate)} ต่อรอบ + 100 บาท ต่อท่านที่ 9–12`, [qrPost('💰 ค่าคอม', 'com', 'ค่าคอม'), QR.pick]);
+            continue;
+          }
           if (pb === 'call' || /^(โทรกลับ|ให้โทรกลับ|โทร)$/.test(txt)) {
             const ctx = st && st.date ? `\nกำลังดูวันที่: ${thShort(st.date)}${st.slot ? ' ' + TRIP_SLOTS[st.slot] : ''}` : '';
             await vPush(vOwners(), `📞 พันธมิตรขอให้โทรกลับ\n${p.name} · โทร ${p.phone}${ctx}`);
