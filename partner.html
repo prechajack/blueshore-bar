@@ -83,6 +83,14 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;b
   <button id="book">ยืนยันจอง (ปิดคิวทันที)</button>
 </section>
 <section class="card">
+  <h2>ลิงก์แนะนำของฉัน</h2>
+  <p class="hint">ส่งลิงก์หรือ QR นี้ให้ลูกค้า ลูกค้าจองเองได้เลย ระบบนับค่าคอมให้คุณ (จำได้ 30 วันหลังลูกค้ากดลิงก์ในเครื่องเดิม)</p>
+  <input id="aff" readonly aria-label="ลิงก์แนะนำ" style="margin-top:8px">
+  <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px"><button id="affc">คัดลอกลิงก์</button><button class="ghost" id="affs">แชร์</button></div>
+  <div id="affq" style="width:180px;margin-top:14px"></div>
+  <p class="hint">ได้ค่าคอมเมื่อทีมงานยืนยันจองและจบทริปแล้ว · จองให้ตัวเองไม่นับค่าคอม</p>
+</section>
+<section class="card">
   <h2>สรุปค่าคอม</h2>
   <label for="mon">เดือนที่เดินทาง</label><select id="mon"></select>
   <div class="sum" id="sum" style="margin-top:10px"></div>
@@ -90,6 +98,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;b
 <section class="card"><h2>การจองของฉัน</h2><div id="list"></div></section>
 </div>
 </main>
+<script src="https://blueshore-bar.vercel.app/qrcode.js"></script>
 <script>
 var $=function(i){return document.getElementById(i)};
 var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
@@ -118,11 +127,17 @@ $('slots').onclick=function(e){var b=e.target.closest('button');if(b&&!b.disable
 function loadAvail(){return fetch(API+'trip-avail?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(j){busy=j.busy||{};draw()}).catch(function(){})}
 function load(){
   loadAvail();
-  api('partner-me').then(function(j){me=j;$('who').textContent=j.name+' · ค่าคอม '+fmt(j.rate)+' ต่อทริป + 100 บาท ต่อท่านที่ 9–12';list();draw()}).catch(function(e){if(/เข้าสู่ระบบ|ปิด/.test(e.message))show(false)});
+  api('partner-me').then(function(j){me=j;$('who').textContent=j.name+' · ค่าคอม '+fmt(j.rate)+' ต่อทริป + 100 บาท ต่อท่านที่ 9–12';aff();list();draw()}).catch(function(e){if(/เข้าสู่ระบบ|ปิด/.test(e.message))show(false)});
+}
+function aff(){
+  var u='https://www.tanyasamaesarn.com/boat/?ref='+me.id;$('aff').value=u;
+  try{var q=qrcode(0,'M');q.addData(u);q.make();$('affq').innerHTML=q.createSvgTag({cellSize:4,margin:2,scalable:true})}catch(e){}
+  $('affc').onclick=function(){var b=this,ok=function(){b.textContent='คัดลอกแล้ว ✓';setTimeout(function(){b.textContent='คัดลอกลิงก์'},2000)};if(navigator.clipboard)navigator.clipboard.writeText(u).then(ok,function(){$('aff').select()});else $('aff').select()};
+  $('affs').hidden=!navigator.share;$('affs').onclick=function(){navigator.share({title:'Blue Shore Private Trips',text:'เรือคาตามารันส่วนตัว แสมสาร',url:u}).catch(function(){})};
 }
 function list(){
   var ts=me.trips.slice().sort(function(a,b){return a.date<b.date?1:-1});
-  $('list').innerHTML=ts.length?ts.map(function(t){return '<div class="trip"><b>'+esc(t.date)+' · '+SL[t.slot][0]+'</b><span class="pill '+t.status+'">'+ST[t.status]+'</span><small>'+esc(t.name)+' · '+t.guests+' ท่าน · '+fmt(t.total)+'</small><small>ค่าคอม '+fmt(t.commission)+(t.status!=='confirmed'?'':t.paid?' · ✅ เคลียร์แล้ว'+(PM[t.payMethod]?' ('+PM[t.payMethod]+')':''):' · ⏳ รอเคลียร์')+'</small></div>'}).join(''):'<p class="hint">ยังไม่มีการจอง</p>';
+  $('list').innerHTML=ts.length?ts.map(function(t){return '<div class="trip"><b>'+esc(t.date)+' · '+SL[t.slot][0]+'</b><span class="pill '+t.status+'">'+ST[t.status]+'</span>'+(t.source==='web'?'<span class="pill">🔗 ลิงก์</span>':'')+'<small>'+esc(t.name)+' · '+t.guests+' ท่าน · '+fmt(t.total)+'</small><small>ค่าคอม '+fmt(t.commission)+(t.status!=='confirmed'?'':t.paid?' · ✅ เคลียร์แล้ว'+(PM[t.payMethod]?' ('+PM[t.payMethod]+')':''):' · ⏳ รอเคลียร์')+'</small></div>'}).join(''):'<p class="hint">ยังไม่มีการจอง</p>';
   var ms={};me.trips.forEach(function(t){ms[t.date.slice(0,7)]=1});var keys=Object.keys(ms).sort().reverse();var cm=t0.slice(0,7);if(keys.indexOf(cm)<0)keys.unshift(cm);
   var cur=$('mon').value||cm;$('mon').innerHTML=keys.map(function(k){return '<option'+(k===cur?' selected':'')+'>'+k+'</option>'}).join('');summ();
 }

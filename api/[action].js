@@ -515,8 +515,12 @@ export default async function handler(req, res) {
         const t = tripFrom(body); if (t.error) return fail(res, 400, t.error);
         const trips = await getSetting('bs_trips', []);
         if (await slotBusy(trips, t.date, t.slot)) return fail(res, 409, 'รอบนี้เต็มแล้ว กรุณาเลือกวันหรือรอบอื่น');
-        const trip = { ...t, id: newId(), source: 'web', partner: '', payer: 'us', commission: 0, status: 'pending', paid: false, at: Date.now() };
+        // affiliate link: /boat?ref=<partner id>. No commission when partners book for themselves.
+        const rf = String(body.ref || ''), ph = x => String(x || '').replace(/\D/g, '').replace(/^66/, '0');
+        const ap = rf ? (await getSetting('bs_partners', [])).find(x => x.id === rf && x.active && ph(x.phone) !== ph(t.phone)) : null;
+        const trip = { ...t, id: newId(), source: 'web', partner: ap ? ap.id : '', payer: 'us', commission: commFor(ap, t.guests), status: 'pending', paid: false, at: Date.now() };
         await saveTrips([...trips, trip]);
+        if (ap?.line?.length) await vPush(ap.line, `🔗 มีลูกค้าส่งคำขอจองผ่านลิงก์ของคุณ\n${thShort(t.date)} · ${TRIP_SLOTS[t.slot]} · ${t.guests} ท่าน\nค่าคอม ${baht(trip.commission)} (ได้เมื่อทีมงานยืนยันและจบทริป)`).catch(() => {});
         return send(res, 200, { ok: true, id: trip.id });
       }
       case 'trip-get': {
@@ -560,6 +564,7 @@ export default async function handler(req, res) {
           const ann = t._ann; delete t._ann;
           t.by = s.n; await saveTrips(trips);
           if (ann) await announceClosed(t);
+          if (ann && t.source === 'web' && t.partner) { const ap = partners.find(x => x.id === t.partner); if (ap?.active && ap.line?.length) await vPush(ap.line, `✅ ทริปจากลิงก์ของคุณยืนยันแล้ว\n${thShort(t.date)} · ${TRIP_SLOTS[t.slot]} · ${t.guests} ท่าน\nค่าคอม ${baht(t.commission)} เคลียร์หลังจบทริป`).catch(() => {}); }
           return send(res, 200, { ok: true, trip: t });
         }
         const t = tripFrom(body); if (t.error) return fail(res, 400, t.error);
@@ -608,8 +613,9 @@ export default async function handler(req, res) {
         const s = need(req, res, 'partner'); if (!s) return;
         const p = (await getSetting('bs_partners', [])).find(x => x.id === s.p && x.active);
         if (!p) return fail(res, 401, 'บัญชีพันธมิตรถูกปิด');
-        const trips = (await getSetting('bs_trips', [])).filter(t => t.partner === p.id);
-        return send(res, 200, { name: p.name, rate: p.rate, trips });
+        // customers who came through the link gave their contacts to Blue Shore, not to the partner
+        const trips = (await getSetting('bs_trips', [])).filter(t => t.partner === p.id).map(t => t.source === 'web' ? { id: t.id, date: t.date, slot: t.slot, guests: t.guests, total: t.total, commission: t.commission, status: t.status, paid: t.paid, payMethod: t.payMethod, source: 'web', name: 'ลูกค้าจากลิงก์' } : t);
+        return send(res, 200, { id: p.id, name: p.name, rate: p.rate, trips });
       }
       case 'partner-book': {
         const s = need(req, res, 'partner'); if (!s) return;

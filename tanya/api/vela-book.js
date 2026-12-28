@@ -69,10 +69,14 @@ export default async function handler(req, res) {
   let ref = '';
   try {
     const q = await fetch('https://blueshore-bar.vercel.app/api/trip-request', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ date, slot: b.slot, guests: g, name, phone, lineId, note, stay }) });
+      body: JSON.stringify({ date, slot: b.slot, guests: g, name, phone, lineId, note, stay, ref: clip(b.ref, 20) }) });
     const qj = await q.json().catch(() => ({}));
     if (q.status === 409) return send(res, 409, { error: qj.error || 'รอบนี้เต็มแล้ว' });
     if (q.ok) ref = qj.id || '';
+    if (ref && b.ref) {
+      const tg = await fetch('https://blueshore-bar.vercel.app/api/trip-get?id=' + ref).then(r => r.json()).catch(() => ({}));
+      if (tg.partnerName) text += `\n\n🔗 มาจากลิงก์พันธมิตร: ${tg.partnerName}\n💵 ค่าคอม ${baht(tg.trip.commission)}`;
+    }
   } catch (e) { console.error('trip-request failed', e); }
   if (ref) text += `\n\n⏳ รอยืนยัน: https://blueshore-bar.vercel.app/trips`;
   const token = (env('BLUESHORE_LINE_TOKEN') || env('VELA_LINE_TOKEN'));
