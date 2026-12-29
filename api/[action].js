@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import {
   MENU, BY, SEATS, db, getSetting, setSetting, getStock, getMarkup, getFresh, defaultStock,
-  sell, cost, getKitDisc, available, secrets, ROOMS, isRoom, TABLES, hashPin, makeCookie, getZones, seatsOf, readSession, lineNotify, lineReply, lineSignatureOk,
+  sell, cost, finance, getKitDisc, available, secrets, ROOMS, isRoom, TABLES, hashPin, makeCookie, getZones, seatsOf, readSession, lineNotify, lineReply, lineSignatureOk,
   bkkDayStart, baht, itemsText
 } from '../lib/core.js';
 
@@ -342,7 +342,7 @@ export default async function handler(req, res) {
         for (const l of lines) { const m = BY[l.id]; if (!available(m, stock, fresh)) return fail(res, 409, `${m.name} หมดแล้ว`); if (m.rec) for (const k in m.rec) need[k] = (need[k] || 0) + m.rec[k] * l.qty; }
         for (const k in need) if ((stock[k] ?? 0) < need[k]) return fail(res, 409, `วัตถุดิบไม่พอสำหรับออเดอร์นี้ (${MENU.ING[k][0]})`);
         if (isRoom(seat) && lines.some(l => BY[l.id].dest !== 'bar')) return fail(res, 400, 'จากห้องพักสั่งได้เฉพาะเครื่องดื่ม ถ้าต้องการอาหาร กรุณาจองโต๊ะที่บาร์ด้านล่าง');
-        const items = lines.map(l => ({ id: l.id, qty: l.qty, price: sell(BY[l.id], markup), cost: cost(BY[l.id], kitdisc), status: 'new' }));
+        const items = lines.map(l => ({ id: l.id, qty: l.qty, price: sell(BY[l.id], markup), cost: cost(BY[l.id], kitdisc), ...(BY[l.id].dest === 'kitchen' ? { list: BY[l.id].price } : {}), status: 'new' }));
         const before = { ...stock };
         for (const k in need) stock[k] = Math.max(0, +(stock[k] - need[k]).toFixed(2));
         await setSetting('stock', stock);
@@ -881,7 +881,7 @@ export default async function handler(req, res) {
         const { data: os } = await db.from('orders').select('*').eq('seat', seat);
         if (!os?.length) return fail(res, 400, 'ไม่มีบิลค้าง');
         const items = os.flatMap(o => o.items);
-        const total = items.reduce((a, i) => a + i.price * i.qty, 0), pc = items.reduce((a, i) => a + (i.cost || 0) * i.qty, 0);
+        const total = items.reduce((a, i) => a + i.price * i.qty, 0), pc = finance(items).pay;
         await db.from('paid').insert({ seat, method, items, total, partner_cost: pc });
         await db.from('orders').delete().in('id', os.map(o => o.id));
         await db.from('calls').delete().eq('seat', seat);
@@ -926,7 +926,7 @@ export default async function handler(req, res) {
           db.from('users').select('phone,name,role'), db.from('line_targets').select('*').order('created_at'), getKitDisc()]);
         const used = new Set(MENU.M.flatMap(m => Object.keys(m.rec || {})));
         const countLog = (await getSetting('countLog', [])).slice(0, 7);
-        return send(res, 200, { countLog, printerKey: SEC.printer, lineOn: !!env('LINE_CHANNEL_TOKEN'), paid, orders, stock, markup, kitdisc, fresh, users, targets, ING: Object.fromEntries(Object.entries(MENU.ING).filter(([k]) => used.has(k))) });
+        return send(res, 200, { countLog, printerKey: SEC.printer, lineOn: !!env('LINE_CHANNEL_TOKEN'), fin: finance([...(paid || []), ...(orders || [])].flatMap(p => p.items)), paid: (paid || []).map(p => ({ ...p, fin: finance(p.items) })), orders, stock, markup, kitdisc, fresh, users, targets, ING: Object.fromEntries(Object.entries(MENU.ING).filter(([k]) => used.has(k))) });
       }
       case 'restock': {
         if (!need(req, res, 'owner')) return;
@@ -1107,12 +1107,12 @@ export default async function handler(req, res) {
         await setSetting('lastSummary', Date.now());
         const since = bkkDayStart(new Date(Date.now() - 3600e3)).toISOString();
         const [{ data: paid }, { data: open }, stock] = await Promise.all([db.from('paid').select('*').gte('paid_at', since), db.from('orders').select('seat'), getStock()]);
-        const tot = (paid || []).reduce((a, p) => a + Number(p.total), 0), pc = (paid || []).reduce((a, p) => a + Number(p.partner_cost), 0);
+        const tot = (paid || []).reduce((a, p) => a + Number(p.total), 0), f = finance((paid || []).flatMap(p => p.items));
         const agg = {}; (paid || []).flatMap(p => p.items).forEach(i => agg[i.id] = (agg[i.id] || 0) + i.qty);
         const top = Object.entries(agg).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([id, q]) => `${BY[id]?.name || id} ${q}`).join(', ');
         const used = new Set(MENU.M.flatMap(m => Object.keys(m.rec || {})));
         const lows = Object.entries(MENU.ING).filter(([k, v]) => used.has(k) && stock[k] <= v[3]).map(([k, v]) => v[0]);
-        await lineNotify(`📊 สรุปยอดวันนี้\nรับเงินแล้ว ${baht(tot)} (${(paid || []).length} บิล)\nต้องจ่ายครัวพันธมิตร ${baht(pc)}\nบิลที่ยังเปิดอยู่ ${new Set((open || []).map(o => o.seat)).size} ที่นั่ง\nขายดี: ${top || '-'}${lows.length ? '\nของใกล้หมด: ' + lows.join(', ') : ''}`);
+        await lineNotify(`📊 สรุปยอดวันนี้\nรับเงินแล้ว ${baht(tot)} (${(paid || []).length} บิล)\n\n🍽️ ร้านอาหาร\nราคาร้าน ${baht(f.list)}\nส่วนลดที่ได้ −${baht(f.disc)}\nต้องจ่ายร้าน ${baht(f.pay)}\n\n💰 กำไรบาร์ ${baht(f.profit)}\n• ส่วนต่างอาหาร ${baht(f.foodProfit)}\n• ซาชิมิของเรา ${baht(f.own)}\n• เครื่องดื่ม ${baht(f.drinks)}\n(ยังไม่หักค่าเหล้า ของสด ค่าแรง)\n\nบิลที่ยังเปิดอยู่ ${new Set((open || []).map(o => o.seat)).size} ที่นั่ง\nขายดี: ${top || '-'}${lows.length ? '\nของใกล้หมด: ' + lows.join(', ') : ''}`);
         return send(res, 200, { ok: true });
       }
       default: return fail(res, 404, 'not found');
