@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import {
   MENU, BY, SEATS, db, getSetting, setSetting, getStock, getMarkup, getFresh, defaultStock,
-  sell, cost, available, secrets, ROOMS, isRoom, TABLES, hashPin, makeCookie, getZones, seatsOf, readSession, lineNotify, lineReply, lineSignatureOk,
+  sell, cost, getKitDisc, available, secrets, ROOMS, isRoom, TABLES, hashPin, makeCookie, getZones, seatsOf, readSession, lineNotify, lineReply, lineSignatureOk,
   bkkDayStart, baht, itemsText
 } from '../lib/core.js';
 
@@ -336,13 +336,13 @@ export default async function handler(req, res) {
         const seat = body.seat; if (!(await isSeat(seat))) return fail(res, 400, 'ไม่พบที่นั่ง');
         const lines = (Array.isArray(body.items) ? body.items : []).filter(x => BY[x.id] && Number.isInteger(x.qty) && x.qty > 0 && x.qty <= 30);
         if (!lines.length || lines.length > 40) return fail(res, 400, 'ไม่มีรายการ');
-        const [stock, fresh, markup] = await Promise.all([getStock(), getFresh(), getMarkup()]);
+        const [stock, fresh, markup, kitdisc] = await Promise.all([getStock(), getFresh(), getMarkup(), getKitDisc()]);
         // check availability with combined quantities
         const need = {};
         for (const l of lines) { const m = BY[l.id]; if (!available(m, stock, fresh)) return fail(res, 409, `${m.name} หมดแล้ว`); if (m.rec) for (const k in m.rec) need[k] = (need[k] || 0) + m.rec[k] * l.qty; }
         for (const k in need) if ((stock[k] ?? 0) < need[k]) return fail(res, 409, `วัตถุดิบไม่พอสำหรับออเดอร์นี้ (${MENU.ING[k][0]})`);
         if (isRoom(seat) && lines.some(l => BY[l.id].dest !== 'bar')) return fail(res, 400, 'จากห้องพักสั่งได้เฉพาะเครื่องดื่ม ถ้าต้องการอาหาร กรุณาจองโต๊ะที่บาร์ด้านล่าง');
-        const items = lines.map(l => ({ id: l.id, qty: l.qty, price: sell(BY[l.id], markup), cost: cost(BY[l.id]), status: 'new' }));
+        const items = lines.map(l => ({ id: l.id, qty: l.qty, price: sell(BY[l.id], markup), cost: cost(BY[l.id], kitdisc), status: 'new' }));
         const before = { ...stock };
         for (const k in need) stock[k] = Math.max(0, +(stock[k] - need[k]).toFixed(2));
         await setSetting('stock', stock);
@@ -920,13 +920,13 @@ export default async function handler(req, res) {
       case 'owner': {
         if (!need(req, res, 'owner')) return;
         const since = bkkDayStart().toISOString();
-        const [{ data: paid }, { data: orders }, stock, markup, fresh, { data: users }, { data: targets }] = await Promise.all([
+        const [{ data: paid }, { data: orders }, stock, markup, fresh, { data: users }, { data: targets }, kitdisc] = await Promise.all([
           db.from('paid').select('*').gte('paid_at', since).order('id', { ascending: false }),
           db.from('orders').select('*'), getStock(), getMarkup(), getFresh(),
-          db.from('users').select('phone,name,role'), db.from('line_targets').select('*').order('created_at')]);
+          db.from('users').select('phone,name,role'), db.from('line_targets').select('*').order('created_at'), getKitDisc()]);
         const used = new Set(MENU.M.flatMap(m => Object.keys(m.rec || {})));
         const countLog = (await getSetting('countLog', [])).slice(0, 7);
-        return send(res, 200, { countLog, printerKey: SEC.printer, lineOn: !!env('LINE_CHANNEL_TOKEN'), paid, orders, stock, markup, fresh, users, targets, ING: Object.fromEntries(Object.entries(MENU.ING).filter(([k]) => used.has(k))) });
+        return send(res, 200, { countLog, printerKey: SEC.printer, lineOn: !!env('LINE_CHANNEL_TOKEN'), paid, orders, stock, markup, kitdisc, fresh, users, targets, ING: Object.fromEntries(Object.entries(MENU.ING).filter(([k]) => used.has(k))) });
       }
       case 'restock': {
         if (!need(req, res, 'owner')) return;
@@ -946,6 +946,11 @@ export default async function handler(req, res) {
         if (!need(req, res, 'owner')) return;
         const v = Number(body.value); if (!(v >= 0 && v <= 200)) return fail(res, 400, '0–200 เท่านั้น');
         await setSetting('markup', v); return send(res, 200, { ok: true });
+      }
+      case 'kitdisc': {
+        if (!need(req, res, 'owner')) return;
+        const v = Number(body.value); if (!(v >= 0 && v <= 100)) return fail(res, 400, '0–100 เท่านั้น');
+        await setSetting('kitdisc', v); return send(res, 200, { ok: true });
       }
       case 'user-save': {
         if (!need(req, res, 'owner')) return;

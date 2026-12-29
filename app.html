@@ -186,6 +186,7 @@ view.addEventListener('click',async e=>{
  // owner actions
  if(b.dataset.rs){const v=parseFloat(document.getElementById('rs-'+b.dataset.rs).value);if(v>0){await api('restock',{key:b.dataset.rs,amount:v});toast('เติมสต็อกแล้ว',OW.ING[b.dataset.rs][0]+' +'+v);await loadOwner()}return}
  if(b.id==='mkBtn'){await api('markup',{value:parseFloat(document.getElementById('mkIn').value)});toast('บันทึกแล้ว','ราคาอาหารครัวพันธมิตรอัปเดตแล้ว');await loadOwner();return}
+ if(b.id==='kdBtn'){await api('kitdisc',{value:parseFloat(document.getElementById('kdIn').value)});toast('บันทึกแล้ว','ใช้กับออเดอร์ใหม่ตั้งแต่ตอนนี้');await loadOwner();return}
  if(b.id==='uSave'){await api('user-save',{name:val('uName'),phone:val('uPhone'),pin:val('uPin'),role:val('uRole')});toast('บันทึกผู้ใช้แล้ว',val('uName'));await loadOwner();return}
  if(b.dataset.udel){if(b.dataset.armed!=='1'){b.dataset.armed='1';b.textContent='ยืนยันลบ';return}await api('user-delete',{phone:b.dataset.udel});await loadOwner();return}
  if(b.dataset.lt){await api('line-target',{user_id:b.dataset.lt,enabled:b.dataset.on==='1'});await loadOwner();return}
@@ -229,6 +230,8 @@ function renderOwner(){
  <div class="panel"><h2>ยอดตามหมวด</h2>${[...MENU.CATS.filter(([c])=>!KC.has(c)),['food','อาหาร (ครัวพันธมิตร)']].filter(([c])=>cat[c]).sort((a,b)=>cat[b[0]]-cat[a[0]]).map(([c,n])=>`<div class="bar ${c==='food'?'k':''}"><span>${n}</span><i style="width:${cat[c]/cm*100}%"></i><b>${baht(cat[c])}</b></div>`).join('')||'<p class="muted">ยังไม่มียอดขาย</p>'}</div>
  <div class="panel full"><h2>ราคาอาหารครัวพันธมิตร</h2><p class="muted" style="margin-top:0">ราคาที่ลูกค้าเห็น = ราคาร้านพันธมิตร + บวกเพิ่ม % แล้วปัดขึ้นเป็นหลักสิบ (ซาชิมิใช้ราคาตายตัว)</p>
  <div class="rs" style="margin-bottom:12px"><label for="mkIn">บวกเพิ่ม</label><input type="number" id="mkIn" min="0" max="200" value="${OW.markup}" style="width:90px"><span>%</span><button class="pri" id="mkBtn">บันทึก</button></div>
+ <div class="rs" style="margin-bottom:12px"><label for="kdIn">ครัวลดให้เรา</label><input type="number" id="kdIn" min="0" max="100" value="${OW.kitdisc}" style="width:90px"><span>%</span><button class="pri" id="kdBtn">บันทึก</button></div>
+ <p class="muted" style="margin-top:0">ส่วนลดจากครัวลดเฉพาะยอดที่เราต้องจ่าย ราคาที่ลูกค้าเห็นไม่เปลี่ยน</p>
  <div class="kpi" style="margin:0;grid-template-columns:repeat(3,minmax(0,1fr))"><div><b>${baht(ps)}</b><span>ขายอาหารได้</span></div><div><b style="color:var(--sun)">${baht(pc)}</b><span>ต้องจ่ายครัวพันธมิตร</span></div><div><b style="color:var(--ok)">${baht(ps-pc)}</b><span>กำไรส่วนเพิ่ม</span></div></div></div>
  <div class="panel full"><h2>สต็อกวัตถุดิบ</h2>${lows.length?`<div class="alertbox">ใกล้หมด ${lows.length} รายการ: ${lows.map(r=>esc(r.n)).join(', ')}</div>`:''}
  <div class="scroll"><table><thead><tr><th>วัตถุดิบ</th><th>คงเหลือ</th><th>ระดับ</th><th>เติมสต็อก</th></tr></thead><tbody>${rows.map(r=>`<tr class="${r.q<=r.low?'low':''}"><td>${esc(r.n)}</td><td class="n">${(+(+r.q).toFixed(1)).toLocaleString('th-TH')} ${esc(r.u)}</td><td><div class="lv"><i style="width:${Math.min(100,r.q/r.full*100)}%"></i></div></td><td><div class="rs"><input type="number" min="0" inputmode="decimal" id="rs-${r.k}" aria-label="เติม ${esc(r.n)}" style="width:80px"><button data-rs="${r.k}">เติม</button></div></td></tr>`).join('')}</tbody></table></div></div>
