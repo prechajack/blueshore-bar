@@ -1120,8 +1120,8 @@ export default async function handler(req, res) {
         const top = Object.entries(agg).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([id, q]) => `${BY[id]?.name || id} ${q}`).join(', ');
         const used = new Set(MENU.M.flatMap(m => Object.keys(m.rec || {})));
         const lows = Object.entries(MENU.ING).filter(([k, v]) => used.has(k) && stock[k] <= v[3]).map(([k, v]) => v[0]);
-        const sum = fin => `📊 สรุปยอดวันนี้\nรับเงินแล้ว ${baht(tot)} (${(paid || []).length} บิล)${fin}\nบิลที่ยังเปิดอยู่ ${new Set((open || []).map(o => o.seat)).size} ที่นั่ง\nขายดี: ${top || '-'}${lows.length ? '\nของใกล้หมด: ' + lows.join(', ') : ''}`;
-        await lineNotify(sum(''), sum(`\n\n🍽️ ร้านอาหาร\nราคาร้าน ${baht(f.list)}\nส่วนลดที่ได้ −${baht(f.disc)}\nต้องจ่ายร้าน ${baht(f.pay)}\n\n💰 กำไรบาร์ ${baht(f.profit)}\n• ส่วนต่างอาหาร ${baht(f.foodProfit)}\n• ซาชิมิของเรา ${baht(f.own)}\n• เครื่องดื่ม ${baht(f.drinks)}\n(ยังไม่หักค่าเหล้า ของสด ค่าแรง)\n`));
+        const summary = `📊 สรุปยอดวันนี้\nรับเงินแล้ว ${baht(tot)} (${(paid || []).length} บิล)\n\n🍽️ ร้านอาหาร\nราคาร้าน ${baht(f.list)}\nส่วนลดที่ได้ −${baht(f.disc)}\nต้องจ่ายร้าน ${baht(f.pay)}\n\n💰 กำไรบาร์ ${baht(f.profit)}\n• ส่วนต่างอาหาร ${baht(f.foodProfit)}\n• ซาชิมิของเรา ${baht(f.own)}\n• เครื่องดื่ม ${baht(f.drinks)}\n(ยังไม่หักค่าเหล้า ของสด ค่าแรง)\n\nบิลที่ยังเปิดอยู่ ${new Set((open || []).map(o => o.seat)).size} ที่นั่ง\nขายดี: ${top || '-'}${lows.length ? '\nของใกล้หมด: ' + lows.join(', ') : ''}`;
+        await lineNotify(summary, true); // sales figures: owner only
         return send(res, 200, { ok: true });
       }
       default: return fail(res, 404, 'not found');
