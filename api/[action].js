@@ -311,7 +311,7 @@ export default async function handler(req, res) {
 
     switch (action) {
       // ---------- public ----------
-      case 'menu': { const z = await getZones(); return send(res, 200, { ...MENU, ZONES: z, SEATS: seatsOf(z) }); }
+      case 'menu': { const z = await getZones(); const mk = await getMarkup(); return send(res, 200, { ...MENU, M: MENU.M.map(m => ({ ...m, price: sell(m, mk) })), ZONES: z, SEATS: seatsOf(z) }); }
       case 'zones-save': {
         if (!need(req, res, 'staff')) return;
         const zs = Array.isArray(body.zones) ? body.zones : [];
@@ -858,7 +858,9 @@ export default async function handler(req, res) {
           db.from('orders').select('*').order('id', { ascending: false }).limit(200), db.from('calls').select('*'), getFresh(), getStock(), getMarkup()]);
         const today = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
         const reservations = (await getSetting('reservations', [])).filter(r => r.date >= today).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
-        return send(res, 200, { orders, calls, fresh, reservations });
+        // partner cost and profit are for the owner only
+        const safe = (orders || []).map(o => ({ ...o, items: o.items.map(({ cost, list, ...i }) => i) }));
+        return send(res, 200, { orders: safe, calls, fresh, reservations });
       }
       case 'item': {
         if (!need(req, res)) return;
@@ -920,13 +922,13 @@ export default async function handler(req, res) {
       case 'owner': {
         if (!need(req, res, 'owner')) return;
         const since = bkkDayStart().toISOString();
-        const [{ data: paid }, { data: orders }, stock, markup, fresh, { data: users }, { data: targets }, kitdisc] = await Promise.all([
+        const [{ data: paid }, { data: orders }, stock, markup, fresh, { data: users }, { data: targets }, kitdisc, boss] = await Promise.all([
           db.from('paid').select('*').gte('paid_at', since).order('id', { ascending: false }),
           db.from('orders').select('*'), getStock(), getMarkup(), getFresh(),
-          db.from('users').select('phone,name,role'), db.from('line_targets').select('*').order('created_at'), getKitDisc()]);
+          db.from('users').select('phone,name,role'), db.from('line_targets').select('*').order('created_at'), getKitDisc(), getSetting('profit_targets', [])]);
         const used = new Set(MENU.M.flatMap(m => Object.keys(m.rec || {})));
         const countLog = (await getSetting('countLog', [])).slice(0, 7);
-        return send(res, 200, { countLog, printerKey: SEC.printer, lineOn: !!env('LINE_CHANNEL_TOKEN'), fin: finance([...(paid || []), ...(orders || [])].flatMap(p => p.items)), paid: (paid || []).map(p => ({ ...p, fin: finance(p.items) })), orders, stock, markup, kitdisc, fresh, users, targets, ING: Object.fromEntries(Object.entries(MENU.ING).filter(([k]) => used.has(k))) });
+        return send(res, 200, { countLog, printerKey: SEC.printer, lineOn: !!env('LINE_CHANNEL_TOKEN'), fin: finance([...(paid || []), ...(orders || [])].flatMap(p => p.items)), paid: (paid || []).map(p => ({ ...p, fin: finance(p.items) })), orders, stock, markup, kitdisc, fresh, users, targets: (targets || []).map(t => ({ ...t, profit: boss.includes(t.user_id) })), ING: Object.fromEntries(Object.entries(MENU.ING).filter(([k]) => used.has(k))) });
       }
       case 'restock': {
         if (!need(req, res, 'owner')) return;
@@ -967,6 +969,12 @@ export default async function handler(req, res) {
       }
       case 'line-target': {
         if (!need(req, res, 'owner')) return;
+        if (body.remove || 'profit' in body) {
+          const l = (await getSetting('profit_targets', [])).filter(x => x !== body.user_id);
+          if (body.profit && !body.remove) l.push(String(body.user_id));
+          await setSetting('profit_targets', l);
+          if (!body.remove) return send(res, 200, { ok: true });
+        }
         if (body.remove) await db.from('line_targets').delete().eq('user_id', body.user_id);
         else await db.from('line_targets').update({ enabled: !!body.enabled, ...(body.name ? { name: String(body.name).slice(0, 40) } : {}) }).eq('user_id', body.user_id);
         return send(res, 200, { ok: true });
@@ -1112,7 +1120,8 @@ export default async function handler(req, res) {
         const top = Object.entries(agg).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([id, q]) => `${BY[id]?.name || id} ${q}`).join(', ');
         const used = new Set(MENU.M.flatMap(m => Object.keys(m.rec || {})));
         const lows = Object.entries(MENU.ING).filter(([k, v]) => used.has(k) && stock[k] <= v[3]).map(([k, v]) => v[0]);
-        await lineNotify(`📊 สรุปยอดวันนี้\nรับเงินแล้ว ${baht(tot)} (${(paid || []).length} บิล)\n\n🍽️ ร้านอาหาร\nราคาร้าน ${baht(f.list)}\nส่วนลดที่ได้ −${baht(f.disc)}\nต้องจ่ายร้าน ${baht(f.pay)}\n\n💰 กำไรบาร์ ${baht(f.profit)}\n• ส่วนต่างอาหาร ${baht(f.foodProfit)}\n• ซาชิมิของเรา ${baht(f.own)}\n• เครื่องดื่ม ${baht(f.drinks)}\n(ยังไม่หักค่าเหล้า ของสด ค่าแรง)\n\nบิลที่ยังเปิดอยู่ ${new Set((open || []).map(o => o.seat)).size} ที่นั่ง\nขายดี: ${top || '-'}${lows.length ? '\nของใกล้หมด: ' + lows.join(', ') : ''}`);
+        const sum = fin => `📊 สรุปยอดวันนี้\nรับเงินแล้ว ${baht(tot)} (${(paid || []).length} บิล)${fin}\nบิลที่ยังเปิดอยู่ ${new Set((open || []).map(o => o.seat)).size} ที่นั่ง\nขายดี: ${top || '-'}${lows.length ? '\nของใกล้หมด: ' + lows.join(', ') : ''}`;
+        await lineNotify(sum(''), sum(`\n\n🍽️ ร้านอาหาร\nราคาร้าน ${baht(f.list)}\nส่วนลดที่ได้ −${baht(f.disc)}\nต้องจ่ายร้าน ${baht(f.pay)}\n\n💰 กำไรบาร์ ${baht(f.profit)}\n• ส่วนต่างอาหาร ${baht(f.foodProfit)}\n• ซาชิมิของเรา ${baht(f.own)}\n• เครื่องดื่ม ${baht(f.drinks)}\n(ยังไม่หักค่าเหล้า ของสด ค่าแรง)\n`));
         return send(res, 200, { ok: true });
       }
       default: return fail(res, 404, 'not found');
